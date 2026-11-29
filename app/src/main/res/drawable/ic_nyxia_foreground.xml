@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 匿匣 Nyxia 图标前景：暗色底 + 金色匣形轮廓，中缝一道竖线（匣盖） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 背景：深灰紫圆角矩形（自适应图标安全区 66x66 内） -->
+    <path
+        android:fillColor="#2B2737"
+        android:pathData="M21,21 h66 a0,0 0 0 1 0,0 v66 a0,0 0 0 1 0,0 h-66 z" />
+
+    <!-- 匣身：圆角方框 -->
+    <path
+        android:strokeColor="#D8B45A"
+        android:strokeWidth="4"
+        android:strokeLineJoin="round"
+        android:pathData="M34,38 L74,38 L74,74 L34,74 Z" />
+
+    <!-- 匣盖：顶部横杠 -->
+    <path
+        android:strokeColor="#D8B45A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M30,38 L78,38" />
+
+    <!-- 匣锁：中央小圆 -->
+    <path
+        android:fillColor="#D8B45A"
+        android:pathData="M54,53 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+    <!-- 匣缝：盖下的竖短线 -->
+    <path
+        android:strokeColor="#D8B45A"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M54,38 L54,45" />
+</vector>

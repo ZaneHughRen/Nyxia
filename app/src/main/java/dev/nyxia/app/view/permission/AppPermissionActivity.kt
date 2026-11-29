@@ -1,0 +1,106 @@
+package dev.nyxia.app.view.permission
+
+import android.os.Bundle
+import android.widget.LinearLayout
+import android.widget.Switch
+import android.widget.TextView
+import dev.nyxia.app.R
+import dev.nyxia.app.view.base.BaseActivity
+import org.json.JSONObject
+import top.niunaijun.blackbox.entity.pm.AppPermissionStore
+
+/**
+ * 单个访客应用的权限开关页。
+ *
+ * 简单滚动列表 + 系统原生 Switch，没有第三方依赖。
+ * 开关一改即写 AppPermissionStore，访客进程下次 check 自动生效。
+ */
+class AppPermissionActivity : BaseActivity() {
+
+    companion object {
+        const val EXTRA_PACKAGE = "packageName"
+        const val EXTRA_LABEL = "label"
+    }
+
+    private lateinit var packageName: String
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        packageName = intent.getStringExtra(EXTRA_PACKAGE) ?: run { finish(); return }
+        val label = intent.getStringExtra(EXTRA_LABEL) ?: packageName
+
+        val scroll = android.widget.ScrollView(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(16), dp(20), dp(16))
+        }
+
+        val title = TextView(this).apply {
+            text = label
+            textSize = 20f
+            setPadding(0, dp(8), 0, dp(16))
+        }
+        root.addView(title)
+
+        val saved = AppPermissionStore.getForPackage(packageName) ?: JSONObject()
+
+        val groups = arrayOf(
+            AppPermissionStore.LOCATION to getString(R.string.perm_group_location),
+            AppPermissionStore.CAMERA to getString(R.string.perm_group_camera),
+            AppPermissionStore.MICROPHONE to getString(R.string.perm_group_microphone),
+            AppPermissionStore.MEDIA to getString(R.string.perm_group_media),
+            AppPermissionStore.NOTIFICATION to getString(R.string.perm_group_notification),
+            AppPermissionStore.STORAGE_WRITE to getString(R.string.perm_group_storage_write),
+            AppPermissionStore.CLIPBOARD to getString(R.string.perm_group_clipboard),
+        )
+
+        for ((key, name) in groups) {
+            val allowed = if (saved.has(key)) saved.getBoolean(key) else true
+            root.addView(makeRow(name, key, allowed))
+            root.addView(makeDivider())
+        }
+
+        val hint = TextView(this).apply {
+            text = getString(R.string.perm_hint)
+            textSize = 12f
+            setPadding(0, dp(12), 0, 0)
+        }
+        root.addView(hint)
+
+        scroll.addView(root)
+        setContentView(scroll)
+    }
+
+    private fun makeRow(name: String, key: String, allowed: Boolean): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(10), 0, dp(10))
+        }
+        val text = TextView(this).apply {
+            text = name
+            textSize = 16f
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val sw = Switch(this).apply {
+            isChecked = allowed
+            setOnCheckedChangeListener { _, checked ->
+                AppPermissionStore.setAllowed(packageName, key, checked)
+            }
+        }
+        row.addView(text)
+        row.addView(sw)
+        return row
+    }
+
+    private fun makeDivider(): android.view.View {
+        return android.view.View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
+            setBackgroundColor(0x33888888)
+        }
+    }
+
+    private fun dp(v: Int): Int =
+        (v * resources.displayMetrics.density).toInt()
+}
