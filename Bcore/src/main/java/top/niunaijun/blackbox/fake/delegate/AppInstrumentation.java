@@ -269,18 +269,20 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         String packageName = resolvePackageName(safeContext);
 
         if (shouldUsePlainApplicationDirectly(packageName, className)) {
-            return createPlainApplication(cl, safeContext, packageName, className, "cached-failure-policy", null);
+            return createPlainApplication(cl, safeContext, context, packageName, className, "cached-failure-policy", null);
         }
 
         try {
-            return super.newApplication(cl, className, safeContext);
+            Application app = super.newApplication(cl, className, safeContext);
+            restoreRealBaseContext(app, safeContext, context);
+            return app;
         } catch (Throwable t) {
             if (shouldFallbackToPlainApplication(className, safeContext, t)
                     && !Application.class.getName().equals(className)) {
                 if (!TextUtils.isEmpty(packageName)) {
                     sForcePlainApplicationPackages.add(packageName);
                 }
-                return createPlainApplication(cl, safeContext, packageName, className, "auto-detected-init-failure", t);
+                return createPlainApplication(cl, safeContext, context, packageName, className, "auto-detected-init-failure", t);
             }
 
             if (t instanceof ClassNotFoundException) {
@@ -302,6 +304,7 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
     private static Application createPlainApplication(
             ClassLoader cl,
             Context context,
+            Context realContext,
             String packageName,
             String originalClassName,
             String reason,
@@ -317,6 +320,7 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
                     + " due to " + reason);
         }
         Application app = AppInstrumentation.get().superNewApplication(cl, Application.class.getName(), context);
+        AppInstrumentation.get().restoreRealBaseContext(app, context, realContext);
         AppInstrumentation.get().installSafeResourcesForPackageContext(packageName, context);
         return app;
     }
@@ -324,6 +328,22 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
     private Application superNewApplication(ClassLoader cl, String className, Context context)
             throws InstantiationException, IllegalAccessException, ClassNotFoundException {
         return super.newApplication(cl, className, context);
+    }
+
+    /**
+     * {@link #ensureNonNullApplicationContext} may substitute an anonymous ContextWrapper for the
+     * real ContextImpl so that getApplicationContext() works during attachBaseContext. Frameworks
+     * that reflect private ContextImpl fields through getBaseContext() (e.g. Tencent RFix /
+     * Tinker-based hotfix loaders) cannot see fields through that wrapper, so swap the real
+     * context back once the application has been attached.
+     */
+    private void restoreRealBaseContext(Application app, Context usedContext, Context realContext) {
+        if (app == null || realContext == null || usedContext == realContext) {
+            return;
+        }
+        if (setFieldIfPresent(app, "mBase", realContext)) {
+            Log.d(TAG, "Restored real base context for application " + app.getClass().getName());
+        }
     }
 
     private static boolean shouldUsePlainApplicationDirectly(String packageName, String className) {
