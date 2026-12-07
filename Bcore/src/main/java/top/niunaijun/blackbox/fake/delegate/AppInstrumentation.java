@@ -162,6 +162,37 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
             } catch (Throwable t) {
                 Log.i(TAG, "camdiag pmCheck failed: " + t);
             }
+            try {
+                // Open through camera2 so the camera service reports the real status instead of
+                // the legacy API's generic "Unknown camera error".
+                android.hardware.camera2.CameraManager manager =
+                        (android.hardware.camera2.CameraManager) activity.getSystemService(Context.CAMERA_SERVICE);
+                android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+                android.hardware.camera2.CameraDevice.StateCallback callback =
+                        new android.hardware.camera2.CameraDevice.StateCallback() {
+                            @Override
+                            public void onOpened(android.hardware.camera2.CameraDevice camera) {
+                                Log.i(TAG, "camdiag c2 open ok id=" + camera.getId());
+                                camera.close();
+                            }
+
+                            @Override
+                            public void onDisconnected(android.hardware.camera2.CameraDevice camera) {
+                                Log.i(TAG, "camdiag c2 disconnected id=" + camera.getId());
+                                camera.close();
+                            }
+
+                            @Override
+                            public void onError(android.hardware.camera2.CameraDevice camera, int error) {
+                                Log.i(TAG, "camdiag c2 onError id=" + camera.getId() + " error=" + error);
+                                camera.close();
+                            }
+                        };
+                manager.openCamera("0", callback, handler);
+                Log.i(TAG, "camdiag c2 openCamera issued");
+            } catch (Throwable t) {
+                Log.i(TAG, "camdiag c2 open failed: " + t);
+            }
         } catch (Throwable t) {
             Log.w(TAG, "camdiag failed", t);
         }
