@@ -250,27 +250,51 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
             if (app == null) {
                 return;
             }
-            Context context = app;
-            int deep = 0;
-            while (context instanceof ContextWrapper && deep++ < 10) {
-                Context base = ((ContextWrapper) context).getBaseContext();
-                if (base == null || base == context) {
-                    break;
-                }
-                context = base;
-            }
-            if (context == null) {
-                return;
-            }
-            try {
-                BRContextImplKitkat.get(context)._set_mOpPackageName(BlackBoxCore.getHostPkg());
-            } catch (Throwable ignored) {
-            }
-            applyHostAttribution(context);
+            applyHostIdentityToChain(app);
         } catch (Throwable t) {
             Log.w(TAG, "Failed to apply host identity to application", t);
         }
     }
+
+    /**
+     * Applies the host identity down a ContextWrapper chain. The application's base may itself
+     * be a wrapper (see ensureNonNullApplicationContext), so the attribution field has to be
+     * looked for on every level instead of only on the innermost context.
+     */
+    private void applyHostIdentityToChain(Context root) {
+        Context cursor = root;
+        int deep = 0;
+        while (cursor != null && deep++ < 12) {
+            try {
+                BRContextImplKitkat.get(cursor)._set_mOpPackageName(BlackBoxCore.getHostPkg());
+            } catch (Throwable ignored) {
+            }
+            applyHostAttribution(cursor);
+            if (!sChainLogged) {
+                sChainLogged = true;
+                Log.i(TAG, "identity chain level " + deep + ": " + cursor.getClass().getName()
+                        + " attr=" + describeAttribution(cursor));
+            }
+
+            // Prefer the raw mBase field: getBaseContext() can return null on an Application that
+            // has not been attached yet, which would silently stop the walk.
+            Object base = getFieldIfPresent(cursor, "mBase");
+            if (!(base instanceof Context) || base == cursor) {
+                if (!(cursor instanceof ContextWrapper)) {
+                    break;
+                }
+                Context fallback = ((ContextWrapper) cursor).getBaseContext();
+                if (fallback == null || fallback == cursor) {
+                    break;
+                }
+                cursor = fallback;
+            } else {
+                cursor = (Context) base;
+            }
+        }
+    }
+
+    private static boolean sChainLogged;
 
     /**
      * Camera (and other media stacks) hand Context.getAttributionSource() over to system
