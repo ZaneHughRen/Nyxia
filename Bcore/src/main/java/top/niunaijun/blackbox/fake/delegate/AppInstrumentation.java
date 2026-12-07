@@ -130,6 +130,8 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         }
         sCameraDiagLogged = true;
         try {
+            // Patch before reading: the application context is what Camera.open() uses.
+            applyHostIdentityToApplication();
             Context appCtx = null;
             try {
                 appCtx = ((Application) Class.forName("android.app.ActivityThread")
