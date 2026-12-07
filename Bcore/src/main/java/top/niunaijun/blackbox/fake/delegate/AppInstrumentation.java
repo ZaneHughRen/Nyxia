@@ -20,6 +20,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -162,39 +163,38 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
             } catch (Throwable t) {
                 Log.i(TAG, "camdiag pmCheck failed: " + t);
             }
-            try {
-                // Open through camera2 so the camera service reports the real status instead of
-                // the legacy API's generic "Unknown camera error".
-                android.hardware.camera2.CameraManager manager =
-                        (android.hardware.camera2.CameraManager) activity.getSystemService(Context.CAMERA_SERVICE);
-                android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
-                android.hardware.camera2.CameraDevice.StateCallback callback =
-                        new android.hardware.camera2.CameraDevice.StateCallback() {
-                            @Override
-                            public void onOpened(android.hardware.camera2.CameraDevice camera) {
-                                Log.i(TAG, "camdiag c2 open ok id=" + camera.getId());
-                                camera.close();
-                            }
-
-                            @Override
-                            public void onDisconnected(android.hardware.camera2.CameraDevice camera) {
-                                Log.i(TAG, "camdiag c2 disconnected id=" + camera.getId());
-                                camera.close();
-                            }
-
-                            @Override
-                            public void onError(android.hardware.camera2.CameraDevice camera, int error) {
-                                Log.i(TAG, "camdiag c2 onError id=" + camera.getId() + " error=" + error);
-                                camera.close();
-                            }
-                        };
-                manager.openCamera("0", callback, handler);
-                Log.i(TAG, "camdiag c2 openCamera issued");
-            } catch (Throwable t) {
-                Log.i(TAG, "camdiag c2 open failed: " + t);
-            }
+            logCameraInitArguments(activity);
         } catch (Throwable t) {
             Log.w(TAG, "camdiag failed", t);
+        }
+    }
+
+    /**
+     * The legacy Camera constructor passes these to native_setup: the camera id, the compat info,
+     * shouldForceSlowJpegMode, the attribution parcel and the device policy. Log the ones the
+     * sandbox can influence, plus what native would receive for a real Camera.open() call.
+     */
+    private void logCameraInitArguments(Activity activity) {
+        try {
+            Class<?> cameraClass = Class.forName("android.hardware.Camera");
+            Method policyMethod = cameraClass.getDeclaredMethod(
+                    "getDevicePolicyFromContext", Context.class);
+            policyMethod.setAccessible(true);
+            Object policy = policyMethod.invoke(null, activity.getApplicationContext());
+            Log.i(TAG, "camdiag native args: devicePolicy=" + policy
+                    + " deviceId=" + readDeviceId(activity));
+        } catch (Throwable t) {
+            Log.i(TAG, "camdiag native args unavailable: " + t);
+        }
+    }
+
+    private static Object readDeviceId(Context context) {
+        try {
+            Method m = Context.class.getDeclaredMethod("getDeviceId");
+            m.setAccessible(true);
+            return m.invoke(context);
+        } catch (Throwable t) {
+            return "n/a:" + t;
         }
     }
 
@@ -302,6 +302,10 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
                 BRContextImplKitkat.get(cursor)._set_mOpPackageName(BlackBoxCore.getHostPkg());
             } catch (Throwable ignored) {
             }
+            // The camera service treats a non-default device id as a virtual device client and
+            // requires the caller to be its device owner; report the real device (0) instead.
+            setFieldIfPresent(cursor, "mDeviceId", 0);
+            setFieldIfPresent(cursor, "mIsExplicitDeviceId", false);
             applyHostAttribution(cursor);
             if (!sChainLogged) {
                 sChainLogged = true;
