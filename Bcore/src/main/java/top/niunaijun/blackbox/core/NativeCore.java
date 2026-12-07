@@ -60,7 +60,15 @@ public class NativeCore {
                 return origCallingUid;
 
             if (origCallingUid == BlackBoxCore.getHostUid()) {
-                
+
+                // CameraService (and its native clients) validate the calling uid against the
+                // AttributionSource handed in by the caller. The sandbox otherwise reports the
+                // guest's virtual uid here, which the real system does not know, so the camera
+                // connection is rejected. Report the host uid for camera stacks.
+                if (isCameraCaller()) {
+                    return BlackBoxCore.getHostUid();
+                }
+
                 String appPackageName = BlackBoxCore.getAppPackageName();
                 if (appPackageName != null && appPackageName.equals("com.google.android.gms")){
                     
@@ -112,6 +120,22 @@ public class NativeCore {
             
             return Process.myUid();
         }
+    }
+
+    /** True when the current call comes from a camera stack (framework or guest camera code). */
+    private static boolean isCameraCaller() {
+        try {
+            for (StackTraceElement element : Thread.currentThread().getStackTrace()) {
+                String className = element.getClassName();
+                if (className.startsWith("android.hardware.camera")
+                        || className.startsWith("android.hardware.Camera")
+                        || className.startsWith("android.media.")) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     @Keep

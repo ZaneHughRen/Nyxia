@@ -766,6 +766,11 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             }
 
             
+            if (isCameraPermission(permission)) {
+                Slog.d(TAG, "SimpleAudioPermissionHook: Granting camera permission: " + permission + " to " + packageName);
+                return PackageManager.PERMISSION_GRANTED;
+            }
+
             if (isAudioPermission(permission)) {
                 Slog.d(TAG, "SimpleAudioPermissionHook: Granting audio permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
@@ -802,6 +807,11 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             }
 
             
+            if (isCameraPermission(permission)) {
+                Slog.d(TAG, "CheckSelfPermission: Granting camera permission: " + permission + " to " + packageName);
+                return PackageManager.PERMISSION_GRANTED;
+            }
+
             if (isAudioPermission(permission)) {
                 Slog.d(TAG, "CheckSelfPermission: Granting audio permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
@@ -832,6 +842,11 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             String packageName = (String) args[1];
             
             
+            if (isCameraPermission(permission)) {
+                Slog.d(TAG, "ShouldShowRequestPermissionRationale: Not showing rationale for camera permission: " + permission);
+                return false;
+            }
+
             if (isAudioPermission(permission)) {
                 Slog.d(TAG, "ShouldShowRequestPermissionRationale: Not showing rationale for audio permission: " + permission);
                 return false;
@@ -982,7 +997,12 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                 || permission.equals("android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE");
     }
     
-    
+    private static boolean isCameraPermission(String permission) {
+        if (permission == null) return false;
+        return permission.equals(android.Manifest.permission.CAMERA)
+                || permission.equals("android.permission.FOREGROUND_SERVICE_CAMERA");
+    }
+
     private static boolean isNotificationOrXiaomiPermission(String permission) {
         if (permission == null) return false;
         

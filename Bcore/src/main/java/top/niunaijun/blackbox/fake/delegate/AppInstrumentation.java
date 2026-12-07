@@ -3,6 +3,7 @@ package top.niunaijun.blackbox.fake.delegate;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Instrumentation;
+import android.content.AttributionSource;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -14,6 +15,7 @@ import android.content.res.Resources;
 import android.os.Bundle;
 import android.os.Build;
 import android.os.PersistableBundle;
+import android.os.Process;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -115,6 +117,67 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         HookManager.get().checkEnv(HCallbackProxy.class);
     }
 
+    /**
+     * Diagnostic: when the marker file below exists, report what the camera stack will see
+     * (attribution source, vivo permission check, package manager uid) right before the guest
+     * opens a camera, and what CameraManager resolves for the current uid.
+     * Marker: /data/user/0/dev.nyxia.app/files/nyxia_camdiag
+     */
+    private void cameraDiagnostics(Activity activity) {
+        try {
+            java.io.File marker = new java.io.File(
+                    "/data/user/0/dev.nyxia.app/files/nyxia_camdiag");
+            if (!marker.exists()) {
+                return;
+            }
+        } catch (Throwable ignored) {
+            return;
+        }
+        try {
+            Context ctx = activity;
+            AttributionSource as = ctx.getAttributionSource();
+            Log.i(TAG, "camdiag pkg=" + ctx.getPackageName()
+                    + " basePkg=" + resolvePackageName(activity.getBaseContext())
+                    + " uid=" + Process.myUid()
+                    + " hostUid=" + BlackBoxCore.getHostUid()
+                    + " attrUid=" + as.getUid()
+                    + " attrPkg=" + as.getPackageName()
+                    + " attrTag=" + as.getAttributionTag());
+            try {
+                Class<?> vivo = Class.forName("com.vivo.services.security.client.VivoPermissionManager");
+                Object r = vivo.getMethod("checkCallingVivoPermission", String.class)
+                        .invoke(null, "android.permission.CAMERA");
+                Log.i(TAG, "camdiag vivoCheckCallingCamera=" + r);
+            } catch (Throwable t) {
+                Log.i(TAG, "camdiag vivoCheckCallingCamera unavailable: " + t);
+            }
+            try {
+                android.hardware.camera2.CameraManager cm =
+                        (android.hardware.camera2.CameraManager) ctx.getSystemService(Context.CAMERA_SERVICE);
+                Log.i(TAG, "camdiag cameraIdList=" + java.util.Arrays.toString(cm.getCameraIdList()));
+            } catch (Throwable t) {
+                Log.i(TAG, "camdiag cameraIdList failed: " + t);
+            }
+            try {
+                Log.i(TAG, "camdiag pmCheckPermission(CAMERA)="
+                        + ctx.getPackageManager().checkPermission("android.permission.CAMERA", ctx.getPackageName()));
+            } catch (Throwable t) {
+                Log.i(TAG, "camdiag pmCheckPermission failed: " + t);
+            }
+            try {
+                android.hardware.Camera cam = android.hardware.Camera.open(0);
+                Log.i(TAG, "camdiag Camera.open(0)=" + cam);
+                if (cam != null) {
+                    cam.release();
+                }
+            } catch (Throwable t) {
+                Log.i(TAG, "camdiag Camera.open(0) failed: " + t);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "camdiag failed", t);
+        }
+    }
+
     private void checkActivity(Activity activity) {
         Log.d(TAG, "callActivityOnCreate: " + activity.getClass().getName());
         HackAppUtils.enableQQLogOutput(activity.getPackageName(), activity.getClassLoader());
@@ -125,6 +188,7 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         forceActivityContextPackage(activity);
         ensureActivityResourceContext(activity);
         ActivityCompat.fix(activity);
+        cameraDiagnostics(activity);
         if (info.theme != 0) {
             activity.getTheme().applyStyle(info.theme, true);
         }
@@ -156,9 +220,69 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         } catch (Throwable ignored) {
         }
         try {
-            BRContextImplKitkat.get(context)._set_mOpPackageName(pkg);
+            // The real system only knows the host package for this uid, and native
+            // attribution (CameraService app-ops, audio, MediaStore) is looked up by the
+            // op package name. Reporting the guest package there yields PERMISSION_DENIED
+            // or MODE_ERRORED, so report the host package instead.
+            BRContextImplKitkat.get(context)._set_mOpPackageName(BlackBoxCore.getHostPkg());
         } catch (Throwable ignored) {
         }
+        applyHostAttribution(context);
+    }
+
+    private static Object sHostAttributionSource;
+
+    /**
+     * Camera (and other media stacks) hand Context.getAttributionSource() over to system
+     * services, which validate the package name against the calling uid. That object is built
+     * once per ContextImpl from the guest package, so replace it with one carrying the host
+     * package after fixing the op package name.
+     */
+    private void applyHostAttribution(Context context) {
+        if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return;
+        }
+        try {
+            if (!(getFieldIfPresent(context, "mAttributionSource") instanceof AttributionSource)) {
+                return;
+            }
+            AttributionSource replaced = hostAttributionSource();
+            if (replaced != null) {
+                setFieldIfPresent(context, "mAttributionSource", replaced);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to apply host attribution source", t);
+        }
+    }
+
+    private static AttributionSource hostAttributionSource() {
+        try {
+            AttributionSource.Builder builder = new AttributionSource.Builder(Process.myUid());
+            builder.setPackageName(BlackBoxCore.getHostPkg());
+            sHostAttributionSource = builder.build();
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to build host attribution source", t);
+        }
+        return (AttributionSource) sHostAttributionSource;
+    }
+
+    private static Object getFieldIfPresent(Object target, String fieldName) {
+        if (target == null) {
+            return null;
+        }
+        Class<?> c = target.getClass();
+        while (c != null) {
+            try {
+                Field f = c.getDeclaredField(fieldName);
+                f.setAccessible(true);
+                return f.get(target);
+            } catch (NoSuchFieldException ignored) {
+                c = c.getSuperclass();
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private void ensureActivityResourceContext(Activity activity) {
@@ -338,11 +462,31 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
      * context back once the application has been attached.
      */
     private void restoreRealBaseContext(Application app, Context usedContext, Context realContext) {
-        if (app == null || realContext == null || usedContext == realContext) {
+        if (app == null) {
             return;
         }
-        if (setFieldIfPresent(app, "mBase", realContext)) {
+        if (realContext != null && usedContext != realContext
+                && setFieldIfPresent(app, "mBase", realContext)) {
             Log.d(TAG, "Restored real base context for application " + app.getClass().getName());
+        }
+        applyHostOpPackage(app);
+    }
+
+    /**
+     * ActivityThread.currentOpPackageName() resolves through the application's op package name,
+     * and native attribution checks (CameraService app-ops, audio, MediaStore) are made against
+     * it. The guest package is unknown to the real system for the sandbox uid, so report the host
+     * package there; getPackageName() still returns the guest package.
+     */
+    private void applyHostOpPackage(Application app) {
+        try {
+            Context base = app.getBaseContext();
+            if (base != null) {
+                BRContextImplKitkat.get(base)._set_mOpPackageName(BlackBoxCore.getHostPkg());
+                applyHostAttribution(base);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to apply host op package to application", t);
         }
     }
 

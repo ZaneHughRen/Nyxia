@@ -51,7 +51,8 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         
         if (methodName.startsWith("check") || 
             methodName.startsWith("note") || 
-            methodName.startsWith("start")) {
+            methodName.startsWith("start") ||
+            methodName.startsWith("unsafeCheckOp")) {
             Integer opIdx = firstOpArgIndex(args);
             if (opIdx != null) {
                 String group = AppOpsGroupMapper.groupForOp((int) args[opIdx]);
