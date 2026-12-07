@@ -233,9 +233,44 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         } catch (Throwable ignored) {
         }
         applyHostAttribution(context);
+        applyHostIdentityToApplication();
     }
 
     private static Object sHostAttributionSource;
+
+    /**
+     * Camera.open() and friends take the application context, not the activity one, so the same
+     * identity fix has to be applied there as well; otherwise the camera service sees a guest
+     * package paired with the host uid and rejects the connection.
+     */
+    private void applyHostIdentityToApplication() {
+        try {
+            Application app = (Application) Class.forName("android.app.ActivityThread")
+                    .getMethod("currentApplication").invoke(null);
+            if (app == null) {
+                return;
+            }
+            Context context = app;
+            int deep = 0;
+            while (context instanceof ContextWrapper && deep++ < 10) {
+                Context base = ((ContextWrapper) context).getBaseContext();
+                if (base == null || base == context) {
+                    break;
+                }
+                context = base;
+            }
+            if (context == null) {
+                return;
+            }
+            try {
+                BRContextImplKitkat.get(context)._set_mOpPackageName(BlackBoxCore.getHostPkg());
+            } catch (Throwable ignored) {
+            }
+            applyHostAttribution(context);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to apply host identity to application", t);
+        }
+    }
 
     /**
      * Camera (and other media stacks) hand Context.getAttributionSource() over to system
@@ -270,7 +305,14 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
 
     private static AttributionSource hostAttributionSource() {
         try {
-            AttributionSource.Builder builder = new AttributionSource.Builder(Process.myUid());
+            // Must be the real kernel uid of the sandbox process: the camera service and other
+            // system services compare it with the Binder caller uid. Process.myUid() is remapped
+            // to the guest's virtual uid inside the sandbox, so use the host uid instead.
+            int hostUid = BlackBoxCore.getHostUid();
+            if (hostUid <= 0) {
+                hostUid = Process.myUid();
+            }
+            AttributionSource.Builder builder = new AttributionSource.Builder(hostUid);
             builder.setPackageName(BlackBoxCore.getHostPkg());
             builder.setPid(Process.myPid());
             sHostAttributionSource = builder.build();
