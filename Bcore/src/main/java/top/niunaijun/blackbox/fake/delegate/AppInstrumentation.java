@@ -117,32 +117,31 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         HookManager.get().checkEnv(HCallbackProxy.class);
     }
 
+    private static boolean sCameraDiagLogged;
+
     /**
-     * Diagnostic: when the marker file below exists, report what the camera stack will see
-     * (attribution source, vivo permission check, package manager uid) right before the guest
-     * opens a camera, and what CameraManager resolves for the current uid.
-     * Marker: /data/user/0/dev.nyxia.app/files/nyxia_camdiag
+     * Diagnostic (temporary): log the identity the camera stack will see in this guest process:
+     * attribution source of the activity and of the application context (the one Camera.open
+     * takes), plus what the vivo permission service says. Runs once per process.
      */
     private void cameraDiagnostics(Activity activity) {
-        try {
-            java.io.File marker = new java.io.File(
-                    "/data/user/0/dev.nyxia.app/files/nyxia_camdiag");
-            if (!marker.exists()) {
-                return;
-            }
-        } catch (Throwable ignored) {
+        if (sCameraDiagLogged) {
             return;
         }
+        sCameraDiagLogged = true;
         try {
-            Context ctx = activity;
-            AttributionSource as = ctx.getAttributionSource();
-            Log.i(TAG, "camdiag pkg=" + ctx.getPackageName()
-                    + " basePkg=" + resolvePackageName(activity.getBaseContext())
+            Context appCtx = null;
+            try {
+                appCtx = ((Application) Class.forName("android.app.ActivityThread")
+                        .getMethod("currentApplication").invoke(null)).getApplicationContext();
+            } catch (Throwable ignored) {
+            }
+            Log.i(TAG, "camdiag pkg=" + activity.getPackageName()
                     + " uid=" + Process.myUid()
                     + " hostUid=" + BlackBoxCore.getHostUid()
-                    + " attrUid=" + as.getUid()
-                    + " attrPkg=" + as.getPackageName()
-                    + " attrTag=" + as.getAttributionTag());
+                    + " hostPkg=" + BlackBoxCore.getHostPkg()
+                    + " actAttr=" + describeAttribution(activity)
+                    + " appAttr=" + describeAttribution(appCtx));
             try {
                 Class<?> vivo = Class.forName("com.vivo.services.security.client.VivoPermissionManager");
                 Object r = vivo.getMethod("checkCallingVivoPermission", String.class)
@@ -152,29 +151,35 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
                 Log.i(TAG, "camdiag vivoCheckCallingCamera unavailable: " + t);
             }
             try {
-                android.hardware.camera2.CameraManager cm =
-                        (android.hardware.camera2.CameraManager) ctx.getSystemService(Context.CAMERA_SERVICE);
-                Log.i(TAG, "camdiag cameraIdList=" + java.util.Arrays.toString(cm.getCameraIdList()));
+                Log.i(TAG, "camdiag pmCheck(CAMERA,guest)="
+                        + activity.getPackageManager().checkPermission("android.permission.CAMERA",
+                        activity.getPackageName())
+                        + " pmCheck(CAMERA,host)="
+                        + activity.getPackageManager().checkPermission("android.permission.CAMERA",
+                        BlackBoxCore.getHostPkg()));
             } catch (Throwable t) {
-                Log.i(TAG, "camdiag cameraIdList failed: " + t);
-            }
-            try {
-                Log.i(TAG, "camdiag pmCheckPermission(CAMERA)="
-                        + ctx.getPackageManager().checkPermission("android.permission.CAMERA", ctx.getPackageName()));
-            } catch (Throwable t) {
-                Log.i(TAG, "camdiag pmCheckPermission failed: " + t);
-            }
-            try {
-                android.hardware.Camera cam = android.hardware.Camera.open(0);
-                Log.i(TAG, "camdiag Camera.open(0)=" + cam);
-                if (cam != null) {
-                    cam.release();
-                }
-            } catch (Throwable t) {
-                Log.i(TAG, "camdiag Camera.open(0) failed: " + t);
+                Log.i(TAG, "camdiag pmCheck failed: " + t);
             }
         } catch (Throwable t) {
             Log.w(TAG, "camdiag failed", t);
+        }
+    }
+
+    private static String describeAttribution(Context context) {
+        if (context == null) {
+            return "null-context";
+        }
+        try {
+            AttributionSource as = context.getAttributionSource();
+            if (as == null) {
+                return "null-attr(" + context.getClass().getSimpleName() + ")";
+            }
+            Object state = getFieldIfPresent(as, "mAttributionSourceState");
+            return "uid=" + as.getUid() + ",pkg=" + as.getPackageName()
+                    + ",tag=" + as.getAttributionTag()
+                    + (state != null ? ",pid=" + getFieldIfPresent(state, "pid") : "");
+        } catch (Throwable t) {
+            return "error:" + t;
         }
     }
 
