@@ -248,27 +248,47 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
             return;
         }
         try {
-            if (!(getFieldIfPresent(context, "mAttributionSource") instanceof AttributionSource)) {
+            AttributionSource replaced = hostAttributionSource();
+            if (replaced == null) {
                 return;
             }
-            AttributionSource replaced = hostAttributionSource();
-            if (replaced != null) {
-                setFieldIfPresent(context, "mAttributionSource", replaced);
+            String before = describeAttribution(context);
+            boolean ok = setFieldIfPresent(context, "mAttributionSource", replaced);
+            if (!sAttributionPatchedLogged) {
+                sAttributionPatchedLogged = true;
+                Log.i(TAG, "attribution patch on " + context.getClass().getName()
+                        + " ok=" + ok
+                        + " old=" + before
+                        + " target=" + describeAttributionObject(replaced));
             }
         } catch (Throwable t) {
             Log.w(TAG, "Failed to apply host attribution source", t);
         }
     }
 
+    private static boolean sAttributionPatchedLogged;
+
     private static AttributionSource hostAttributionSource() {
         try {
             AttributionSource.Builder builder = new AttributionSource.Builder(Process.myUid());
             builder.setPackageName(BlackBoxCore.getHostPkg());
+            builder.setPid(Process.myPid());
             sHostAttributionSource = builder.build();
         } catch (Throwable t) {
             Log.w(TAG, "Failed to build host attribution source", t);
         }
         return (AttributionSource) sHostAttributionSource;
+    }
+
+    private static String describeAttributionObject(AttributionSource as) {
+        try {
+            Object state = getFieldIfPresent(as, "mAttributionSourceState");
+            return "uid=" + as.getUid() + ",pkg=" + as.getPackageName()
+                    + ",tag=" + as.getAttributionTag()
+                    + (state != null ? ",pid=" + getFieldIfPresent(state, "pid") : "");
+        } catch (Throwable t) {
+            return "error:" + t;
+        }
     }
 
     private static Object getFieldIfPresent(Object target, String fieldName) {
