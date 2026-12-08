@@ -176,13 +176,37 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
      */
     private void logCameraInitArguments(Activity activity) {
         try {
+            Context appCtx = activity.getApplicationContext();
             Class<?> cameraClass = Class.forName("android.hardware.Camera");
             Method policyMethod = cameraClass.getDeclaredMethod(
                     "getDevicePolicyFromContext", Context.class);
             policyMethod.setAccessible(true);
-            Object policy = policyMethod.invoke(null, activity.getApplicationContext());
+            Object policy = policyMethod.invoke(null, appCtx);
             Log.i(TAG, "camdiag native args: devicePolicy=" + policy
                     + " deviceId=" + readDeviceId(activity));
+
+            // Run the legacy init path in isolation so the returned error code is visible instead
+            // of the generic "Unknown camera error" the constructor throws.
+            Object compat = null;
+            try {
+                Method rotation = Class.forName("android.hardware.camera2.CameraManager")
+                        .getDeclaredMethod("getRotationOverride", Context.class);
+                rotation.setAccessible(true);
+                compat = rotation.invoke(null, appCtx);
+            } catch (Throwable ignored) {
+            }
+            Object camera = cameraClass.getMethod("openUninitialized").invoke(null);
+            Method init = cameraClass.getDeclaredMethod("cameraInit", int.class, Context.class,
+                    Class.forName("android.content.res.CameraCompatibilityInfo"));
+            init.setAccessible(true);
+            Object result = init.invoke(camera, 0, appCtx, compat);
+            Log.i(TAG, "camdiag cameraInit(0) errno=" + result + " compat=" + compat);
+            if (result instanceof Integer && (Integer) result == 0) {
+                try {
+                    cameraClass.getMethod("release").invoke(camera);
+                } catch (Throwable ignored) {
+                }
+            }
         } catch (Throwable t) {
             Log.i(TAG, "camdiag native args unavailable: " + t);
         }

@@ -336,7 +336,7 @@ class SettingFragment : PreferenceFragmentCompat() {
             outDir.mkdirs()
         }
 
-        val fileName = "blackbox_log_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt"
+        val fileName = "nyxia_log_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt"
         val outFile = File(outDir, fileName)
         FileOutputStream(outFile).use { fos ->
             val header = buildString {
