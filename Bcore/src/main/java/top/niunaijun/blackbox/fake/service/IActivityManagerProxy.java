@@ -257,7 +257,7 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                             .field("provider")
                             .set(
                                     new ContentProviderStub()
-                                            .wrapper(
+                                            .wrapperForGuestProvider(
                                                     BRContentProviderNative.get().asInterface(providerBinder),
                                                     providerInfo.packageName));
                 }

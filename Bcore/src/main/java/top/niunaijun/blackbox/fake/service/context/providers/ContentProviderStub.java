@@ -1,5 +1,7 @@
 package top.niunaijun.blackbox.fake.service.context.providers;
 
+import android.content.AttributionSource;
+import android.os.Build;
 import android.os.IInterface;
 
 import java.lang.reflect.Method;
@@ -19,6 +21,12 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
     public static final String TAG = "ContentProviderStub";
     private IInterface mBase;
     private String mAppPkg;
+    private boolean sameGuest;
+
+    public IInterface wrapperForGuestProvider(IInterface provider, String providerPackage) {
+        sameGuest = providerPackage.equals(BActivityThread.getAppPackageName());
+        return wrapper(provider, providerPackage);
+    }
 
     public IInterface wrapper(final IInterface contentProviderProxy, final String appPkg) {
         mBase = contentProviderProxy;
@@ -50,10 +58,19 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
         
         
         String methodName = method.getName();
-        
-        
-        
-        if ("call".equals(methodName)) {
+        if (sameGuest && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                && args != null && args.length > 0 && args[0] instanceof AttributionSource) {
+            // The sibling process sees the guest UID through Binder. Keep the shared
+            // context's host attribution intact for subsequent calls to system services.
+            AttributionSource source = (AttributionSource) args[0];
+            if (source.getUid() == BlackBoxCore.getHostUid()) {
+                AttributionSource.Builder builder = new AttributionSource.Builder(BActivityThread.getBUid())
+                        .setPackageName(mAppPkg)
+                        .setAttributionTag(source.getAttributionTag());
+                if (source.getNext() != null) builder.setNext(source.getNext());
+                args[0] = builder.build();
+            }
+        } else if ("call".equals(methodName)) {
             if (args != null) {
                 Class<?> attributionSourceClass = BRAttributionSource.getRealClass();
                 for (Object arg : args) {
