@@ -10,6 +10,7 @@ import black.android.app.BRAppOpsManager;
 import black.android.os.BRServiceManager;
 import black.com.android.internal.app.BRIAppOpsServiceStub;
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.entity.pm.AppOpsGroupMapper;
 import top.niunaijun.blackbox.entity.pm.AppPermissionStore;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
@@ -46,12 +47,12 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         String methodName = method.getName();
-        if (methodName.equals("noteProxyOperationWithState")
-                && method.getReturnType().getName().equals("android.app.SyncNotedAppOp")
-                && AppOpsManager.OPSTR_CAMERA.equals(getOpPublicName((int) args[0]))) {
-            // The camera runs under the host UID. Ask AppOps to note that operation
-            // directly and return its typed result to the framework.
-            if (!AppPermissionStore.isAllowed(currentPkg(args), AppPermissionStore.CAMERA)) {
+        String op = methodName.equals("noteProxyOperationWithState") ? getOpPublicName((int) args[0]) : null;
+        if ((AppOpsManager.OPSTR_CAMERA.equals(op) || isVisualOp(op))
+                && method.getReturnType().getName().equals("android.app.SyncNotedAppOp")) {
+            boolean allowed = isVisualOp(op) ? canReadMedia()
+                    : AppPermissionStore.isAllowed(currentPkg(args), AppPermissionStore.CAMERA);
+            if (!allowed) {
                 return method.getReturnType().getConstructor(int.class, int.class, String.class, String.class)
                         .newInstance(AppOpsManager.MODE_IGNORED, args[0], null, BlackBoxCore.getHostPkg());
             }
@@ -61,13 +62,29 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
                     null, args[2], args[3], args[4]);
         }
 
+        // Note calls returning a typed result (SyncNotedAppOp) must not get the int shortcut.
+        if (methodName.startsWith("note") && method.getReturnType() != int.class) {
+            try {
+                MethodParameterUtils.replaceFirstAppPkg(args);
+                MethodParameterUtils.replaceLastUid(args);
+                return super.invoke(proxy, method, args);
+            } catch (Exception e) {
+                Slog.w(TAG, "AppOps note passthrough failed for " + methodName, e);
+                return null;
+            }
+        }
+
         if (methodName.startsWith("check") || 
             methodName.startsWith("note") || 
             methodName.startsWith("start") ||
             methodName.startsWith("unsafeCheckOp")) {
             Integer opIdx = firstOpArgIndex(args);
             if (opIdx != null) {
-                String group = AppOpsGroupMapper.groupForOp((int) args[opIdx]);
+                String name = getOpPublicName((int) args[opIdx]);
+                if (isVisualOp(name) && method.getReturnType() == int.class) {
+                    return canReadMedia() ? AppOpsManager.MODE_ALLOWED : AppOpsManager.MODE_IGNORED;
+                }
+                String group = AppOpsGroupMapper.groupForOpName(name);
                 if (group != null && !AppPermissionStore.isAllowed(currentPkg(args), group)) {
                     Slog.d(TAG, "AppOps invoke: " + methodName + " op=" + args[opIdx]
                             + " group=" + group + " DENIED by user");
@@ -261,6 +278,15 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
                 || n.contains("BLUETOOTH_ADVERTISE")
                 || n.contains("NEARBY_WIFI_DEVICES")
                 || n.contains("POST_NOTIFICATIONS");
+    }
+
+    private static boolean isVisualOp(String name) {
+        return "android:read_media_images".equals(name) || "android:read_media_video".equals(name)
+                || "android:read_media_visual_user_selected".equals(name) || "android:read_external_storage".equals(name);
+    }
+
+    private static boolean canReadMedia() {
+        return AppPermissionStore.canReadDeviceMedia(BActivityThread.getAppPackageName(), BActivityThread.getUserId());
     }
 
     private static String getOpPublicName(int op) {

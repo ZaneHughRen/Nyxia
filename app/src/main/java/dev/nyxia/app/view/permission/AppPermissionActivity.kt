@@ -20,6 +20,7 @@ class AppPermissionActivity : BaseActivity() {
     companion object {
         const val EXTRA_PACKAGE = "packageName"
         const val EXTRA_LABEL = "label"
+        const val EXTRA_USER_ID = "userId"
     }
 
     private lateinit var packageName: String
@@ -45,19 +46,29 @@ class AppPermissionActivity : BaseActivity() {
 
         val saved = AppPermissionStore.getForPackage(packageName) ?: JSONObject()
 
+        val userId = intent.getIntExtra(EXTRA_USER_ID, 0)
+        val mediaKey = AppPermissionStore.deviceMediaKey(userId)
         val groups = arrayOf(
             AppPermissionStore.LOCATION to getString(R.string.perm_group_location),
             AppPermissionStore.CAMERA to getString(R.string.perm_group_camera),
             AppPermissionStore.MICROPHONE to getString(R.string.perm_group_microphone),
-            AppPermissionStore.MEDIA to getString(R.string.perm_group_media),
+            mediaKey to getString(R.string.perm_group_media),
             AppPermissionStore.NOTIFICATION to getString(R.string.perm_group_notification),
             AppPermissionStore.STORAGE_WRITE to getString(R.string.perm_group_storage_write),
             AppPermissionStore.CLIPBOARD to getString(R.string.perm_group_clipboard),
         )
 
         for ((key, name) in groups) {
-            val allowed = if (saved.has(key)) saved.getBoolean(key) else true
+            val allowed = if (key == mediaKey) AppPermissionStore.canReadDeviceMedia(packageName, userId)
+                else saved.optBoolean(key, true)
             root.addView(makeRow(name, key, allowed))
+            if (key == mediaKey) {
+                root.addView(TextView(this).apply {
+                    setText(R.string.perm_media_hint)
+                    textSize = 12f
+                    setPadding(0, 0, 0, dp(10))
+                })
+            }
             root.addView(makeDivider())
         }
 

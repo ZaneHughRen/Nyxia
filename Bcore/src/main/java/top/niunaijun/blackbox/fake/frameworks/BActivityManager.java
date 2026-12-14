@@ -375,6 +375,11 @@ public class BActivityManager extends BlackManager<IBActivityManagerService> {
         }
     }
 
+    public String getPackageForPid(int pid, int userId) throws RemoteException {
+        IBActivityManagerService service = getService();
+        return service == null ? null : service.getPackageForPid(pid, userId);
+    }
+
     public RunningAppProcessInfo getRunningAppProcesses(String callerPackage, int userId) throws RemoteException {
         try {
             return getService().getRunningAppProcesses(callerPackage, userId);

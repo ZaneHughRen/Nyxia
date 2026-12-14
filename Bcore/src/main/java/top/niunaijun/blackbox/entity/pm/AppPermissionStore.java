@@ -36,6 +36,24 @@ public class AppPermissionStore {
     public static final String STORAGE_WRITE = "storage_write"; // 外部存储写入
     public static final String CLIPBOARD = "clipboard";          // 剪贴板
 
+    // Legacy "media" allowed the sandbox gallery only. Never migrate it to device access.
+    public static String deviceMediaKey(int userId) {
+        return "device_media_" + userId;
+    }
+
+    public static boolean canReadDeviceMedia(String packageName, int userId) {
+        if (packageName == null) return false;
+        JSONObject permissions = getForPackage(packageName);
+        return permissions != null && Boolean.TRUE.equals(permissions.opt(deviceMediaKey(userId)));
+    }
+
+    public static boolean isVisualRead(String permission) {
+        return android.Manifest.permission.READ_EXTERNAL_STORAGE.equals(permission)
+                || android.Manifest.permission.READ_MEDIA_IMAGES.equals(permission)
+                || android.Manifest.permission.READ_MEDIA_VIDEO.equals(permission)
+                || android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED.equals(permission);
+    }
+
     private static JSONObject sCache;
     private static long sCacheMtime = -1;
     private static final Object sLock = new Object();

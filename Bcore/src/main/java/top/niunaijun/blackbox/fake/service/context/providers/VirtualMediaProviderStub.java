@@ -8,7 +8,9 @@ import java.lang.reflect.Method;
 import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.fake.hook.ClassInvocationStub;
 import top.niunaijun.blackbox.media.BlackBoxMediaContract;
-import top.niunaijun.blackbox.utils.AttributionSourceUtils;
+import android.content.AttributionSource;
+import android.os.Build;
+import top.niunaijun.blackbox.BlackBoxCore;
 
 public class VirtualMediaProviderStub extends ClassInvocationStub implements BContentProvider {
     private IInterface mBase;
@@ -44,8 +46,12 @@ public class VirtualMediaProviderStub extends ClassInvocationStub implements BCo
             return method.invoke(mBase, args);
         }
 
-        AttributionSourceUtils.fixAttributionSourceInArgs(args);
         if (args != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && args.length > 0
+                    && args[0] instanceof AttributionSource) {
+                args[0] = new AttributionSource.Builder(BlackBoxCore.getHostUid())
+                        .setPackageName(BlackBoxCore.getHostPkg()).build();
+            }
             for (int i = 0; i < args.length; i++) {
                 Object arg = args[i];
                 if (arg instanceof Uri) {

@@ -334,6 +334,7 @@ class AppsFragment : Fragment() {
                 dev.nyxia.app.view.permission.AppPermissionActivity::class.java)
             intent.putExtra(dev.nyxia.app.view.permission.AppPermissionActivity.EXTRA_PACKAGE, data.packageName)
             intent.putExtra(dev.nyxia.app.view.permission.AppPermissionActivity.EXTRA_LABEL, data.name)
+            intent.putExtra(dev.nyxia.app.view.permission.AppPermissionActivity.EXTRA_USER_ID, userID)
             startActivity(intent)
         } catch (e: Exception) {
             Log.e(TAG, "Error opening permissions: ${e.message}")

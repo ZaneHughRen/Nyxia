@@ -949,10 +949,14 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             // Context.checkSelfPermission passes (permission, pid, uid, deviceId).
-            if (Manifest.permission.CAMERA.equals(args[0])
+            boolean media = AppPermissionStore.isVisualRead((String) args[0]);
+            if ((media || Manifest.permission.CAMERA.equals(args[0]))
                     && (int) args[1] == android.os.Process.myPid()
                     && (int) args[2] == BActivityThread.getBUid()) {
-                if (!AppPermissionStore.isAllowed(BActivityThread.getAppPackageName(), AppPermissionStore.CAMERA)) {
+                String pkg = BActivityThread.getAppPackageName();
+                boolean allowed = media ? AppPermissionStore.canReadDeviceMedia(pkg, BActivityThread.getUserId())
+                        : AppPermissionStore.isAllowed(pkg, AppPermissionStore.CAMERA);
+                if (!allowed) {
                     return PackageManager.PERMISSION_DENIED;
                 }
                 args[2] = BlackBoxCore.getHostUid();
@@ -965,8 +969,16 @@ public class IActivityManagerProxy extends ClassInvocationStub {
     public static class checkPermission extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            MethodParameterUtils.replaceLastUid(args);
             String permission = (String) args[0];
+            if (AppPermissionStore.isVisualRead(permission) && (int) args[1] == android.os.Process.myPid()
+                    && (int) args[2] == BActivityThread.getBUid()) {
+                if (!AppPermissionStore.canReadDeviceMedia(BActivityThread.getAppPackageName(), BActivityThread.getUserId())) {
+                    return PackageManager.PERMISSION_DENIED;
+                }
+                args[2] = BlackBoxCore.getHostUid();
+                return method.invoke(who, args);
+            }
+            MethodParameterUtils.replaceLastUid(args);
             if (permission.equals(Manifest.permission.ACCOUNT_MANAGER)
                     || permission.equals(Manifest.permission.SEND_SMS)) {
                 return PackageManager.PERMISSION_GRANTED;

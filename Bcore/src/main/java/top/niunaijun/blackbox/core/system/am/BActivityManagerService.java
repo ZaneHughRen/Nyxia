@@ -167,6 +167,12 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
     }
 
     @Override
+    public String getPackageForPid(int pid, int userId) {
+        ProcessRecord process = BProcessManagerService.get().findProcessByPid(pid);
+        return process != null && process.userId == userId ? process.getPackageName() : null;
+    }
+
+    @Override
     public RunningAppProcessInfo getRunningAppProcesses(String callerPackage, int userId) throws RemoteException {
         ActivityManager manager = (ActivityManager)
                 BlackBoxCore.getContext().getSystemService(Context.ACTIVITY_SERVICE);

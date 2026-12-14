@@ -2,6 +2,17 @@ package top.niunaijun.blackbox.media;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
+import android.content.ContentResolver;
+import android.os.Binder;
+import android.os.Process;
+import android.os.RemoteException;
+import android.util.Log;
+
+import java.io.FileNotFoundException;
+import java.util.List;
+
+import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.entity.pm.AppPermissionStore;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
@@ -20,6 +31,28 @@ public class BlackBoxMediaProvider extends ContentProvider {
         return true;
     }
 
+    // Resolve the guest from Binder, never from a package name supplied by the caller.
+    private Uri deviceUri(Uri uri) {
+        if (Binder.getCallingPid() == Process.myPid()) return null;
+        List<String> path = uri.getPathSegments();
+        if (path.size() < 2 || !("external".equals(path.get(0)) || "external_primary".equals(path.get(0)))) return null;
+        boolean files = "file".equals(path.get(1));
+        int base = files ? 2 : 3;
+        if (!files && (path.size() < 3 || !"media".equals(path.get(2))
+                || !("images".equals(path.get(1)) || "video".equals(path.get(1))))) return null;
+        if (path.size() != base && !(path.size() == base + 1 && path.get(base).matches("[0-9]+"))) return null;
+        int userId = BlackBoxMediaContract.getUserId(uri);
+        try {
+            String pkg = BlackBoxCore.getBActivityManager().getPackageForPid(Binder.getCallingPid(), userId);
+            if (!AppPermissionStore.canReadDeviceMedia(pkg, userId)) return null;
+        } catch (RemoteException e) {
+            return null;
+        }
+        Uri.Builder result = new Uri.Builder().scheme(ContentResolver.SCHEME_CONTENT).authority(MediaStore.AUTHORITY);
+        for (String part : path) result.appendPath(part);
+        return result.build();
+    }
+
     @Nullable
     @Override
     public Cursor query(@NonNull Uri uri,
@@ -27,12 +60,34 @@ public class BlackBoxMediaProvider extends ContentProvider {
                         @Nullable String selection,
                         @Nullable String[] selectionArgs,
                         @Nullable String sortOrder) {
+        Uri device = deviceUri(uri);
+        if (device != null) {
+            long token = Binder.clearCallingIdentity();
+            try {
+                String filter = selection;
+                if ("file".equals(device.getPathSegments().get(1))) {
+                    // Apps often query the combined Files collection for a mixed gallery.
+                    filter = "media_type IN (1,3)";
+                    if (selection != null && !selection.trim().isEmpty()) filter += " AND (" + selection + ")";
+                }
+                return getContext().getContentResolver().query(device, projection, filter, selectionArgs, sortOrder);
+            } catch (SecurityException | IllegalArgumentException e) {
+                Log.w("NyxiaMedia", "Device media query rejected: " + e.getClass().getSimpleName());
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
         return BlackBoxMediaStore.query(BlackBoxMediaContract.getUserId(uri), uri, projection, selection, selectionArgs, sortOrder);
     }
 
     @Nullable
     @Override
     public String getType(@NonNull Uri uri) {
+        Uri device = deviceUri(uri);
+        if (device != null) {
+            String type = getContext().getContentResolver().getType(device);
+            if (BlackBoxMediaContract.isSupportedMime(type)) return type;
+        }
         return BlackBoxMediaStore.getType(BlackBoxMediaContract.getUserId(uri), uri);
     }
 
@@ -72,6 +127,20 @@ public class BlackBoxMediaProvider extends ContentProvider {
     @Nullable
     @Override
     public ParcelFileDescriptor openFile(@NonNull Uri uri, @NonNull String mode) {
+        Uri device = "r".equals(mode) ? deviceUri(uri) : null;
+        if (device != null && device.getLastPathSegment().matches("[0-9]+")) {
+            long token = Binder.clearCallingIdentity();
+            try {
+                ContentResolver resolver = getContext().getContentResolver();
+                if (BlackBoxMediaContract.isSupportedMime(resolver.getType(device))) {
+                    return resolver.openFileDescriptor(device, "r");
+                }
+            } catch (FileNotFoundException | SecurityException e) {
+                Log.w("NyxiaMedia", "Device media unavailable: " + e.getClass().getSimpleName());
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
         try {
             return BlackBoxMediaStore.openFile(BlackBoxMediaContract.getUserId(uri), uri, mode);
         } catch (Exception e) {

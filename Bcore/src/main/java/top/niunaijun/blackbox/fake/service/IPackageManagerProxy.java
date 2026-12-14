@@ -26,6 +26,7 @@ import black.android.app.ContextImpl;
 import black.android.content.pm.BRPackageManager;
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.entity.pm.AppPermissionStore;
 import top.niunaijun.blackbox.core.env.AppSystemEnv;
 import top.niunaijun.blackbox.core.env.SamsungHealthCompat;
 import top.niunaijun.blackbox.fake.FakeCore;
@@ -938,6 +939,10 @@ public class IPackageManagerProxy extends BinderInvocationStub {
 
     /** 用户关了该权限组时返回 DENIED，否则 null（继续走原放行逻辑）。 */
     private static Integer denyIfUserBlocked(String permission) {
+        if (AppPermissionStore.isVisualRead(permission)) {
+            return AppPermissionStore.canReadDeviceMedia(BActivityThread.getAppPackageName(), BActivityThread.getUserId())
+                    ? null : PackageManager.PERMISSION_DENIED;
+        }
         String group = permissionToGroup(permission);
         if (group == null) return null;
         try {
