@@ -20,7 +20,8 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,6 +32,7 @@ import black.android.app.BRContextImpl;
 import black.android.app.BRContextImplKitkat;
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.entity.pm.AppPermissionStore;
 import top.niunaijun.blackbox.fake.hook.HookManager;
 import top.niunaijun.blackbox.fake.hook.IInjectHook;
 import top.niunaijun.blackbox.fake.service.HCallbackProxy;
@@ -118,107 +120,54 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         HookManager.get().checkEnv(HCallbackProxy.class);
     }
 
-    private static boolean sCameraDiagLogged;
-
-    /**
-     * Diagnostic (temporary): log the identity the camera stack will see in this guest process:
-     * attribution source of the activity and of the application context (the one Camera.open
-     * takes), plus what the vivo permission service says. Runs once per process.
-     */
-    private void cameraDiagnostics(Activity activity) {
-        if (sCameraDiagLogged) {
-            return;
-        }
-        sCameraDiagLogged = true;
+    // Vivo Camera1 checks Binder's virtual UID before native_setup can reach CameraService.
+    private void fixVivoCameraIdentity() {
         try {
-            // Patch before reading: the application context is what Camera.open() uses.
-            applyHostIdentityToApplication();
-            Context appCtx = null;
-            try {
-                appCtx = ((Application) Class.forName("android.app.ActivityThread")
-                        .getMethod("currentApplication").invoke(null)).getApplicationContext();
-            } catch (Throwable ignored) {
-            }
-            Log.i(TAG, "camdiag pkg=" + activity.getPackageName()
-                    + " uid=" + Process.myUid()
-                    + " hostUid=" + BlackBoxCore.getHostUid()
-                    + " hostPkg=" + BlackBoxCore.getHostPkg()
-                    + " actAttr=" + describeAttribution(activity)
-                    + " appAttr=" + describeAttribution(appCtx));
-            try {
-                Class<?> vivo = Class.forName("com.vivo.services.security.client.VivoPermissionManager");
-                Object r = vivo.getMethod("checkCallingVivoPermission", String.class)
-                        .invoke(null, "android.permission.CAMERA");
-                Log.i(TAG, "camdiag vivoCheckCallingCamera=" + r);
-            } catch (Throwable t) {
-                Log.i(TAG, "camdiag vivoCheckCallingCamera unavailable: " + t);
-            }
-            try {
-                Log.i(TAG, "camdiag pmCheck(CAMERA,guest)="
-                        + activity.getPackageManager().checkPermission("android.permission.CAMERA",
-                        activity.getPackageName())
-                        + " pmCheck(CAMERA,host)="
-                        + activity.getPackageManager().checkPermission("android.permission.CAMERA",
-                        BlackBoxCore.getHostPkg()));
-            } catch (Throwable t) {
-                Log.i(TAG, "camdiag pmCheck failed: " + t);
-            }
-            logCameraInitArguments(activity);
-        } catch (Throwable t) {
-            Log.w(TAG, "camdiag failed", t);
-        }
-    }
-
-    /**
-     * The legacy Camera constructor passes these to native_setup: the camera id, the compat info,
-     * shouldForceSlowJpegMode, the attribution parcel and the device policy. Log the ones the
-     * sandbox can influence, plus what native would receive for a real Camera.open() call.
-     */
-    private void logCameraInitArguments(Activity activity) {
-        try {
-            Context appCtx = activity.getApplicationContext();
-            Class<?> cameraClass = Class.forName("android.hardware.Camera");
-            Method policyMethod = cameraClass.getDeclaredMethod(
-                    "getDevicePolicyFromContext", Context.class);
-            policyMethod.setAccessible(true);
-            Object policy = policyMethod.invoke(null, appCtx);
-            Log.i(TAG, "camdiag native args: devicePolicy=" + policy
-                    + " deviceId=" + readDeviceId(activity));
-
-            // Run the legacy init path in isolation so the returned error code is visible instead
-            // of the generic "Unknown camera error" the constructor throws.
-            Object compat = null;
-            try {
-                Method rotation = Class.forName("android.hardware.camera2.CameraManager")
-                        .getDeclaredMethod("getRotationOverride", Context.class);
-                rotation.setAccessible(true);
-                compat = rotation.invoke(null, appCtx);
-            } catch (Throwable ignored) {
-            }
-            Object camera = cameraClass.getMethod("openUninitialized").invoke(null);
-            Method init = cameraClass.getDeclaredMethod("cameraInit", int.class, Context.class,
-                    Class.forName("android.content.res.CameraCompatibilityInfo"));
-            init.setAccessible(true);
-            Object result = init.invoke(camera, 0, appCtx, compat);
-            Log.i(TAG, "camdiag cameraInit(0) errno=" + result + " compat=" + compat);
-            if (result instanceof Integer && (Integer) result == 0) {
-                try {
-                    cameraClass.getMethod("release").invoke(camera);
-                } catch (Throwable ignored) {
+            Class<?> manager = Class.forName("com.vivo.framework.security.VivoPermissionManager");
+            Field field = manager.getDeclaredField("sDefaultVPS");
+            field.setAccessible(true);
+            Object singleton = field.get(null);
+            Class<?> service = Class.forName("vivo.app.security.IVivoPermissionService");
+            synchronized (singleton) {
+                Object original = Class.forName("android.util.Singleton").getMethod("get").invoke(singleton);
+                if (original == null || Proxy.isProxyClass(original.getClass())) return;
+                Object proxy = Proxy.newProxyInstance(service.getClassLoader(), new Class<?>[]{service},
+                        (ignored, method, args) -> {
+                            boolean camera = method.getName().equals("checkPermission") && args != null
+                                    && args.length >= 3 && method.getReturnType() == int.class
+                                    && android.Manifest.permission.CAMERA.equals(args[0])
+                                    && Integer.valueOf(Process.myPid()).equals(args[1])
+                                    && args[2] instanceof Integer;
+                            if (camera) {
+                                if (!AppPermissionStore.isAllowed(BActivityThread.getAppPackageName(), AppPermissionStore.CAMERA)) {
+                                    return 0;
+                                }
+                                int uid = (int) args[2];
+                                if (uid == BActivityThread.getBUid() || uid == Process.myUid()) {
+                                    args[2] = BlackBoxCore.getHostUid();
+                                }
+                            }
+                            try {
+                                Object result = method.invoke(original, args);
+                                // Provider calls can change the attribution after Activity.onCreate.
+                                // Camera1 reads it immediately after this permission check.
+                                if (camera && Integer.valueOf(1).equals(result)
+                                        && Integer.valueOf(BlackBoxCore.getHostUid()).equals(args[2])) {
+                                    applyHostIdentityToApplication();
+                                }
+                                return result;
+                            } catch (InvocationTargetException e) {
+                                throw e.getCause();
+                            }
+                        });
+                if (!setFieldIfPresent(singleton, "mInstance", proxy)) {
+                    Log.w(TAG, "Unable to update vivo permission service");
                 }
             }
-        } catch (Throwable t) {
-            Log.i(TAG, "camdiag native args unavailable: " + t);
-        }
-    }
-
-    private static Object readDeviceId(Context context) {
-        try {
-            Method m = Context.class.getDeclaredMethod("getDeviceId");
-            m.setAccessible(true);
-            return m.invoke(context);
-        } catch (Throwable t) {
-            return "n/a:" + t;
+        } catch (ClassNotFoundException ignored) {
+            // Other Android builds do not provide the vivo service.
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            Log.w(TAG, "Vivo camera identity unavailable", e);
         }
     }
 
@@ -250,7 +199,6 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         forceActivityContextPackage(activity);
         ensureActivityResourceContext(activity);
         ActivityCompat.fix(activity);
-        cameraDiagnostics(activity);
         if (info.theme != 0) {
             activity.getTheme().applyStyle(info.theme, true);
         }
@@ -307,7 +255,8 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
             if (app == null) {
                 return;
             }
-            applyHostIdentityToChain(app);
+            Context appContext = app.getApplicationContext();
+            applyHostIdentityToChain(appContext != null ? appContext : app);
         } catch (Throwable t) {
             Log.w(TAG, "Failed to apply host identity to application", t);
         }
@@ -540,6 +489,7 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
 
     @Override
     public Application newApplication(ClassLoader cl, String className, Context context) throws InstantiationException, IllegalAccessException, ClassNotFoundException {
+        fixVivoCameraIdentity();
         Context safeContext = ensureNonNullApplicationContext(context);
         ContextCompat.fix(safeContext);
         String packageName = resolvePackageName(safeContext);
