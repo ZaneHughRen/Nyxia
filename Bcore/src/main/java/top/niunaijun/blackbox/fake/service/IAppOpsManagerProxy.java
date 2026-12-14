@@ -46,9 +46,21 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         String methodName = method.getName();
-        
-        
-        
+        if (methodName.equals("noteProxyOperationWithState")
+                && method.getReturnType().getName().equals("android.app.SyncNotedAppOp")
+                && AppOpsManager.OPSTR_CAMERA.equals(getOpPublicName((int) args[0]))) {
+            // The camera runs under the host UID. Ask AppOps to note that operation
+            // directly and return its typed result to the framework.
+            if (!AppPermissionStore.isAllowed(currentPkg(args), AppPermissionStore.CAMERA)) {
+                return method.getReturnType().getConstructor(int.class, int.class, String.class, String.class)
+                        .newInstance(AppOpsManager.MODE_IGNORED, args[0], null, BlackBoxCore.getHostPkg());
+            }
+            Method note = method.getDeclaringClass().getMethod("noteOperation", int.class, int.class,
+                    String.class, String.class, boolean.class, String.class, boolean.class);
+            return note.invoke(getBase(), args[0], BlackBoxCore.getHostUid(), BlackBoxCore.getHostPkg(),
+                    null, args[2], args[3], args[4]);
+        }
+
         if (methodName.startsWith("check") || 
             methodName.startsWith("note") || 
             methodName.startsWith("start") ||

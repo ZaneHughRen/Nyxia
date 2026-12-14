@@ -38,6 +38,7 @@ import top.niunaijun.blackbox.core.env.SamsungHealthCompat;
 import top.niunaijun.blackbox.entity.AppConfig;
 import top.niunaijun.blackbox.entity.am.RunningAppProcessInfo;
 import top.niunaijun.blackbox.entity.am.RunningServiceInfo;
+import top.niunaijun.blackbox.entity.pm.AppPermissionStore;
 import top.niunaijun.blackbox.fake.delegate.ContentProviderDelegate;
 import top.niunaijun.blackbox.fake.delegate.InnerReceiverDelegate;
 import top.niunaijun.blackbox.fake.delegate.ServiceConnectionDelegate;
@@ -940,6 +941,23 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Object blackBox = BRUserInfo.get()._new(BActivityThread.getUserId(), "BlackBox", BRUserInfo.get().FLAG_PRIMARY());
             return blackBox;
+        }
+    }
+
+    @ProxyMethod("checkPermissionForDevice")
+    public static class CheckPermissionForDevice extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            // Context.checkSelfPermission passes (permission, pid, uid, deviceId).
+            if (Manifest.permission.CAMERA.equals(args[0])
+                    && (int) args[1] == android.os.Process.myPid()
+                    && (int) args[2] == BActivityThread.getBUid()) {
+                if (!AppPermissionStore.isAllowed(BActivityThread.getAppPackageName(), AppPermissionStore.CAMERA)) {
+                    return PackageManager.PERMISSION_DENIED;
+                }
+                args[2] = BlackBoxCore.getHostUid();
+            }
+            return method.invoke(who, args);
         }
     }
 
