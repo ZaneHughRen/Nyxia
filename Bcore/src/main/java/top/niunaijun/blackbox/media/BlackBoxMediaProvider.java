@@ -14,6 +14,8 @@ import java.util.List;
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.entity.pm.AppPermissionStore;
 import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.provider.OpenableColumns;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
@@ -68,6 +70,30 @@ public class BlackBoxMediaProvider extends ContentProvider {
                         @Nullable String selection,
                         @Nullable String[] selectionArgs,
                         @Nullable String sortOrder) {
+        if (DocumentPickerActivity.isSelection(uri)) {
+            Uri selected = DocumentPickerActivity.resolve(uri);
+            if (selected == null) return null;
+            String[] fields = {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
+            String[] columns = projection != null ? projection : fields;
+            MatrixCursor result = new MatrixCursor(columns);
+            long token = Binder.clearCallingIdentity();
+            try (Cursor cursor = getContext().getContentResolver().query(selected, fields, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    MatrixCursor.RowBuilder row = result.newRow();
+                    for (String column : columns) {
+                        int index = cursor.getColumnIndex(column);
+                        if (index < 0 || cursor.isNull(index)) row.add(null);
+                        else if (OpenableColumns.SIZE.equals(column)) row.add(cursor.getLong(index));
+                        else row.add(cursor.getString(index));
+                    }
+                }
+                return result;
+            } catch (RuntimeException e) {
+                return null;
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
         Uri device = deviceUri(uri);
         if (device != null) {
             long token = Binder.clearCallingIdentity();
@@ -91,6 +117,16 @@ public class BlackBoxMediaProvider extends ContentProvider {
     @Nullable
     @Override
     public String getType(@NonNull Uri uri) {
+        if (DocumentPickerActivity.isSelection(uri)) {
+            Uri selected = DocumentPickerActivity.resolve(uri);
+            if (selected == null) return null;
+            long token = Binder.clearCallingIdentity();
+            try {
+                return getContext().getContentResolver().getType(selected);
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
         Uri device = deviceUri(uri);
         if (device != null) {
             String type = getContext().getContentResolver().getType(device);
@@ -102,6 +138,7 @@ public class BlackBoxMediaProvider extends ContentProvider {
     @Nullable
     @Override
     public Uri insert(@NonNull Uri uri, @Nullable ContentValues values) {
+        if (DocumentPickerActivity.isSelection(uri)) return null;
         try {
             Uri insertedUri = BlackBoxMediaStore.insert(BlackBoxMediaContract.getUserId(uri), uri, values != null ? values : new ContentValues());
             notifyMediaChange(uri);
@@ -113,6 +150,7 @@ public class BlackBoxMediaProvider extends ContentProvider {
 
     @Override
     public int delete(@NonNull Uri uri, @Nullable String selection, @Nullable String[] selectionArgs) {
+        if (DocumentPickerActivity.isSelection(uri)) return 0;
         int deleted = BlackBoxMediaStore.delete(BlackBoxMediaContract.getUserId(uri), uri, selection, selectionArgs);
         if (deleted > 0) {
             notifyMediaChange(uri);
@@ -125,6 +163,7 @@ public class BlackBoxMediaProvider extends ContentProvider {
                       @Nullable ContentValues values,
                       @Nullable String selection,
                       @Nullable String[] selectionArgs) {
+        if (DocumentPickerActivity.isSelection(uri)) return 0;
         int updated = BlackBoxMediaStore.update(BlackBoxMediaContract.getUserId(uri), uri, values != null ? values : new ContentValues(), selection, selectionArgs);
         if (updated > 0) {
             notifyMediaChange(uri);
@@ -135,6 +174,19 @@ public class BlackBoxMediaProvider extends ContentProvider {
     @Nullable
     @Override
     public ParcelFileDescriptor openFile(@NonNull Uri uri, @NonNull String mode) {
+        if (DocumentPickerActivity.isSelection(uri)) {
+            if (!"r".equals(mode)) return null;
+            Uri selected = DocumentPickerActivity.resolve(uri);
+            if (selected == null) return null;
+            long token = Binder.clearCallingIdentity();
+            try {
+                return getContext().getContentResolver().openFileDescriptor(selected, "r");
+            } catch (FileNotFoundException | SecurityException e) {
+                return null;
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
         Uri device = "r".equals(mode) ? deviceUri(uri) : null;
         if (device != null && device.getLastPathSegment().matches("[0-9]+")) {
             long token = Binder.clearCallingIdentity();

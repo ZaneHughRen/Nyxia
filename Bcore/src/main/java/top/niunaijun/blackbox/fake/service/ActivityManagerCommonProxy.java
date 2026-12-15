@@ -18,6 +18,7 @@ import java.lang.reflect.Method;
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.entity.pm.AppPermissionStore;
+import top.niunaijun.blackbox.media.DocumentPickerActivity;
 import top.niunaijun.blackbox.core.env.AppSystemEnv;
 import top.niunaijun.blackbox.core.env.ExternalActivityGuard;
 import top.niunaijun.blackbox.core.env.SamsungHealthCompat;
@@ -99,6 +100,13 @@ public class ActivityManagerCommonProxy {
                     return 0;
                 }
                 intent.setData(FileProviderHandler.convertFileUri(BActivityThread.getApplication(), intent.getData()));
+                return method.invoke(who, args);
+            }
+            Intent document = DocumentPickerActivity.forRequest(intent, BActivityThread.getAppPackageName(),
+                    BActivityThread.getUserId(), StartActivityCompat.getRequestCode(args));
+            if (document != null) {
+                replaceIntentArg(args, intent, document);
+                args[StartActivityCompat.getResolvedTypeIndex()] = document.getType();
                 return method.invoke(who, args);
             }
             // The vivo gallery can return a file URI that points outside the

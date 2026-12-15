@@ -1,6 +1,8 @@
 package top.niunaijun.blackbox.fake.service.context.providers;
 
+import android.database.Cursor;
 import android.net.Uri;
+import top.niunaijun.blackbox.media.MediaPathBridge;
 import android.os.IInterface;
 
 import java.lang.reflect.Method;
@@ -46,6 +48,7 @@ public class VirtualMediaProviderStub extends ClassInvocationStub implements BCo
             return method.invoke(mBase, args);
         }
 
+        Uri source = null;
         if (args != null) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && args.length > 0
                     && args[0] instanceof AttributionSource) {
@@ -55,12 +58,16 @@ public class VirtualMediaProviderStub extends ClassInvocationStub implements BCo
             for (int i = 0; i < args.length; i++) {
                 Object arg = args[i];
                 if (arg instanceof Uri) {
-                    args[i] = BlackBoxMediaContract.toPrivateUri((Uri) arg, BActivityThread.getUserId());
+                    source = (Uri) arg;
+                    args[i] = BlackBoxMediaContract.toPrivateUri(source, BActivityThread.getUserId());
                 }
             }
         }
 
         Object result = method.invoke(mBase, args);
+        if (source != null && result instanceof Cursor && "query".equals(method.getName())) {
+            return MediaPathBridge.wrap((Cursor) result, source);
+        }
         if (result instanceof Uri) {
             return BlackBoxMediaContract.toPublicUri((Uri) result);
         }

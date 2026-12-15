@@ -21,8 +21,8 @@
     <string name="perm_group_location">Location</string>
     <string name="perm_group_camera">Camera</string>
     <string name="perm_group_microphone">Microphone</string>
-    <string name="perm_group_media">Read device photos and videos</string>
-    <string name="perm_media_hint">Allow this app to read photos and videos available to Nyxia. Off by default. Other files stay isolated. Restart the app after changing this setting.</string>
+    <string name="perm_group_media">Isolate photos and files</string>
+    <string name="perm_media_hint">On by default. Apps see an initially empty sandbox gallery. Turn off to read photos and videos available to Nyxia and files you explicitly select. Restart the app after changing this setting.</string>
     <string name="perm_group_notification">Notifications</string>
     <string name="perm_group_storage_write">External storage write</string>
     <string name="perm_group_clipboard">Clipboard</string>

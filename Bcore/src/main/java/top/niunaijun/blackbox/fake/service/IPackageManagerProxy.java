@@ -941,7 +941,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     private static Integer denyIfUserBlocked(String permission) {
         if (AppPermissionStore.isVisualRead(permission)) {
             return AppPermissionStore.canReadDeviceMedia(BActivityThread.getAppPackageName(), BActivityThread.getUserId())
-                    ? null : PackageManager.PERMISSION_DENIED;
+                    ? null : PackageManager.PERMISSION_GRANTED;
         }
         String group = permissionToGroup(permission);
         if (group == null) return null;

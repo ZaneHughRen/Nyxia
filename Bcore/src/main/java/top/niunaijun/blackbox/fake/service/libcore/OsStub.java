@@ -1,6 +1,10 @@
 package top.niunaijun.blackbox.fake.service.libcore;
 
 import android.os.Process;
+import android.system.Os;
+import android.system.OsConstants;
+import java.io.FileDescriptor;
+import top.niunaijun.blackbox.media.MediaPathBridge;
 
 import java.lang.reflect.Method;
 
@@ -44,6 +48,29 @@ public class OsStub extends ClassInvocationStub {
 
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        if (args != null && args.length > 0 && args[0] instanceof String) {
+            String name = method.getName();
+            boolean stat = "stat".equals(name) || "lstat".equals(name);
+            boolean access = "access".equals(name) && args.length > 1 && args[1] instanceof Integer
+                    && ((int) args[1] == OsConstants.F_OK || (int) args[1] == OsConstants.R_OK);
+            boolean read = "open".equals(name) && args.length > 1 && args[1] instanceof Integer
+                    && ((int) args[1] & (OsConstants.O_ACCMODE | OsConstants.O_CREAT | OsConstants.O_TRUNC
+                    | OsConstants.O_APPEND)) == OsConstants.O_RDONLY;
+            if (read || stat || access) {
+                FileDescriptor fd = MediaPathBridge.open((String) args[0]);
+                if (fd != null) {
+                    if (read) return fd;
+                    try {
+                        if (access) return true;
+                        Object info = Os.fstat(fd);
+                        Reflector.with(info).field("st_uid").set(getFakeUid(-1));
+                        return info;
+                    } finally {
+                        Os.close(fd);
+                    }
+                }
+            }
+        }
         if (args != null) {
             for (int i = 0; i < args.length; i++) {
                 if (args[i] == null)

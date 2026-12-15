@@ -69,8 +69,8 @@
     <string name="perm_group_location">位置</string>
     <string name="perm_group_camera">相机</string>
     <string name="perm_group_microphone">麦克风</string>
-    <string name="perm_group_media">读取手机照片和视频</string>
-    <string name="perm_media_hint">开启后，此应用可读取匿匣有权访问的手机照片和视频。默认关闭，其他文件仍隔离。更改后请重启子应用。</string>
+    <string name="perm_group_media">隔离手机相册和文件</string>
+    <string name="perm_media_hint">默认开启，应用只能看到初始为空的沙箱相册。关闭后可读取匿匣有权访问的照片、视频和你在系统选择器中选中的文件。更改后请重启子应用。</string>
     <string name="perm_group_notification">通知</string>
     <string name="perm_group_storage_write">外部存储写入</string>
     <string name="perm_group_clipboard">剪贴板</string>

@@ -61,7 +61,7 @@ class AppPermissionActivity : BaseActivity() {
         for ((key, name) in groups) {
             val allowed = if (key == mediaKey) AppPermissionStore.canReadDeviceMedia(packageName, userId)
                 else saved.optBoolean(key, true)
-            root.addView(makeRow(name, key, allowed))
+            root.addView(makeRow(name, key, allowed, key == mediaKey))
             if (key == mediaKey) {
                 root.addView(TextView(this).apply {
                     setText(R.string.perm_media_hint)
@@ -83,7 +83,7 @@ class AppPermissionActivity : BaseActivity() {
         setContentView(scroll)
     }
 
-    private fun makeRow(name: String, key: String, allowed: Boolean): LinearLayout {
+    private fun makeRow(name: String, key: String, allowed: Boolean, isolation: Boolean): LinearLayout {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(10), 0, dp(10))
@@ -94,9 +94,9 @@ class AppPermissionActivity : BaseActivity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val sw = Switch(this).apply {
-            isChecked = allowed
+            isChecked = if (isolation) !allowed else allowed
             setOnCheckedChangeListener { _, checked ->
-                AppPermissionStore.setAllowed(packageName, key, checked)
+                AppPermissionStore.setAllowed(packageName, key, if (isolation) !checked else checked)
             }
         }
         row.addView(text)

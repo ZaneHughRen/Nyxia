@@ -57,9 +57,11 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         }
         if ((AppOpsManager.OPSTR_CAMERA.equals(op) || isVisualOp(op))
                 && method.getReturnType().getName().equals("android.app.SyncNotedAppOp")) {
-            boolean allowed = isVisualOp(op) ? canReadMedia()
-                    : AppPermissionStore.isAllowed(currentPkg(args), AppPermissionStore.CAMERA);
-            if (!allowed) {
+            if (isVisualOp(op) && !canReadMedia()) {
+                return method.getReturnType().getConstructor(int.class, int.class, String.class, String.class)
+                        .newInstance(AppOpsManager.MODE_ALLOWED, args[0], null, BlackBoxCore.getHostPkg());
+            }
+            if (!isVisualOp(op) && !AppPermissionStore.isAllowed(currentPkg(args), AppPermissionStore.CAMERA)) {
                 return method.getReturnType().getConstructor(int.class, int.class, String.class, String.class)
                         .newInstance(AppOpsManager.MODE_IGNORED, args[0], null, BlackBoxCore.getHostPkg());
             }
@@ -89,7 +91,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
             if (opIdx != null) {
                 String name = getOpPublicName((int) args[opIdx]);
                 if (isVisualOp(name) && method.getReturnType() == int.class) {
-                    return canReadMedia() ? AppOpsManager.MODE_ALLOWED : AppOpsManager.MODE_IGNORED;
+                    return AppOpsManager.MODE_ALLOWED;
                 }
                 String group = AppOpsGroupMapper.groupForOpName(name);
                 if (group != null && !AppPermissionStore.isAllowed(currentPkg(args), group)) {

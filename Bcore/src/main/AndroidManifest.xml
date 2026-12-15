@@ -504,6 +504,9 @@
                 android:resource="@xml/filepath" />
         </provider>
 
+        <activity android:name=".media.DocumentPickerActivity" android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+
         <provider
             android:name="top.niunaijun.blackbox.media.BlackBoxMediaProvider"
             android:authorities="${applicationId}.blackbox.MediaProvider"

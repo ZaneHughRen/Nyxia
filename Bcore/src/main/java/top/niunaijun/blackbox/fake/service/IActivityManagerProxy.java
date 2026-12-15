@@ -966,9 +966,11 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                     && (int) args[1] == android.os.Process.myPid()
                     && (int) args[2] == BActivityThread.getBUid()) {
                 String pkg = BActivityThread.getAppPackageName();
-                boolean allowed = media ? AppPermissionStore.canReadDeviceMedia(pkg, BActivityThread.getUserId())
-                        : AppPermissionStore.isAllowed(pkg, AppPermissionStore.CAMERA);
-                if (!allowed) {
+                if (media && !AppPermissionStore.canReadDeviceMedia(pkg, BActivityThread.getUserId())) {
+                    // The private gallery is readable even when device media is isolated.
+                    return PackageManager.PERMISSION_GRANTED;
+                }
+                if (!media && !AppPermissionStore.isAllowed(pkg, AppPermissionStore.CAMERA)) {
                     return PackageManager.PERMISSION_DENIED;
                 }
                 args[2] = BlackBoxCore.getHostUid();
@@ -985,7 +987,7 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             if (AppPermissionStore.isVisualRead(permission) && (int) args[1] == android.os.Process.myPid()
                     && (int) args[2] == BActivityThread.getBUid()) {
                 if (!AppPermissionStore.canReadDeviceMedia(BActivityThread.getAppPackageName(), BActivityThread.getUserId())) {
-                    return PackageManager.PERMISSION_DENIED;
+                    return PackageManager.PERMISSION_GRANTED;
                 }
                 args[2] = BlackBoxCore.getHostUid();
                 return method.invoke(who, args);
