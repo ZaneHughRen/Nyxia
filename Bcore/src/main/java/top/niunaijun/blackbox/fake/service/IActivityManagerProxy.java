@@ -949,6 +949,18 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             // Context.checkSelfPermission passes (permission, pid, uid, deviceId).
+            if ((int) args[1] == android.os.Process.myPid() && (int) args[2] == BActivityThread.getBUid()
+                    && "com.xiaomi.shop".equals(BActivityThread.getAppPackageName())) {
+                if (Manifest.permission.WRITE_EXTERNAL_STORAGE.equals(args[0])) {
+                    return AppPermissionStore.canPickShopImage(BActivityThread.getUserId())
+                            ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
+                }
+                // WebView checks network permissions against the kernel UID.
+                if (Manifest.permission.ACCESS_NETWORK_STATE.equals(args[0]) || Manifest.permission.INTERNET.equals(args[0])) {
+                    args[2] = BlackBoxCore.getHostUid();
+                    return method.invoke(who, args);
+                }
+            }
             boolean media = AppPermissionStore.isVisualRead((String) args[0]);
             if ((media || Manifest.permission.CAMERA.equals(args[0]))
                     && (int) args[1] == android.os.Process.myPid()

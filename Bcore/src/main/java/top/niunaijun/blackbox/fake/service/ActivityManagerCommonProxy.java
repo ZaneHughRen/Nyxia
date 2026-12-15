@@ -17,6 +17,7 @@ import java.lang.reflect.Method;
 
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.entity.pm.AppPermissionStore;
 import top.niunaijun.blackbox.core.env.AppSystemEnv;
 import top.niunaijun.blackbox.core.env.ExternalActivityGuard;
 import top.niunaijun.blackbox.core.env.SamsungHealthCompat;
@@ -99,6 +100,19 @@ public class ActivityManagerCommonProxy {
                 }
                 intent.setData(FileProviderHandler.convertFileUri(BActivityThread.getApplication(), intent.getData()));
                 return method.invoke(who, args);
+            }
+            // The vivo gallery can return a file URI that points outside the
+            // sandbox. Use the system photo picker for this scanner request.
+            if (Intent.ACTION_CHOOSER.equals(intent.getAction()) && "com.xiaomi.shop".equals(BActivityThread.getAppPackageName())
+                    && StartActivityCompat.getRequestCode(args) == 1101
+                    && AppPermissionStore.canPickShopImage(BActivityThread.getUserId())) {
+                Intent picker = new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES)
+                        .setType("image/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                if (picker.resolveActivity(BlackBoxCore.getPackageManager()) != null) {
+                    replaceIntentArg(args, intent, picker);
+                    args[StartActivityCompat.getResolvedTypeIndex()] = picker.getType();
+                    return method.invoke(who, args);
+                }
             }
             String dataString = intent.getDataString();
             if (dataString != null && dataString.equals("package:" + BActivityThread.getAppPackageName())) {

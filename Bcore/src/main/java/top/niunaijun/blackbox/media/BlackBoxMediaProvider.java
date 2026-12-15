@@ -35,16 +35,24 @@ public class BlackBoxMediaProvider extends ContentProvider {
     private Uri deviceUri(Uri uri) {
         if (Binder.getCallingPid() == Process.myPid()) return null;
         List<String> path = uri.getPathSegments();
-        if (path.size() < 2 || !("external".equals(path.get(0)) || "external_primary".equals(path.get(0)))) return null;
-        boolean files = "file".equals(path.get(1));
-        int base = files ? 2 : 3;
-        if (!files && (path.size() < 3 || !"media".equals(path.get(2))
-                || !("images".equals(path.get(1)) || "video".equals(path.get(1))))) return null;
-        if (path.size() != base && !(path.size() == base + 1 && path.get(base).matches("[0-9]+"))) return null;
+        // A picker URI grants access to one selected item. Preserve its full
+        // provider path so Android can enforce the original URI grant.
+        boolean picker = path.size() == 5 && "picker".equals(path.get(0)) && path.get(1).matches("[0-9]+")
+                && path.get(2).matches("[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)+") && "media".equals(path.get(3))
+                && path.get(4).matches("[0-9]+");
+        if (!picker) {
+            if (path.size() < 2 || !("external".equals(path.get(0)) || "external_primary".equals(path.get(0)))) return null;
+            boolean files = "file".equals(path.get(1));
+            int base = files ? 2 : 3;
+            if (!files && (path.size() < 3 || !"media".equals(path.get(2))
+                    || !("images".equals(path.get(1)) || "video".equals(path.get(1))))) return null;
+            if (path.size() != base && !(path.size() == base + 1 && path.get(base).matches("[0-9]+"))) return null;
+        }
         int userId = BlackBoxMediaContract.getUserId(uri);
         try {
             String pkg = BlackBoxCore.getBActivityManager().getPackageForPid(Binder.getCallingPid(), userId);
-            if (!AppPermissionStore.canReadDeviceMedia(pkg, userId)) return null;
+            if (picker && (!"com.xiaomi.shop".equals(pkg) || !AppPermissionStore.canPickShopImage(userId))) return null;
+            if (!picker && !AppPermissionStore.canReadDeviceMedia(pkg, userId)) return null;
         } catch (RemoteException e) {
             return null;
         }

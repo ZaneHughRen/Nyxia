@@ -47,6 +47,12 @@ public class AppPermissionStore {
         return permissions != null && Boolean.TRUE.equals(permissions.opt(deviceMediaKey(userId)));
     }
 
+    // Mi Shop checks legacy write access even for picking a single image. Only
+    // report sandbox writes here. Device media stays read-only in the provider.
+    public static boolean canPickShopImage(int userId) {
+        return canReadDeviceMedia("com.xiaomi.shop", userId) && isAllowed("com.xiaomi.shop", STORAGE_WRITE);
+    }
+
     public static boolean isVisualRead(String permission) {
         return android.Manifest.permission.READ_EXTERNAL_STORAGE.equals(permission)
                 || android.Manifest.permission.READ_MEDIA_IMAGES.equals(permission)

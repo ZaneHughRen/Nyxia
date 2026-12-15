@@ -48,6 +48,13 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         String methodName = method.getName();
         String op = methodName.equals("noteProxyOperationWithState") ? getOpPublicName((int) args[0]) : null;
+        if ("android:write_external_storage".equals(op) && "com.xiaomi.shop".equals(BActivityThread.getAppPackageName())
+                && method.getReturnType().getName().equals("android.app.SyncNotedAppOp")) {
+            boolean allowed = AppPermissionStore.canPickShopImage(BActivityThread.getUserId());
+            return method.getReturnType().getConstructor(int.class, int.class, String.class, String.class)
+                    .newInstance(allowed ? AppOpsManager.MODE_ALLOWED : AppOpsManager.MODE_IGNORED,
+                            args[0], null, BlackBoxCore.getHostPkg());
+        }
         if ((AppOpsManager.OPSTR_CAMERA.equals(op) || isVisualOp(op))
                 && method.getReturnType().getName().equals("android.app.SyncNotedAppOp")) {
             boolean allowed = isVisualOp(op) ? canReadMedia()
