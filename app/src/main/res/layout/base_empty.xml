@@ -9,7 +9,7 @@
             android:src="@drawable/ic_empty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:contentDescription="TODO" />
+            android:contentDescription="@null" />
 
     <TextView
             android:text="@string/empty_empty"

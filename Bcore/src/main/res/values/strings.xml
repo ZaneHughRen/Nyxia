@@ -2,4 +2,15 @@
 <resources>
     <string name="black_box_service_name">:black</string>
     <string name="app_icon">default icon</string>
+    <string name="nyxia_core_channel">Nyxia Core</string>
+    <string name="nyxia_app_channel">Sandbox apps</string>
+    <string name="nyxia_daemon_channel">Nyxia background service</string>
+    <string name="nyxia_daemon_description">Keeps Nyxia core services running</string>
+    <string name="nyxia_daemon_running">Core services are running</string>
+    <string name="nyxia_vpn_channel">Nyxia VPN</string>
+    <string name="nyxia_vpn_active">Nyxia VPN is active</string>
+    <string name="nyxia_vpn_description">Manages network access for sandboxed apps</string>
+    <string name="nyxia_log_upload">Nyxia log upload</string>
+    <string name="nyxia_log_failed">Log upload failed</string>
+    <string name="nyxia_log_sent">Logs sent successfully</string>
 </resources>

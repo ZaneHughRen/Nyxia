@@ -39,7 +39,7 @@ class SettingFragment : PreferenceFragmentCompat() {
                 } else {
                     AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
                     vpnPref.isChecked = false
-                    toast("VPN permission denied")
+                    toast(R.string.vpn_denied)
                 }
             }
 
@@ -367,7 +367,7 @@ class SettingFragment : PreferenceFragmentCompat() {
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Blacks BlackBox debug logs")
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.debug_logs_subject))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(Intent.createChooser(sendIntent, getString(R.string.share_logs_chooser_title)))

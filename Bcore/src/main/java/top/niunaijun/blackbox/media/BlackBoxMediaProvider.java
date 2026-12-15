@@ -3,6 +3,7 @@ package top.niunaijun.blackbox.media;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.ContentResolver;
+import android.content.res.AssetFileDescriptor;
 import android.os.Binder;
 import android.os.Process;
 import android.os.RemoteException;
@@ -169,6 +170,29 @@ public class BlackBoxMediaProvider extends ContentProvider {
             notifyMediaChange(uri);
         }
         return updated;
+    }
+
+    @Nullable
+    @Override
+    public AssetFileDescriptor openTypedAssetFile(@NonNull Uri uri, @NonNull String mimeTypeFilter,
+                                                  @Nullable Bundle opts) throws FileNotFoundException {
+        boolean picked = DocumentPickerActivity.isSelection(uri);
+        Uri device = picked ? DocumentPickerActivity.resolve(uri) : deviceUri(uri);
+        if (device != null && (picked || device.getLastPathSegment().matches("[0-9]+"))) {
+            long token = Binder.clearCallingIdentity();
+            try {
+                // Thumbnails are requested as image/* even for videos. Only the system
+                // MediaProvider can decode a frame, so hand the request to it.
+                return getContext().getContentResolver()
+                        .openTypedAssetFileDescriptor(device, mimeTypeFilter, opts);
+            } catch (FileNotFoundException | SecurityException e) {
+                Log.w("NyxiaMedia", "Device thumbnail unavailable: " + e.getClass().getSimpleName());
+                return null;
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
+        return super.openTypedAssetFile(uri, mimeTypeFilter, opts);
     }
 
     @Nullable

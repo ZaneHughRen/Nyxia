@@ -197,4 +197,19 @@
     <string name="share_logs_chooser_title">Share debug logs</string>
     <string name="share_logs_preparing">Preparing logs...</string>
     <string name="share_logs_failed">Failed to prepare logs</string>
+    <string name="freeze_exclude">Yes</string>
+    <string name="freeze_include">No</string>
+    <string name="unknown_app">Unknown app</string>
+    <string name="default_user">User %1$d</string>
+    <string name="vpn_denied">VPN permission denied</string>
+    <string name="debug_logs_subject">Nyxia debug logs</string>
+    <string name="storage_permission_title">Storage permission required</string>
+    <string name="storage_permission_message">Some sandboxed apps may not work correctly without access to all files. You can grant Nyxia this permission on the next screen.</string>
+    <string name="grant_permission">Grant permission</string>
+    <string name="later">Later</string>
+    <string name="error_title">Error</string>
+    <string name="init_failed">Failed to initialize Nyxia: %1$s</string>
+    <string name="install_host_blocked">To prevent recursive installation, Nyxia cannot be installed inside itself.</string>
+    <string name="uninstall_error">Uninstallation failed: %1$s</string>
+    <string name="clear_error">Failed to clear data: %1$s</string>
 </resources>

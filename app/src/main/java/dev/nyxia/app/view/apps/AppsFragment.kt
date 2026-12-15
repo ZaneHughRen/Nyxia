@@ -539,7 +539,7 @@ class AppsFragment : Fragment() {
             AlertDialog.Builder(requireContext())
                     .setTitle(R.string.app_freeze_options)
                     .setMessage(getString(R.string.app_freeze_options_hint, info.name))
-                    .setPositiveButton("Yes") { _, _ ->
+                    .setPositiveButton(R.string.freeze_exclude) { _, _ ->
                         AppFreezeManager.setExcludedFromAutoFreeze(
                                 info.packageName,
                                 userID,
@@ -551,7 +551,7 @@ class AppsFragment : Fragment() {
                                 )
                         )
                     }
-                    .setNegativeButton("No") { _, _ ->
+                    .setNegativeButton(R.string.freeze_include) { _, _ ->
                         AppFreezeManager.setExcludedFromAutoFreeze(
                                 info.packageName,
                                 userID,

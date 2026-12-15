@@ -18,7 +18,7 @@ object InstallUserPicker {
         if (users.isEmpty()) {
             return false
         }
-        val labels = users.map { labelForUser(it) }.toTypedArray()
+        val labels = users.map { labelForUser(context, it) }.toTypedArray()
         AlertDialog.Builder(context)
             .setTitle(R.string.install_choose_user)
             .setItems(labels) { _, which ->
@@ -30,10 +30,10 @@ object InstallUserPicker {
         return true
     }
 
-    private fun labelForUser(user: BUserInfo): String {
+    private fun labelForUser(context: Context, user: BUserInfo): String {
         val remark = AppManager.mRemarkSharedPreferences.getString("Remark${user.id}", null)
             ?.takeIf { it.isNotBlank() }
-        val fallbackName = user.name?.takeIf { it.isNotBlank() } ?: "User ${user.id}"
+        val fallbackName = user.name?.takeIf { it.isNotBlank() } ?: context.getString(R.string.default_user, user.id)
         return if (remark != null && remark != fallbackName) {
             "$remark ($fallbackName)"
         } else {

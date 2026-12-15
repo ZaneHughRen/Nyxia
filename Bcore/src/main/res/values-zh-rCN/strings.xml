@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_icon">应用图标</string>
+    <string name="nyxia_core_channel">匿匣核心服务</string>
+    <string name="nyxia_app_channel">沙箱应用</string>
+    <string name="nyxia_daemon_channel">匿匣后台服务</string>
+    <string name="nyxia_daemon_description">保持匿匣核心服务运行</string>
+    <string name="nyxia_daemon_running">核心服务正在运行</string>
+    <string name="nyxia_vpn_channel">匿匣 VPN</string>
+    <string name="nyxia_vpn_active">匿匣 VPN 已开启</string>
+    <string name="nyxia_vpn_description">管理沙箱内应用的网络访问</string>
+    <string name="nyxia_log_upload">匿匣日志上传</string>
+    <string name="nyxia_log_failed">日志上传失败</string>
+    <string name="nyxia_log_sent">日志已发送</string>
+</resources>

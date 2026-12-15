@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
 
+import top.niunaijun.blackbox.R;
 import top.niunaijun.blackbox.utils.Slog;
 
 
@@ -74,10 +75,10 @@ public class ProxyVpnService extends VpnService {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
-                "BlackBox VPN Service",
+                getString(R.string.nyxia_vpn_channel),
                 NotificationManager.IMPORTANCE_LOW
             );
-            channel.setDescription("VPN service for BlackBox network access");
+            channel.setDescription(getString(R.string.nyxia_vpn_description));
             channel.setShowBadge(false);
             
             NotificationManager notificationManager = getSystemService(NotificationManager.class);
@@ -98,8 +99,8 @@ public class ProxyVpnService extends VpnService {
         }
         
         return builder
-            .setContentTitle("BlackBox VPN Active")
-            .setContentText("Managing network access for sandboxed apps")
+            .setContentTitle(getString(R.string.nyxia_vpn_active))
+            .setContentText(getString(R.string.nyxia_vpn_description))
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setOngoing(true)
             .setPriority(Notification.PRIORITY_LOW)
@@ -124,7 +125,7 @@ public class ProxyVpnService extends VpnService {
             Builder builder = new Builder();
             
             
-            builder.setSession("BlackBox VPN");
+            builder.setSession(getString(R.string.nyxia_vpn_channel));
             
             
             builder.addAddress("10.0.0.2", 32);
@@ -140,7 +141,6 @@ public class ProxyVpnService extends VpnService {
             builder.addAllowedApplication(getPackageName());
             
             
-            builder.setSession("BlackBox Internet Access");
             
             Slog.d(TAG, "VPN builder configured, establishing interface...");
             
