@@ -236,6 +236,14 @@ class BlackBoxLoader {
                                                 BActivityThread.getAppPackageName(),
                                                 BActivityThread.getUserId()
                                         )
+                                        if (android.os.Build.VERSION.SDK_INT >= 35) {
+                                            val window = activity.window ?: return
+                                            val params = window.attributes
+                                            if (params.preferredDisplayModeId == 0 && params.preferredRefreshRate == 0f &&
+                                                !window.frameRateBoostOnTouchEnabled) {
+                                                window.frameRateBoostOnTouchEnabled = true
+                                            }
+                                        }
                                     } catch (e: Exception) {
                                         Log.e(TAG, "Error in onActivityResumed: ${e.message}")
                                     }

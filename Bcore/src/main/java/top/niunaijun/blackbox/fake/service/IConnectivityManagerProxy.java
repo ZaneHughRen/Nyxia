@@ -10,7 +10,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Array;
-import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,40 +35,40 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
 
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-        // Chromium uses network handles for DNS and sockets. A synthetic netId
-        // or a missed callback can leave it bound to an unavailable network.
+        // Browsers bind sockets to the handle from getActiveNetwork and trust
+        // the DNS list. A synthetic netId or the old 8.8.8.8 answer makes them
+        // unreachable on ordinary mobile networks, so answer from the system.
         String pkg = BActivityThread.getAppPackageName();
-        if ("mark.via".equals(pkg)) {
-            switch (method.getName()) {
-                case "requestNetwork":
-                case "listenForNetwork":
-                case "getNetworkCapabilities":
-                    if (args != null) {
-                        for (int i = 0; i < args.length; i++) {
-                            if (pkg.equals(args[i])) {
-                                args[i] = BlackBoxCore.getHostPkg();
-                                break;
-                            }
+        switch (method.getName()) {
+            case "requestNetwork":
+            case "listenForNetwork":
+            case "getNetworkCapabilities":
+            case "getActiveNetwork":
+            case "getAllNetworks":
+            case "getActiveNetworkInfo":
+            case "getNetworkInfo":
+            case "getLinkProperties":
+            case "getDnsServers":
+            case "isNetworkValidated":
+            case "getPrivateDnsServerName":
+            case "isPrivateDnsActive":
+                if (args != null && pkg != null) {
+                    for (int i = 0; i < args.length; i++) {
+                        if (pkg.equals(args[i])) {
+                            args[i] = BlackBoxCore.getHostPkg();
+                            break;
                         }
                     }
-                    break;
-                case "getActiveNetwork":
-                case "getAllNetworks":
-                case "getActiveNetworkInfo":
-                case "getNetworkInfo":
-                case "getLinkProperties":
-                    break;
-                default:
-                    return super.invoke(proxy, method, args);
-            }
-            try {
-                return method.invoke(getBase(), args);
-            } catch (InvocationTargetException e) {
-                Slog.w(TAG, "Via connectivity call failed: " + method.getName(), e.getCause());
-                throw e.getCause();
-            }
+                }
+                try {
+                    return method.invoke(getBase(), args);
+                } catch (InvocationTargetException e) {
+                    Slog.w(TAG, "Connectivity call failed: " + method.getName(), e.getCause());
+                    return null;
+                }
+            default:
+                return super.invoke(proxy, method, args);
         }
-        return super.invoke(proxy, method, args);
     }
 
     @Override
@@ -204,34 +203,6 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     }
 
     
-    private static Object createLinkProperties() {
-        try {
-            
-            Class<?> linkPropertiesClass = Class.forName("android.net.LinkProperties");
-            Constructor<?> constructor = linkPropertiesClass.getDeclaredConstructor();
-            constructor.setAccessible(true);
-            Object linkProperties = constructor.newInstance();
-            
-            
-            java.util.List<java.net.InetAddress> dnsServers = new java.util.ArrayList<>();
-            try {
-                dnsServers.add(java.net.InetAddress.getByName("8.8.8.8"));
-                dnsServers.add(java.net.InetAddress.getByName("8.8.4.4"));
-                
-                
-                Method setDnsServersMethod = linkProperties.getClass().getMethod("setDnsServers", java.util.List.class);
-                setDnsServersMethod.invoke(linkProperties, dnsServers);
-            } catch (Exception e) {
-                Slog.w(TAG, "Could not set DNS servers: " + e.getMessage());
-            }
-            
-            return linkProperties;
-        } catch (Exception e) {
-            Slog.w(TAG, "Failed to create LinkProperties via reflection: " + e.getMessage());
-            return null;
-        }
-    }
-
 
 
     @ProxyMethod("getNetworkInfo")
@@ -482,25 +453,6 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     public static class GetLinkProperties extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (android.os.Build.VERSION.SDK_INT >= 21) {
-                try {
-                    
-                    Object result = method.invoke(who, args);
-                    if (result != null) {
-                        return result;
-                    }
-
-                    
-                    Object linkProperties = IConnectivityManagerProxy.createLinkProperties();
-                    
-                    if (linkProperties != null) {
-                        Slog.d(TAG, "Created LinkProperties with DNS configuration for sandboxed app (fallback)");
-                        return linkProperties;
-                    }
-                } catch (Exception e) {
-                    Slog.w(TAG, "Error creating LinkProperties: " + e.getMessage());
-                }
-            }
             return method.invoke(who, args);
         }
     }
@@ -532,17 +484,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     public static class GetDnsServers extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            try {
-                
-                java.util.List<java.net.InetAddress> dnsServers = new java.util.ArrayList<>();
-                dnsServers.add(java.net.InetAddress.getByName("8.8.8.8"));
-                dnsServers.add(java.net.InetAddress.getByName("8.8.4.4"));
-                Slog.d(TAG, "Returning system DNS servers for sandboxed app");
-                return dnsServers;
-            } catch (Exception e) {
-                Slog.w(TAG, "Error creating DNS servers list: " + e.getMessage());
-                return method.invoke(who, args);
-            }
+            return method.invoke(who, args);
         }
     }
 

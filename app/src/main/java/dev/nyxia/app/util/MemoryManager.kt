@@ -77,30 +77,6 @@ object MemoryManager {
     }
 
     
-    fun optimizeMemoryForRecyclerView() {
-        try {
-            val memoryUsage = getMemoryUsagePercentage()
-
-            if (memoryUsage > 70) {
-                Log.d(TAG, "Memory usage high (${memoryUsage}%), optimizing for RecyclerView")
-
-                
-                System.gc()
-
-                
-                try {
-                    val runtime = Runtime.getRuntime()
-                    runtime.gc()
-                } catch (e: Exception) {
-                    Log.w(TAG, "Could not force runtime GC: ${e.message}")
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error optimizing memory: ${e.message}")
-        }
-    }
-
-    
     fun shouldSkipIconLoading(): Boolean {
         return try {
             val memoryUsage = getMemoryUsagePercentage()

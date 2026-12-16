@@ -15,7 +15,6 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.RecyclerView
 import cbfg.rvadapter.RVAdapter
 import com.afollestad.materialdialogs.MaterialDialog
 import top.niunaijun.blackbox.BlackBoxCore
@@ -26,7 +25,6 @@ import dev.nyxia.app.databinding.FragmentAppsBinding
 import dev.nyxia.app.util.InjectionUtil
 import dev.nyxia.app.util.ShortcutUtil
 import dev.nyxia.app.util.inflate
-import dev.nyxia.app.util.MemoryManager
 import dev.nyxia.app.util.toast
 import dev.nyxia.app.view.base.LoadingActivity
 import dev.nyxia.app.view.main.MainActivity
@@ -93,48 +91,6 @@ class AppsFragment : Fragment() {
             viewBinding.recyclerView.setHasFixedSize(true)
             
             
-            viewBinding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                    try {
-                        super.onScrollStateChanged(recyclerView, newState)
-                        when (newState) {
-                            RecyclerView.SCROLL_STATE_IDLE -> {
-                                
-                                MemoryManager.optimizeMemoryForRecyclerView()
-                            }
-                            RecyclerView.SCROLL_STATE_DRAGGING -> {
-                                
-                                
-                            }
-                            RecyclerView.SCROLL_STATE_SETTLING -> {
-                                
-                                
-                            }
-                        }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error in scroll state change: ${e.message}")
-                    }
-                }
-                
-                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    try {
-                        super.onScrolled(recyclerView, dx, dy)
-                        
-                        if (Math.abs(dy) > 100) {
-                            
-                            
-                            
-                            if (MemoryManager.isMemoryCritical()) {
-                                Log.w(TAG, "Memory critical during fast scrolling, forcing GC")
-                                MemoryManager.forceGarbageCollectionIfNeeded()
-                            }
-                        }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error in scroll: ${e.message}")
-                    }
-                }
-            })
-
             val touchCallBack = AppsTouchCallBack { from, to ->
                 try {
                     onItemMove(from, to)
