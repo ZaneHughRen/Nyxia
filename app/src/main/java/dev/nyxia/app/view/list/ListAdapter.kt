@@ -1,33 +1,150 @@
 package dev.nyxia.app.view.list
 
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import cbfg.rvadapter.RVHolder
-import cbfg.rvadapter.RVHolderFactory
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
 import dev.nyxia.app.R
 import dev.nyxia.app.bean.InstalledAppBean
-import dev.nyxia.app.databinding.ItemPackageBinding
 
+/**
+ * Adapter of the "add app" list. The list is rendered as steps: the APK entry
+ * first, then the device's installed apps grouped in a rounded nx_group card
+ * when the search box is empty, or as plain rows while filtering.
+ */
+class ListAdapter(
+    private val onChooseApk: () -> Unit,
+    private val onAppClick: (InstalledAppBean) -> Unit
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-
-class ListAdapter : RVHolderFactory() {
-
-    override fun createViewHolder(parent: ViewGroup?, viewType: Int, item: Any): RVHolder<out Any> {
-        return ListVH(inflate(R.layout.item_package,parent))
+    sealed class Item {
+        object Apk : Item()
+        object Section : Item()
+        object Empty : Item()
+        data class Divider(val wasIndented: Boolean) : Item()
+        data class App(val bean: InstalledAppBean) : Item()
     }
 
-    class ListVH(itemView:View) :RVHolder<InstalledAppBean>(itemView){
+    private val items = mutableListOf<Item>()
 
-        val binding = ItemPackageBinding.bind(itemView)
-        override fun setContent(item: InstalledAppBean, isSelected: Boolean, payload: Any?) {
-            binding.icon.setImageDrawable(item.icon)
-            binding.name.text = item.name
-            binding.packageName.text = item.packageName
-            binding.cornerLabel.visibility = if (item.isInstall) {
-                View.VISIBLE
+    fun submit(installed: List<InstalledAppBean>, query: String) {
+        val q = query.trim()
+        val visible = if (q.isEmpty()) installed else installed.filter {
+            it.name.contains(q, true) || it.packageName.contains(q, true)
+        }
+        items.clear()
+        items.add(Item.Apk)
+        if (q.isEmpty()) {
+            if (visible.isEmpty()) {
+                items.add(Item.Empty)
             } else {
-                View.GONE
+                items.add(Item.Section)
+                visible.forEachIndexed { index, bean ->
+                    if (index > 0) items.add(Item.Divider(true))
+                    items.add(Item.App(bean))
+                }
+            }
+        } else {
+            if (visible.isEmpty()) {
+                items.add(Item.Empty)
+            } else {
+                visible.forEachIndexed { index, bean ->
+                    if (index > 0) items.add(Item.Divider(false))
+                    items.add(Item.App(bean))
+                }
             }
         }
+        notifyDataSetChanged()
+    }
+
+    override fun getItemCount(): Int = items.size
+
+    override fun getItemViewType(position: Int): Int = when (items[position]) {
+        Item.Apk -> TYPE_APK
+        Item.Section -> TYPE_SECTION
+        Item.Empty -> TYPE_EMPTY
+        is Item.Divider -> TYPE_DIVIDER
+        is Item.App -> TYPE_APP
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return when (viewType) {
+            TYPE_APK -> BoxHolder(inflate(inflater, R.layout.list_item_apk, parent))
+            TYPE_SECTION -> SectionHolder(inflate(inflater, R.layout.list_item_group, parent))
+            TYPE_EMPTY -> EmptyHolder(inflate(inflater, R.layout.list_state_empty, parent))
+            TYPE_DIVIDER -> DividerHolder(inflate(inflater, R.layout.list_item_divider, parent))
+            else -> AppHolder(inflate(inflater, R.layout.list_item_package, parent))
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (holder) {
+            is BoxHolder -> holder.bind()
+            is SectionHolder -> holder.bind()
+            is EmptyHolder -> holder.bind()
+            is DividerHolder -> (items[position] as Item.Divider).let { holder.bind(it.wasIndented) }
+            is AppHolder -> holder.bind((items[position] as Item.App).bean)
+        }
+        // The APK row and the section header always sit in their own group,
+        // each followed by a divider while more content follows.
+    }
+
+    private fun inflate(inflater: LayoutInflater, layout: Int, parent: ViewGroup): View =
+        inflater.inflate(layout, parent, false)
+
+    private inner class BoxHolder(view: View) : RecyclerView.ViewHolder(view) {
+        init {
+            view.setOnClickListener { onChooseApk() }
+        }
+
+        fun bind() {}
+    }
+
+    private inner class SectionHolder(view: View) : RecyclerView.ViewHolder(view) {
+        private val title = view.findViewById<TextView>(R.id.sectionTitle)
+
+        fun bind() {
+            title.setText(R.string.list_section_installed)
+            title.visibility = View.VISIBLE
+        }
+    }
+
+    private inner class EmptyHolder(view: View) : RecyclerView.ViewHolder(view) {
+        fun bind() {}
+    }
+
+    private inner class DividerHolder(view: View) : RecyclerView.ViewHolder(view) {
+        fun bind(indented: Boolean) {
+            val lp = itemView.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+            val d = itemView.resources.displayMetrics.density
+            lp.marginStart = ((if (indented) 70 else 14) * d).toInt()
+            itemView.layoutParams = lp
+        }
+    }
+
+    private inner class AppHolder(view: View) : RecyclerView.ViewHolder(view) {
+        private val icon = view.findViewById<ImageView>(R.id.icon)
+        private val name = view.findViewById<TextView>(R.id.name)
+        private val packageName = view.findViewById<TextView>(R.id.pkg)
+
+        fun bind(bean: InstalledAppBean) {
+            icon.setImageDrawable(bean.icon)
+            name.text = bean.name
+            packageName.text = bean.packageName
+            packageName.visibility = if (packageName.text.isEmpty()) View.GONE else View.VISIBLE
+            itemView.setOnClickListener { onAppClick(bean) }
+        }
+    }
+
+    companion object {
+        private const val TYPE_APK = 0
+        private const val TYPE_SECTION = 1
+        private const val TYPE_EMPTY = 2
+        private const val TYPE_DIVIDER = 3
+        private const val TYPE_APP = 4
     }
 }

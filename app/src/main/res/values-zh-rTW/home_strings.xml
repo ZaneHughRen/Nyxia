@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_auto_freeze">自動凍結</string>
+    <string name="home_add_app">新增應用</string>
+    <string name="home_all_apps">全部應用</string>
+    <string name="home_space_rename">修改空間名稱</string>
+    <string name="home_toggle_theme">切換外觀</string>
+    <string name="home_search_title">搜尋應用</string>
+    <string name="home_search_hint">搜尋名稱或套件名</string>
+    <string name="home_search_pick_space">選擇空間</string>
+    <plurals name="home_space_apps">
+        <item quantity="other">%1$d 個應用程式</item>
+    </plurals>
+    <string name="home_empty">還沒有應用程式\n點擊下方「添加應用程式」開始</string>
+</resources>

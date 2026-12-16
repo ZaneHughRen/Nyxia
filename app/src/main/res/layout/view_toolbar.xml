@@ -6,10 +6,12 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:theme="@style/ToolBarColorStyle"
-        android:background="@color/primary"
+        android:background="@color/background"
         android:elevation="0dp"
-        app:title="@string/app_name"
-        app:subtitleTextColor="@color/white"
-        app:titleTextColor="@color/white">
+        app:titleCentered="true"
+        app:titleTextAppearance="@style/NyxiaTitle"
+        app:navigationIconTint="@color/primary_text"
+        app:subtitleTextColor="@color/secondary_text"
+        app:titleTextColor="@color/primary_text">
 
 </com.google.android.material.appbar.MaterialToolbar>

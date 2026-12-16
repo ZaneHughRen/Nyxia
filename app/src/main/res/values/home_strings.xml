@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_auto_freeze">Auto-freeze</string>
+    <string name="home_add_app">Add app</string>
+    <string name="home_all_apps">All apps</string>
+    <string name="home_space_rename">Rename space</string>
+    <string name="home_toggle_theme">Toggle theme</string>
+    <string name="home_search_title">Search apps</string>
+    <string name="home_search_hint">Search name or package</string>
+    <string name="home_search_pick_space">Choose a space</string>
+    <string name="home_space_index" translatable="false">SPACE %1$02d</string>
+    <plurals name="home_space_apps">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="home_empty">No apps yet\nTap "Add app" below to get started</string>
+</resources>

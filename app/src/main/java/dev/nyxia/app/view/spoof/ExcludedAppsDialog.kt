@@ -1,5 +1,6 @@
 package dev.nyxia.app.view.spoof
 
+import android.view.Gravity
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -7,6 +8,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatEditText
+import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import dev.nyxia.app.R
@@ -18,18 +20,40 @@ import top.niunaijun.blackbox.BlackBoxCore
 object ExcludedAppsDialog {
     fun show(activity: AppCompatActivity, userId: Int, selected: Set<String>, onConfirm: (Set<String>) -> Unit) {
         val chosen = selected.toMutableSet()
+        val metrics = activity.resources.displayMetrics
         val search = AppCompatEditText(activity).apply {
             setHint(R.string.spoof_exclusions_search_hint)
             setSingleLine()
+            setTextColor(ContextCompat.getColor(activity, R.color.primary_text))
+            setHintTextColor(ContextCompat.getColor(activity, R.color.secondary_text))
         }
-        val status = TextView(activity)
+        val searchBox = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val side = (14 * metrics.density).toInt()
+            setPadding(side, 0, side, 0)
+            setBackgroundResource(R.drawable.detail_soft_bg)
+            addView(search, LinearLayout.LayoutParams(0, (48 * metrics.density).toInt(), 1f))
+        }
+        val status = TextView(activity).apply {
+            setTextColor(ContextCompat.getColor(activity, R.color.secondary_text))
+            textSize = 13f
+            setPadding(0, (8 * metrics.density).toInt(), 0, 0)
+        }
         val list = ListView(activity).apply { choiceMode = ListView.CHOICE_MODE_MULTIPLE }
-        val metrics = activity.resources.displayMetrics
+        val textColor = ContextCompat.getColor(activity, R.color.primary_text)
+        val adapter = object : ArrayAdapter<String>(activity, android.R.layout.simple_list_item_multiple_choice) {
+            override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View {
+                val view = super.getView(position, convertView, parent)
+                (view as? TextView)?.setTextColor(textColor)
+                return view
+            }
+        }
         val content = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             val margin = (20 * metrics.density).toInt()
             setPadding(margin, 0, margin, 0)
-            addView(search)
+            addView(searchBox)
             addView(status)
             addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 minOf((360 * metrics.density).toInt(), metrics.heightPixels / 2)))
@@ -65,8 +89,9 @@ object ExcludedAppsDialog {
                 val query = search.text.toString().trim()
                 val matches = entries.filter { it.second.contains(query, ignoreCase = true) }
                 list.clearChoices()
-                list.adapter = ArrayAdapter(activity, android.R.layout.simple_list_item_multiple_choice,
-                    matches.map { it.second })
+                adapter.clear()
+                adapter.addAll(matches.map { it.second })
+                list.adapter = adapter
                 matches.forEachIndexed { i, item -> list.setItemChecked(i, item.first in chosen) }
                 list.setOnItemClickListener { _, _, i, _ ->
                     val pkg = matches[i].first

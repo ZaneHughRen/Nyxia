@@ -1,0 +1,7 @@
+<resources>
+    <style name="WelcomeTheme" parent="Theme.BlackBox">
+        <item name="android:windowSplashScreenBackground">@color/ic_launcher_adaptive_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_nyxia_foreground</item>
+        <item name="android:windowBackground">@color/ic_launcher_adaptive_bg</item>
+    </style>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="SettingPreference">
+        <attr name="setting_icon" format="reference" />
+        <attr name="setting_arrow" format="boolean" />
+        <attr name="setting_switch" format="boolean" />
+    </declare-styleable>
+    <declare-styleable name="SettingCategory">
+        <attr name="setting_nested" format="boolean" />
+    </declare-styleable>
+</resources>

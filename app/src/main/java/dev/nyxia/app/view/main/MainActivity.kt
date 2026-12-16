@@ -7,8 +7,13 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Bundle
 import android.util.Log
-import android.view.Menu
-import android.view.MenuItem
+import android.view.View
+import android.view.inputmethod.InputMethodManager
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.widget.doAfterTextChanged
+import androidx.preference.PreferenceManager
+import dev.nyxia.app.view.spoof.DeviceSpoofingActivity
+import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -61,11 +66,10 @@ class MainActivity : LoadingActivity() {
             }
 
             setContentView(viewBinding.root)
-            initToolbar(viewBinding.toolbarLayout.toolbar, R.string.app_name)
             initViewPager()
             initFab()
             initFreezeFab()
-            initToolbarSubTitle()
+            initHeader()
 
             
             checkStoragePermission()
@@ -89,6 +93,7 @@ class MainActivity : LoadingActivity() {
         super.onResume()
         try {
             updateFreezeFabState()
+            updateSpace()
         } catch (e: Exception) {
             Log.e(TAG, "Error refreshing freeze FAB state: ${e.message}")
         }
@@ -286,36 +291,100 @@ class MainActivity : LoadingActivity() {
         }
     }
 
-    private fun initToolbarSubTitle() {
-        try {
-            updateUserRemark(currentUser)
-            
-            viewBinding.toolbarLayout.toolbar.getChildAt(1)?.setOnClickListener {
-                try {
-                    MaterialDialog(this).show {
-                        title(res = R.string.userRemark)
-                        input(
-                                hintRes = R.string.userRemark,
-                                prefill = viewBinding.toolbarLayout.toolbar.subtitle
-                        ) { _, input ->
-                            try {
-                                AppManager.mRemarkSharedPreferences.edit {
-                                    putString("Remark$currentUser", input.toString())
-                                    viewBinding.toolbarLayout.toolbar.subtitle = input
-                                }
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Error saving user remark: ${e.message}")
-                            }
-                        }
-                        positiveButton(res = R.string.done)
-                        negativeButton(res = R.string.cancel)
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error showing remark dialog: ${e.message}")
-                }
+    private val appCounts = mutableMapOf<Int, Int>()
+    val homeQuery: String get() = viewBinding.homeQuery.text.toString()
+    val isSearchOpen: Boolean get() = viewBinding.homeQuery.visibility == View.VISIBLE
+
+    private fun initHeader() = with(viewBinding) {
+        val preferences = PreferenceManager.getDefaultSharedPreferences(this@MainActivity)
+        val dark = preferences.getBoolean("dark_mode", false)
+        homeTheme.setImageResource(if (dark) R.drawable.nx_sun else R.drawable.nx_moon)
+        homeTheme.setOnClickListener {
+            preferences.edit { putBoolean("dark_mode", !dark) }
+            AppCompatDelegate.setDefaultNightMode(if (dark) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES)
+        }
+        homeSettings.setOnClickListener { SettingActivity.start(this@MainActivity) }
+        homeHero.setOnClickListener { showSpaces() }
+        homeDevice.setOnClickListener { DeviceSpoofingActivity.start(this@MainActivity, currentUser) }
+        homeSectionTitle.setOnClickListener { showSpaces() }
+        if (resources.configuration.screenHeightDp < 500) {
+            homeHero.visibility = View.GONE
+            homeDots.visibility = View.GONE
+        }
+        val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        homeSearch.setOnClickListener {
+            val opening = homeQuery.visibility != View.VISIBLE
+            homeQuery.visibility = if (opening) View.VISIBLE else View.GONE
+            homeSectionTitle.visibility = if (opening) View.GONE else View.VISIBLE
+            homeSearch.setImageResource(if (opening) R.drawable.nx_close else R.drawable.nx_search)
+            homeSearch.contentDescription = getString(if (opening) R.string.cancel else R.string.home_search_title)
+            if (opening) {
+                homeQuery.requestFocus()
+                homeQuery.post { keyboard.showSoftInput(homeQuery, InputMethodManager.SHOW_IMPLICIT) }
+            } else {
+                keyboard.hideSoftInputFromWindow(homeQuery.windowToken, 0)
+                homeQuery.text.clear()
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in initToolbarSubTitle: ${e.message}")
+        }
+        homeQuery.doAfterTextChanged { text ->
+            supportFragmentManager.fragments.filterIsInstance<AppsFragment>()
+                .filter { it.view != null }.forEach { it.filterApps(text.toString()) }
+        }
+        updateSpace()
+    }
+
+    private fun spaceName(id: Int): String = AppManager.mRemarkSharedPreferences
+        .getString("Remark$id", null)?.takeIf { it.isNotBlank() }
+        ?: if (id == 0) getString(R.string.detail_space_personal) else getString(R.string.detail_space_number, id)
+
+    private fun showSpaces() {
+        val labels = fragmentList.map { spaceName(it.userID) } +
+            listOf(getString(R.string.home_space_rename), getString(R.string.device_spoofing))
+        AlertDialog.Builder(this).setTitle(R.string.home_search_pick_space)
+            .setItems(labels.toTypedArray()) { _, index ->
+                when (index) {
+                    fragmentList.size -> renameSpace(currentUser)
+                    fragmentList.size + 1 -> DeviceSpoofingActivity.start(this, currentUser)
+                    else -> viewBinding.viewPager.setCurrentItem(index, true)
+                }
+            }.setNegativeButton(R.string.cancel, null).show()
+    }
+
+    private fun renameSpace(id: Int) {
+        MaterialDialog(this).show {
+            title(res = R.string.home_space_rename)
+            input(hintRes = R.string.userRemark, prefill = spaceName(id)) { _, input ->
+                AppManager.mRemarkSharedPreferences.edit { putString("Remark$id", input.toString().trim()) }
+                updateSpace()
+            }
+            positiveButton(res = R.string.done)
+            negativeButton(res = R.string.cancel)
+        }
+    }
+
+    fun updateAppCount(userId: Int, count: Int) {
+        appCounts[userId] = count
+        if (userId == currentUser) viewBinding.homeSpaceCount.text = resources.getQuantityString(R.plurals.home_space_apps, count, count)
+    }
+
+    private fun updateSpace() = with(viewBinding) {
+        val index = viewPager.currentItem
+        currentUser = fragmentList.getOrNull(index)?.userID ?: return@with
+        homeSpaceIndex.text = getString(R.string.home_space_index, index + 1)
+        homeSpaceName.text = spaceName(currentUser)
+        homeSpaceModel.text = DeviceSpoofManager.getProfile(currentUser).model
+        val count = appCounts[currentUser]
+        homeSpaceCount.text = if (count == null) "" else resources.getQuantityString(R.plurals.home_space_apps, count, count)
+        homeSectionTitle.text = if (homeHero.visibility == View.GONE) spaceName(currentUser) else getString(R.string.home_all_apps)
+        homeDots.removeAllViews()
+        val gap = (3 * resources.displayMetrics.density).toInt()
+        fragmentList.indices.forEach { i ->
+            val dot = View(this@MainActivity)
+            dot.setBackgroundResource(if (i == index) R.drawable.home_dot_active else R.drawable.home_dot_inactive)
+            dot.alpha = if (i == index) 1f else 0.23f
+            val lp = android.widget.LinearLayout.LayoutParams(-2, -2)
+            lp.setMargins(gap, 0, gap, 0)
+            homeDots.addView(dot, lp)
         }
     }
 
@@ -325,7 +394,7 @@ class MainActivity : LoadingActivity() {
             userList.forEach { fragmentList.add(AppsFragment.newInstance(it.id)) }
 
             currentUser = userList.firstOrNull()?.id ?: 0
-            fragmentList.add(AppsFragment.newInstance(userList.size))
+            fragmentList.add(AppsFragment.newInstance((userList.maxOfOrNull { it.id } ?: -1) + 1))
 
             mViewPagerAdapter = ViewPagerAdapter(this)
             mViewPagerAdapter.replaceData(fragmentList)
@@ -339,33 +408,17 @@ class MainActivity : LoadingActivity() {
                 page.alpha = 0.75f + ((1f - absPos.coerceAtMost(1f)) * 0.25f)
                 page.translationX = -position * 22f
             }
-            viewBinding.dotsIndicator.setViewPager2(viewBinding.viewPager)
-            viewBinding.viewPager.registerOnPageChangeCallback(
-                    object : ViewPager2.OnPageChangeCallback() {
-                        override fun onPageSelected(position: Int) {
-                            try {
-                                super.onPageSelected(position)
-                                currentUser = if (position in userList.indices) {
-                                    userList[position].id
-                                } else {
-                                    fragmentList[position].userID
-                                }
-                                updateUserRemark(currentUser)
-                                showFloatButton(true)
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Error in onPageSelected: ${e.message}")
-                            }
-                        }
-                    }
-            )
+            viewBinding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+                override fun onPageSelected(position: Int) { updateSpace() }
+            })
         } catch (e: Exception) {
-            Log.e(TAG, "Error in initViewPager: ${e.message}")
+            Log.e(TAG, "Error in initViewPager", e)
         }
     }
 
     private fun initFab() {
         try {
-            viewBinding.fab.setOnClickListener {
+            viewBinding.homeAdd.setOnClickListener {
                 try {
                     val userId = currentUser
                     val intent = Intent(this, ListActivity::class.java)
@@ -383,7 +436,7 @@ class MainActivity : LoadingActivity() {
     private fun initFreezeFab() {
         try {
             updateFreezeFabState()
-            viewBinding.freezeFab.setOnClickListener {
+            viewBinding.homeFreeze.setOnClickListener {
                 try {
                     if (AppFreezeManager.isGlobalAutoFreezeEnabled()) {
                         AppFreezeManager.setGlobalAutoFreezeEnabled(false)
@@ -412,56 +465,11 @@ class MainActivity : LoadingActivity() {
 
     private fun updateFreezeFabState() {
         val enabled = AppFreezeManager.isGlobalAutoFreezeEnabled()
-        viewBinding.freezeFab.setImageResource(
-                if (enabled) R.drawable.ic_snowflake else R.drawable.ic_snowflake_off
-        )
-        viewBinding.freezeFab.imageTintList = null
-        viewBinding.freezeFab.backgroundTintList =
-                ColorStateList.valueOf(
-                        ContextCompat.getColor(
-                                this,
-                                if (enabled) {
-                                    R.color.fab_tint
-                                } else {
-                                    R.color.surface_variant
-                                }
-                        )
-                )
-        viewBinding.freezeFab.contentDescription =
-                getString(
-                        if (enabled) {
-                            R.string.auto_freeze_toggle_on
-                        } else {
-                            R.string.auto_freeze_toggle_off
-                        }
-                )
-    }
-
-    fun showFloatButton(show: Boolean) {
-        try {
-            val tranY: Float = android.util.TypedValue.applyDimension(
-                    android.util.TypedValue.COMPLEX_UNIT_DIP, 120F, resources.displayMetrics)
-            val time = 200L
-            if (show) {
-                viewBinding.fab.animate().translationY(0f).alpha(1f).setDuration(time).start()
-                viewBinding.freezeFab
-                        .animate()
-                        .translationY(0f)
-                        .alpha(1f)
-                        .setDuration(time)
-                        .start()
-            } else {
-                viewBinding.fab.animate().translationY(tranY).alpha(0f).setDuration(time).start()
-                viewBinding.freezeFab
-                        .animate()
-                        .translationY(tranY)
-                        .alpha(0f)
-                        .setDuration(time)
-                        .start()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in showFloatButton: ${e.message}")
-        }
+        val color = ContextCompat.getColor(this, if (enabled) R.color.nyxia_gold else R.color.secondary_text)
+        viewBinding.homeFreezeIcon.imageTintList = ColorStateList.valueOf(color)
+        viewBinding.homeFreezeLabel.setTextColor(color)
+        viewBinding.homeFreezeDot.visibility = if (enabled) View.VISIBLE else View.GONE
+        viewBinding.homeFreeze.contentDescription = getString(if (enabled) R.string.auto_freeze_toggle_on else R.string.auto_freeze_toggle_off)
     }
 
     fun scanUser() {
@@ -469,29 +477,15 @@ class MainActivity : LoadingActivity() {
             val userList = BlackBoxCore.get().users
 
             if (fragmentList.size == userList.size) {
-                fragmentList.add(AppsFragment.newInstance(fragmentList.size))
+                fragmentList.add(AppsFragment.newInstance((userList.maxOfOrNull { it.id } ?: -1) + 1))
             } else if (fragmentList.size > userList.size + 1) {
                 fragmentList.removeLast()
             }
 
             mViewPagerAdapter.notifyDataSetChanged()
+            updateSpace()
         } catch (e: Exception) {
             Log.e(TAG, "Error in scanUser: ${e.message}")
-        }
-    }
-
-    private fun updateUserRemark(userId: Int) {
-        try {
-            var remark =
-                    AppManager.mRemarkSharedPreferences.getString("Remark$userId", getString(R.string.default_user, userId))
-            if (remark.isNullOrEmpty()) {
-                remark = getString(R.string.default_user, userId)
-            }
-
-            viewBinding.toolbarLayout.toolbar.subtitle = remark
-        } catch (e: Exception) {
-            Log.e(TAG, "Error updating user remark: ${e.message}")
-            viewBinding.toolbarLayout.toolbar.subtitle = getString(R.string.default_user, userId)
         }
     }
 
@@ -502,13 +496,12 @@ class MainActivity : LoadingActivity() {
                         it.data?.let { data ->
                             val userId = data.getIntExtra("userID", 0)
                             val source = data.getStringExtra("source")
-                            if (source != null) {
-                                val targetFragment = fragmentList.firstOrNull { f -> f.userID == userId }
-                                if (targetFragment != null) {
-                                    targetFragment.installApk(source)
-                                } else {
-                                    Log.w(TAG, "No fragment found for userId=$userId; dropping install result")
-                                }
+                            val targetFragment = supportFragmentManager.fragments.filterIsInstance<AppsFragment>()
+                                    .firstOrNull { f -> f.isAdded && f.userID == userId }
+                            if (targetFragment != null) {
+                                targetFragment.installApk(source.orEmpty())
+                            } else {
+                                Log.w(TAG, "No fragment found for userId=$userId; dropping install result")
                             }
                         }
                     }
@@ -517,31 +510,4 @@ class MainActivity : LoadingActivity() {
                 }
             }
 
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        try {
-            menuInflater.inflate(R.menu.menu_main, menu)
-            return true
-        } catch (e: Exception) {
-            Log.e(TAG, "Error creating options menu: ${e.message}")
-            return false
-        }
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        try {
-            when (item.itemId) {
-                R.id.main_setting -> {
-                    SettingActivity.start(this)
-                }
-                R.id.device_spoofing -> {
-                    dev.nyxia.app.view.spoof.DeviceSpoofingActivity.start(this, currentUser)
-                }
-            }
-
-            return true
-        } catch (e: Exception) {
-            Log.e(TAG, "Error handling menu item selection: ${e.message}")
-            return false
-        }
-    }
 }

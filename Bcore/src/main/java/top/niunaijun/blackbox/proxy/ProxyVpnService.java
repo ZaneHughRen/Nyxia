@@ -101,7 +101,7 @@ public class ProxyVpnService extends VpnService {
         return builder
             .setContentTitle(getString(R.string.nyxia_vpn_active))
             .setContentText(getString(R.string.nyxia_vpn_description))
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.nyxia_notification)
             .setOngoing(true)
             .setPriority(Notification.PRIORITY_LOW)
             .build();

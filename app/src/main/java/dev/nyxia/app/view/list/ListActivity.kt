@@ -10,8 +10,6 @@ import android.view.inputmethod.InputMethodManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
-import cbfg.rvadapter.RVAdapter
-import com.ferfalk.simplesearchview.SimpleSearchView
 import dev.nyxia.app.R
 import dev.nyxia.app.bean.InstalledAppBean
 import dev.nyxia.app.databinding.ActivityListBinding
@@ -22,8 +20,9 @@ import dev.nyxia.app.view.base.BaseActivity
 class ListActivity : BaseActivity() {
 
     private val viewBinding: ActivityListBinding by inflate()
+    private lateinit var listAdapter: ListAdapter
 
-    private lateinit var mAdapter: RVAdapter<InstalledAppBean>
+    private lateinit var mAdapter: ListAdapter
 
     private lateinit var viewModel: ListViewModel
 
@@ -33,12 +32,15 @@ class ListActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
 
-        initToolbar(viewBinding.toolbarLayout.toolbar, R.string.installed_app, true)
+        viewBinding.listBar.listTitle.setText(R.string.installed_app)
+        viewBinding.listBar.listBack.setOnClickListener { finish() }
+        viewBinding.listBar.listChoose.visibility = android.view.View.GONE
 
-        mAdapter =
-                RVAdapter<InstalledAppBean>(this, ListAdapter())
-                        .bind(viewBinding.recyclerView)
-                        .setItemClickListener { _, item, _ -> finishWithResult(item.packageName) }
+        listAdapter = ListAdapter(
+                onChooseApk = { finishWithResult("") },
+                onAppClick = { finishWithResult(it.packageName) }
+        )
+        viewBinding.recyclerView.adapter = listAdapter
 
         viewBinding.recyclerView.layoutManager = LinearLayoutManager(this)
 
@@ -47,22 +49,12 @@ class ListActivity : BaseActivity() {
     }
 
     private fun initSearchView() {
-        viewBinding.searchView.setOnQueryTextListener(
-                object : SimpleSearchView.OnQueryTextListener {
-                    override fun onQueryTextChange(newText: String): Boolean {
-                        filterApp(newText)
-                        return true
-                    }
-
-                    override fun onQueryTextCleared(): Boolean {
-                        return true
-                    }
-
-                    override fun onQueryTextSubmit(query: String): Boolean {
-                        return true
-                    }
-                }
-        )
+        viewBinding.listSearch.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) = filterApp(s?.toString().orEmpty())
+        })
+        viewBinding.listSearchClear.setOnClickListener { viewBinding.listSearch.setText("") }
     }
 
     private fun initViewModel() {
@@ -71,7 +63,6 @@ class ListActivity : BaseActivity() {
                         .get(ListViewModel::class.java)
         val userID = intent.getIntExtra("userID", 0)
         viewModel.getInstallAppList(userID)
-        viewBinding.toolbarLayout.toolbar.setTitle(R.string.installed_app)
 
         viewModel.loadingLiveData.observe(this) {
             if (it) {
@@ -84,7 +75,7 @@ class ListActivity : BaseActivity() {
         viewModel.appsLiveData.observe(this) {
             if (it != null) {
                 this.appList = it
-                viewBinding.searchView.setQuery("", false)
+                viewBinding.listSearch.setText("")
                 filterApp("")
                 if (it.isNotEmpty()) {
                     viewBinding.stateView.showContent()
@@ -101,7 +92,7 @@ class ListActivity : BaseActivity() {
                 this.appList.filter {
                     it.name.contains(newText, true) or it.packageName.contains(newText, true)
                 }
-        mAdapter.setItems(newList)
+        listAdapter.submit(this.appList, newText)
     }
 
     private val openDocumentedResult =
@@ -129,11 +120,7 @@ class ListActivity : BaseActivity() {
     }
 
     override fun onBackPressed() {
-        if (viewBinding.searchView.isSearchOpen) {
-            viewBinding.searchView.closeSearch()
-        } else {
-            super.onBackPressed()
-        }
+        super.onBackPressed()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -146,9 +133,6 @@ class ListActivity : BaseActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_list, menu)
-        val item = menu!!.findItem(R.id.list_search)
-        viewBinding.searchView.setMenuItem(item)
-
         return true
     }
 

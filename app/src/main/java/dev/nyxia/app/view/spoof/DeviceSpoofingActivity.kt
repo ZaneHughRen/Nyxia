@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AlertDialog
 import dev.nyxia.app.R
+import dev.nyxia.app.app.AppManager
 import dev.nyxia.app.databinding.ActivityDeviceSpoofingBinding
 import dev.nyxia.app.util.inflate
 import dev.nyxia.app.util.toast
@@ -20,6 +21,7 @@ class DeviceSpoofingActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.device_spoofing, true)
+        viewBinding.spaceName.text = spaceName()
         bindCurrentProfile()
         savedInstanceState?.getStringArrayList("excluded")?.let { setExclusions(it.toSet()) }
         initActions()
@@ -28,6 +30,15 @@ class DeviceSpoofingActivity : BaseActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putStringArrayList("excluded", ArrayList(excluded))
         super.onSaveInstanceState(outState)
+    }
+
+    private fun spaceName(): String {
+        val remark = runCatching {
+            AppManager.mRemarkSharedPreferences.getString("Remark${currentUserID()}", null)
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+        if (remark != null) return remark
+        return if (currentUserID() == 0) getString(R.string.detail_space_personal)
+        else getString(R.string.detail_space_number, currentUserID())
     }
 
     private fun bindCurrentProfile() {
@@ -44,7 +55,8 @@ class DeviceSpoofingActivity : BaseActivity() {
 
     private fun setExclusions(packages: Set<String>) {
         excluded = packages
-        viewBinding.exclusionsButton.text = getString(R.string.spoof_excluded_count, packages.size)
+        viewBinding.exclusionsCount.text = resources.getQuantityString(
+            R.plurals.detail_spoof_excluded_count, packages.size, packages.size)
         if (DeviceSpoofManager.WECHAT in packages) viewBinding.wechatTablet.isChecked = false
     }
 
@@ -57,6 +69,7 @@ class DeviceSpoofingActivity : BaseActivity() {
                 setExclusions(excluded - DeviceSpoofManager.WECHAT)
             }
         }
+        wechatTabletRow.setOnClickListener { wechatTablet.toggle() }
         fun select(preset: Preset) {
             deviceManufacturerEdit.setText(preset.manufacturer)
             deviceModelEdit.setText(preset.model)
@@ -66,20 +79,13 @@ class DeviceSpoofingActivity : BaseActivity() {
             androidIdEdit.setText(DeviceSpoofManager.randomAndroidId())
         }
         presetButton.setOnClickListener {
-            val groups = presets.groupBy { it.label.substringBefore(' ') }.entries.toList()
+            // 直接列出全部机型：品牌 + 型号两行，单个列表。
+            val labels = presets.map { "${it.label}\n${it.model}" }.toTypedArray()
             AlertDialog.Builder(this@DeviceSpoofingActivity)
                 .setTitle(R.string.device_presets)
-                .setItems(groups.map { it.key }.toTypedArray()) { _, index ->
-                    val group = groups[index]
-                    val labels = group.value.map { "${it.label}\n${it.model}" }.toTypedArray()
-                    AlertDialog.Builder(this@DeviceSpoofingActivity)
-                        .setTitle(group.key)
-                        .setItems(labels) { _, position ->
-                            select(group.value[position])
-                            toast(R.string.device_preset_loaded)
-                        }
-                        .setNegativeButton(R.string.cancel, null)
-                        .show()
+                .setItems(labels) { _, position ->
+                    select(presets[position])
+                    toast(R.string.device_preset_loaded)
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .show()

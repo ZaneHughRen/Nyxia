@@ -1,3 +1,5 @@
+<img src="app/src/main/res/drawable-xxxhdpi/nyxia_mark.png" width="88" alt="Nyxia">
+
 # Nyxia (匿匣)
 
 Nyxia is an Android app-virtualization sandbox: installed apps live in an isolated guest space that is invisible to the host system, with per-app permission toggles (location, camera, microphone, storage, notifications, clipboard) and clipboard isolation.

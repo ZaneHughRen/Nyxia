@@ -40,7 +40,8 @@ object ShortcutUtil {
                             .setIntent(intent)
                             .setShortLabel(input)
                             .setLongLabel(input)
-                            .setIcon(IconCompat.createWithBitmap(info.icon!!.toBitmap()))
+                            .setIcon(info.icon?.let { IconCompat.createWithBitmap(it.toBitmap()) }
+                                ?: IconCompat.createWithResource(context, R.drawable.nyxia_mark))
                             .build()
 
                     ShortcutManagerCompat.requestPinShortcut(context, shortcutInfo, null)

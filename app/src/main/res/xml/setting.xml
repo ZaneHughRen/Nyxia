@@ -2,113 +2,96 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <dev.nyxia.app.view.setting.SettingCategory app:title="@string/setting_group_appearance">
 
-
-    <PreferenceCategory app:title="@string/other">
-
-        <Preference
-                android:key="gms_manager"
-                android:title="@string/gms_manager"
-                android:summary="@string/jump_gms"/>
-
-
-
-        <SwitchPreferenceCompat
-                app:key="root_hide"
-                app:title="@string/hide_root" />
-
-        <SwitchPreferenceCompat
-                app:key="daemon_enable"
-                app:title="@string/daemon_enable" />
-
-        <SwitchPreferenceCompat
-                app:key="use_vpn_network"
-                app:title="@string/use_vpn_network"
-                app:summary="@string/use_vpn_network_summary" />
-
-        <SwitchPreferenceCompat
-                app:key="disable_flag_secure"
-                app:title="@string/disable_flag_secure"
-                app:summary="@string/disable_flag_secure_summary" />
-
-        <SwitchPreferenceCompat
-                app:key="allow_share_clipboard"
-                app:title="@string/share_clipboard"
-                app:summary="@string/share_clipboard_summary"
-                app:defaultValue="true" />
-
-        <SwitchPreferenceCompat
+        <dev.nyxia.app.view.setting.SettingPreference
                 app:key="dark_mode"
                 app:title="@string/dark_mode"
                 app:summary="@string/dark_mode_summary"
-                app:defaultValue="false" />
+                app:setting_icon="@drawable/nx_moon"
+                app:setting_switch="true"
+                app:iconSpaceReserved="false" />
 
-        <SwitchPreferenceCompat
-                app:key="host_signing_fallback"
-                app:title="@string/host_signing_fallback_title"
-                app:summary="@string/host_signing_fallback_summary"
-                app:defaultValue="false" />
-
-        <SwitchPreferenceCompat
+        <dev.nyxia.app.view.setting.SettingPreference
                 app:key="freeze_app_instantly"
                 app:title="@string/freeze_app_instantly_title"
                 app:summary="@string/freeze_app_instantly_summary"
-                app:defaultValue="false" />
+                app:setting_icon="@drawable/nx_stop"
+                app:setting_switch="true"
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
 
-        <Preference
-                android:key="send_logs"
-                android:title="@string/send_logs_title"
-                android:summary="@string/send_logs_summary" />
+        <dev.nyxia.app.view.setting.SettingPreference
+                app:key="daemon_enable"
+                app:title="@string/daemon_enable"
+                app:setting_icon="@drawable/nx_grid"
+                app:setting_switch="true"
+                app:iconSpaceReserved="false" />
 
-    </PreferenceCategory>
+    </dev.nyxia.app.view.setting.SettingCategory>
 
-    <PreferenceCategory app:title="@string/about_title">
+    <dev.nyxia.app.view.setting.SettingCategory app:title="@string/setting_group_privacy">
 
-        <Preference
-                android:key="about_owner"
-                android:title="@string/about_owner_title"
-                android:summary="@string/about_owner_summary" />
+        <dev.nyxia.app.view.setting.SettingPreference
+                app:key="root_hide"
+                app:title="@string/hide_root"
+                app:setting_icon="@drawable/nx_shield"
+                app:setting_switch="true"
+                app:iconSpaceReserved="false" />
 
-        <Preference
-                android:key="about_newblackbox"
-                android:title="@string/about_newblackbox_title"
-                android:summary="@string/about_newblackbox_summary" />
+        <dev.nyxia.app.view.setting.SettingPreference
+                app:key="allow_share_clipboard"
+                app:title="@string/share_clipboard"
+                app:summary="@string/share_clipboard_summary"
+                app:setting_icon="@drawable/nx_copy"
+                app:setting_switch="true"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
 
-        <Preference
-                android:key="about_virtualapp"
-                android:title="@string/about_virtualapp_title"
-                android:summary="@string/about_virtualapp_summary" />
+        <dev.nyxia.app.view.setting.SettingPreference
+                app:key="disable_flag_secure"
+                app:title="@string/disable_flag_secure"
+                app:summary="@string/disable_flag_secure_summary"
+                app:setting_icon="@drawable/nx_cam"
+                app:setting_switch="true"
+                app:iconSpaceReserved="false" />
 
-        <Preference
-                android:key="about_blackreflection"
-                android:title="@string/about_blackreflection_title"
-                android:summary="@string/about_blackreflection_summary" />
+    </dev.nyxia.app.view.setting.SettingCategory>
 
-        <Preference
-                android:key="about_virtualapk"
-                android:title="@string/about_virtualapk_title"
-                android:summary="@string/about_virtualapk_summary" />
+    <dev.nyxia.app.view.setting.SettingCategory app:title="@string/setting_group_services">
 
-        <Preference
-                android:key="about_xdl"
-                android:title="@string/about_xdl_title"
-                android:summary="@string/about_xdl_summary" />
+        <dev.nyxia.app.view.setting.SettingPreference
+                app:key="gms_manager"
+                app:title="@string/gms_manager"
+                app:summary="@string/jump_gms"
+                app:setting_icon="@drawable/nx_grid"
+                app:iconSpaceReserved="false" />
 
-        <Preference
-                android:key="about_dobby"
-                android:title="@string/about_dobby_title"
-                android:summary="@string/about_dobby_summary" />
+        <dev.nyxia.app.view.setting.SettingPreference
+                app:key="use_vpn_network"
+                app:title="@string/use_vpn_network"
+                app:summary="@string/use_vpn_network_summary"
+                app:setting_icon="@drawable/nx_link"
+                app:setting_switch="true"
+                app:iconSpaceReserved="false" />
 
-        <Preference
-                android:key="about_freereflection"
-                android:title="@string/about_freereflection_title"
-                android:summary="@string/about_freereflection_summary" />
+        <dev.nyxia.app.view.setting.SettingPreference
+                app:key="host_signing_fallback"
+                app:title="@string/host_signing_fallback_title"
+                app:summary="@string/host_signing_fallback_summary"
+                app:setting_icon="@drawable/nx_info"
+                app:setting_switch="true"
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
 
-        <Preference
-                android:key="about_ai_note"
-                android:title="@string/about_ai_note_title"
-                android:summary="@string/about_ai_note_summary" />
+        <dev.nyxia.app.view.setting.SettingPreference
+                app:key="send_logs"
+                app:title="@string/send_logs_title"
+                app:summary="@string/send_logs_summary"
+                app:setting_icon="@drawable/nx_folder"
+                app:iconSpaceReserved="false" />
 
-    </PreferenceCategory>
+    </dev.nyxia.app.view.setting.SettingCategory>
+
 
 </PreferenceScreen>

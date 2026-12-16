@@ -69,14 +69,14 @@ object AppFreezeButtonManager {
         val button =
                 AppCompatImageButton(activity).apply {
                     setImageDrawable(
-                            AppCompatResources.getDrawable(hostContext, R.drawable.ic_snowflake)
+                            AppCompatResources.getDrawable(hostContext, R.drawable.nx_snow)
                     )
-                    imageTintList = ColorStateList.valueOf(Color.WHITE)
+                    imageTintList = ColorStateList.valueOf(Color.parseColor("#EAC47E"))
                     background =
                             GradientDrawable().apply {
                                 shape = GradientDrawable.OVAL
-                                setColor(Color.parseColor("#C71F3B"))
-                                setStroke(dp(activity, 1), Color.parseColor("#66FFFFFF"))
+                                setColor(Color.parseColor("#24222C"))
+                                setStroke(dp(activity, 1), Color.parseColor("#55EAC47E"))
                             }
                     contentDescription =
                             hostContext.getString(R.string.freeze_app_instantly_title)

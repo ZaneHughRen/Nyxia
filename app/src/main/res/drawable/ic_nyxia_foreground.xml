@@ -1,39 +1,8 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 匿匣 Nyxia 图标前景：暗色底 + 金色匣形轮廓，中缝一道竖线（匣盖） -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-
-    <!-- 背景：深灰紫圆角矩形（自适应图标安全区 66x66 内） -->
-    <path
-        android:fillColor="#2B2737"
-        android:pathData="M21,21 h66 a0,0 0 0 1 0,0 v66 a0,0 0 0 1 0,0 h-66 z" />
-
-    <!-- 匣身：圆角方框 -->
-    <path
-        android:strokeColor="#D8B45A"
-        android:strokeWidth="4"
-        android:strokeLineJoin="round"
-        android:pathData="M34,38 L74,38 L74,74 L34,74 Z" />
-
-    <!-- 匣盖：顶部横杠 -->
-    <path
-        android:strokeColor="#D8B45A"
-        android:strokeWidth="4"
-        android:strokeLineCap="round"
-        android:pathData="M30,38 L78,38" />
-
-    <!-- 匣锁：中央小圆 -->
-    <path
-        android:fillColor="#D8B45A"
-        android:pathData="M54,53 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
-
-    <!-- 匣缝：盖下的竖短线 -->
-    <path
-        android:strokeColor="#D8B45A"
-        android:strokeWidth="3"
-        android:strokeLineCap="round"
-        android:pathData="M54,38 L54,45" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
+    android:viewportWidth="100" android:viewportHeight="100">
+    <group android:pivotX="50" android:pivotY="50" android:scaleX="0.8" android:scaleY="0.8">
+        <path android:fillColor="#FFE3A5" android:pathData="M20 32 Q16 30 20 28 L45 16 Q50 13.6 55 16 L80 28 Q84 30 80 32 L54 44.5 Q50 46.4 46 44.5 Z" />
+        <path android:fillColor="#EFC477" android:pathData="M19 39 L46 52 Q50 54 54 52 L81 39 V65.5 Q81 71 76 73.5 L55 83.8 Q50 86.2 45 83.8 L24 73.5 Q19 71 19 65.5 Z M47 75 H53 Q55 75 54.5 73 L53.3 69 A6.7 6.7 0 1 0 46.7 69 L45.5 73 Q45 75 47 75 Z" />
+        <path android:fillColor="#C5934B" android:pathData="M50 53 Q52 53 54 52 L81 39 V65.5 Q81 71 76 73.5 L55 83.8 Q52.5 85 50 85 V75 H53 Q55 75 54.5 73 L53.3 69 A6.7 6.7 0 0 0 50 56.47Z" />
+    </group>
 </vector>

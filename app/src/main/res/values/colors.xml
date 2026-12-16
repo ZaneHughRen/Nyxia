@@ -1,16 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#1F2937</color>
-    <color name="primary_dark">#111827</color>
-    <color name="primary_light">#4B5563</color>
-    <color name="accent">#ffffff</color>
-    <color name="primary_text">#111827</color>
-    <color name="secondary_text">#6B7280</color>
-    <color name="white">#FFFFFFFF</color>
-    <color name="background">#F4F7FB</color>
-    <color name="surface">#FFFFFFFF</color>
-    <color name="surface_variant">#E5ECF6</color>
-    <color name="on_surface">#0F172A</color>
-    <color name="fab_tint">#0EA5E9</color>
-    <color name="ic_launcher_adaptive_bg">#2B2737</color>
+    <color name="background">#F4F4F6</color>
+    <color name="nyxia_gold">#896018</color>
+    <color name="nyxia_action">#1A1816</color>
+    <color name="nyxia_on_action">#FFFFFF</color>
+    <color name="nyxia_danger">#BD3036</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_variant">#E6E5EA</color>
+    <color name="primary_text">#17161C</color>
+    <color name="secondary_text">#666570</color>
+    <color name="primary">@color/nyxia_action</color>
+    <color name="primary_dark">#17161C</color>
+    <color name="primary_light">@color/nyxia_gold</color>
+    <color name="accent">@color/nyxia_gold</color>
+    <color name="white">#FFFFFF</color>
+    <color name="on_surface">@color/primary_text</color>
+    <color name="fab_tint">@color/nyxia_gold</color>
+    <color name="ic_launcher_adaptive_bg">#211F29</color>
+    <bool name="nyxia_light_bars">true</bool>
 </resources>

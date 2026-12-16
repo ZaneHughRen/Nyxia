@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="home_hero_space">190dp</dimen>
+    <dimen name="home_section_height">50dp</dimen>
+    <dimen name="home_bottom_space">128dp</dimen>
+</resources>

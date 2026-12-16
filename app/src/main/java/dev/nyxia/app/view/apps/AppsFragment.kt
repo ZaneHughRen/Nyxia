@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import cbfg.rvadapter.RVAdapter
 import com.afollestad.materialdialogs.MaterialDialog
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import top.niunaijun.blackbox.BlackBoxCore
 import dev.nyxia.app.R
 import dev.nyxia.app.app.AppFreezeManager
@@ -26,6 +27,7 @@ import dev.nyxia.app.util.InjectionUtil
 import dev.nyxia.app.util.ShortcutUtil
 import dev.nyxia.app.util.inflate
 import dev.nyxia.app.util.toast
+import dev.nyxia.app.databinding.GridAppSheetBinding
 import dev.nyxia.app.view.base.LoadingActivity
 import dev.nyxia.app.view.main.MainActivity
 import java.util.*
@@ -44,6 +46,12 @@ class AppsFragment : Fragment() {
     private val viewBinding: FragmentAppsBinding by inflate()
 
     private var popupMenu: PopupMenu? = null
+
+    // Full ordered list from the ViewModel; the adapter shows a filtered view of it.
+    private var allApps: List<AppInfo> = emptyList()
+    private var query: String = ""
+    private var sheetBinding: GridAppSheetBinding? = null
+    private var sheetShowing: Boolean = false
 
     companion object {
         private const val TAG = "AppsFragment"
@@ -76,7 +84,10 @@ class AppsFragment : Fragment() {
             viewBinding.stateView.showEmpty()
 
             mAdapter =
-                RVAdapter<AppInfo>(requireContext(), AppsAdapter()).bind(viewBinding.recyclerView)
+                RVAdapter<AppInfo>(requireContext(), AppsAdapter { info ->
+                AppFreezeManager.isGlobalAutoFreezeEnabled() &&
+                        AppFreezeManager.isExcludedFromAutoFreeze(info.packageName, userID)
+            }).bind(viewBinding.recyclerView)
 
             viewBinding.recyclerView.adapter = mAdapter
             
@@ -93,6 +104,7 @@ class AppsFragment : Fragment() {
             
             val touchCallBack = AppsTouchCallBack { from, to ->
                 try {
+                    if (isFiltering()) return@AppsTouchCallBack
                     onItemMove(from, to)
                     viewModel.updateSortLiveData.postValue(true)
                 } catch (e: Exception) {
@@ -104,13 +116,7 @@ class AppsFragment : Fragment() {
             itemTouchHelper.attachToRecyclerView(viewBinding.recyclerView)
 
             mAdapter.setItemClickListener { _, data, _ ->
-                try {
-                    showLoading()
-                    viewModel.launchApk(data.packageName, userID)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error launching app: ${e.message}")
-                    hideLoading()
-                }
+                launchApp(data)
             }
 
             interceptTouch()
@@ -129,6 +135,17 @@ class AppsFragment : Fragment() {
             initData()
         } catch (e: Exception) {
             Log.e(TAG, "Error in onViewCreated: ${e.message}")
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Freeze state or the global auto-freeze switch may have changed while away.
+        try {
+            if (sheetShowing) dismissAppSheet()
+            if (this::mAdapter.isInitialized) mAdapter.notifyDataSetChanged()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error in onResume: ${e.message}")
         }
     }
 
@@ -195,7 +212,6 @@ class AppsFragment : Fragment() {
                             }
                             
                             
-                            isDownAndUp(point, e)
                         }
                     }
                 } catch (e: Exception) {
@@ -221,24 +237,6 @@ class AppsFragment : Fragment() {
         } catch (e: Exception) {
             Log.e(TAG, "Error in isMove: ${e.message}")
             false
-        }
-    }
-
-    private fun isDownAndUp(point: Point, e: MotionEvent) {
-        try {
-            val min = 10
-            val y = point.y
-            val yU = y - e.rawY
-
-            if (abs(yU) > min) {
-                try {
-                    (requireActivity() as? MainActivity)?.showFloatButton(yU < 0)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error showing/hiding float button: ${e.message}")
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in isDownAndUp: ${e.message}")
         }
     }
 
@@ -297,63 +295,202 @@ class AppsFragment : Fragment() {
         }
     }
 
+    private fun launchApp(data: AppInfo) {
+        try {
+            showLoading()
+            viewModel.launchApk(data.packageName, userID)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error launching app: ${e.message}")
+            hideLoading()
+        }
+    }
+
     private fun setOnLongClick() {
         try {
             mAdapter.setItemLongClickListener { view, data, _ ->
-                try {
-                    popupMenu = PopupMenu(requireContext(),view).also {
-                        it.inflate(R.menu.app_menu)
-                        if (!AppFreezeManager.isGlobalAutoFreezeEnabled()) {
-                            it.menu.removeItem(R.id.app_freeze_options)
-                        }
-
-                        it.setOnMenuItemClickListener { item ->
-                            try {
-                                when (item.itemId) {
-                                    R.id.app_remove -> {
-                                        if (data.isXpModule) {
-                                            toast(R.string.uninstall_module_toast)
-                                        } else {
-                                            unInstallApk(data)
-                                        }
-                                    }
-
-                                    R.id.app_permissions -> {
-                                        openPermissions(data)
-                                    }
-
-                                    R.id.app_clear -> {
-                                        clearApk(data)
-                                    }
-
-                                    R.id.app_stop -> {
-                                        stopApk(data)
-                                    }
-
-                                    R.id.app_shortcut -> {
-                                        ShortcutUtil.createShortcut(requireContext(), userID, data)
-                                    }
-
-                                    R.id.app_freeze_options -> {
-                                        showFreezeOptions(data)
-                                    }
-
-                                }
-                                return@setOnMenuItemClickListener true
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Error in menu item click: ${e.message}")
-                                return@setOnMenuItemClickListener false
-                            }
-                        }
-                        it.show()
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error in long click: ${e.message}")
-                }
+                showAppSheet(data)
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in setOnLongClick: ${e.message}")
         }
+    }
+
+    // ---- search / filter -------------------------------------------------
+
+    private fun isFiltering(): Boolean = query.isNotEmpty()
+
+    /**
+     * Filters the grid by app name or package name (case-insensitive, trimmed).
+     * An empty query restores the original order.
+     */
+    fun filterApps(query: String) {
+        try {
+            this.query = query.trim()
+            if (!this::mAdapter.isInitialized) return
+            if (isFiltering()) dismissAppSheet()
+            applyFilter()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error filtering apps: ${e.message}")
+        }
+    }
+
+    private fun applyFilter() {
+        try {
+            val q = query
+            val list: List<AppInfo> = if (q.isEmpty()) {
+                allApps
+            } else {
+                val lower = q.lowercase(Locale.getDefault())
+                // In filter mode: matches sorted by best match (name prefix, name contains,
+                // package prefix, package contains), then name.
+                allApps.mapNotNull { app ->
+                    val name = (app.name ?: "").lowercase(Locale.getDefault())
+                    val pkg = app.packageName.lowercase(Locale.getDefault())
+                    val rank = when {
+                        name.startsWith(lower) -> 0
+                        name.contains(lower) -> 1
+                        pkg.startsWith(lower) -> 2
+                        pkg.contains(lower) -> 3
+                        else -> return@mapNotNull null
+                    }
+                    rank to app
+                }
+                    .sortedWith(compareBy<Pair<Int, AppInfo>> { it.first }
+                        .thenBy { (it.second.name ?: "").lowercase(Locale.getDefault()) }
+                        .thenBy { it.second.packageName })
+                    .map { it.second }
+            }
+            mAdapter.setItems(list)
+
+            // The user may have been dragging an item that is now hidden.
+            try {
+                val lp = viewBinding.recyclerView.layoutManager as? GridLayoutManager
+                if (lp != null && lp.spanCount != columnsFor(list.size)) {
+                    lp.spanCount = columnsFor(list.size)
+                }
+            } catch (_: Exception) {
+            }
+
+            if (allApps.isEmpty()) {
+                viewBinding.emptyLayout.root.visibility = View.GONE
+                viewBinding.stateView.showEmpty()
+            } else if (list.isEmpty()) {
+                viewBinding.stateView.showContent()
+                viewBinding.emptyLayout.root.visibility = View.VISIBLE
+            } else {
+                viewBinding.emptyLayout.root.visibility = View.GONE
+                viewBinding.stateView.showContent()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error applying filter: ${e.message}")
+        }
+    }
+
+    private fun columnsFor(count: Int): Int = when {
+        isFiltering() && count <= 4 -> 2
+        count <= 2 -> 2
+        else -> 4
+    }
+
+    // ---- bottom action sheet ---------------------------------------------
+
+    private fun showAppSheet(data: AppInfo) {
+        try {
+            dismissAppSheet()
+            val ctx = context ?: return
+            val sheet = GridAppSheetBinding.inflate(LayoutInflater.from(ctx))
+            sheetBinding = sheet
+
+            try {
+                sheet.gridSheetIcon.setImageDrawable(data.icon)
+            } catch (_: Exception) {
+                sheet.gridSheetIcon.setImageDrawable(null)
+            }
+            sheet.gridSheetName.text = data.name ?: getString(R.string.unknown_app)
+            sheet.gridSheetPackage.text = data.packageName
+
+            val excluded = AppFreezeManager.isGlobalAutoFreezeEnabled() &&
+                    AppFreezeManager.isExcludedFromAutoFreeze(data.packageName, userID)
+            sheet.gridSheetFrozen.visibility = if (excluded) View.VISIBLE else View.GONE
+
+            // Same condition as the old popup menu.
+            val showFreeze = AppFreezeManager.isGlobalAutoFreezeEnabled()
+            sheet.gridActionFreeze.visibility = if (showFreeze) View.VISIBLE else View.GONE
+            sheet.gridDividerFreeze.visibility = if (showFreeze) View.VISIBLE else View.GONE
+
+            val dialog = BottomSheetDialog(ctx, R.style.ThemeOverlay_Nyxia_GridSheet).apply {
+                setContentView(sheet.root)
+                setCanceledOnTouchOutside(true)
+            }
+            dialog.setOnDismissListener {
+                if (sheetBinding === sheet) sheetBinding = null
+            }
+            sheetBinding = sheet
+
+            sheet.gridActionOpen.setOnClickListener {
+                dialog.dismiss()
+                launchApp(data)
+            }
+            sheet.gridActionPermissions.setOnClickListener {
+                dialog.dismiss()
+                openPermissions(data)
+            }
+            sheet.gridActionFreeze.setOnClickListener {
+                dialog.dismiss()
+                showFreezeOptions(data)
+            }
+            sheet.gridActionStop.setOnClickListener {
+                dialog.dismiss()
+                stopApk(data)
+            }
+            sheet.gridActionShortcut.setOnClickListener {
+                dialog.dismiss()
+                try {
+                    ShortcutUtil.createShortcut(requireContext(), userID, data)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error creating shortcut: ${e.message}")
+                }
+            }
+            sheet.gridActionClear.setOnClickListener {
+                dialog.dismiss()
+                clearApk(data)
+            }
+            sheet.gridActionRemove.setOnClickListener {
+                dialog.dismiss()
+                if (data.isXpModule) {
+                    toast(R.string.uninstall_module_toast)
+                } else {
+                    unInstallApk(data)
+                }
+            }
+            sheet.gridSheetCancel.setOnClickListener { dialog.dismiss() }
+
+            dialog.show()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing app sheet: ${e.message}")
+            dismissAppSheet()
+        }
+    }
+
+    private fun dismissAppSheet() {
+        val sheet = sheetBinding
+        sheetBinding = null
+        try {
+            sheet?.gridSheetCancel?.callOnClick()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error dismissing app sheet: ${e.message}")
+        }
+    }
+
+    override fun onDestroyView() {
+        try {
+            dismissAppSheet()
+            popupMenu?.dismiss()
+            popupMenu = null
+        } catch (e: Exception) {
+            Log.e(TAG, "Error in onDestroyView: ${e.message}")
+        }
+        super.onDestroyView()
     }
 
     
@@ -364,12 +501,10 @@ class AppsFragment : Fragment() {
             viewModel.appsLiveData.observe(viewLifecycleOwner) {
                 try {
                     if (it != null) {
-                        mAdapter.setItems(it)
-                        if (it.isEmpty()) {
-                            viewBinding.stateView.showEmpty()
-                        } else {
-                            viewBinding.stateView.showContent()
-                        }
+                        allApps = it.toMutableList()
+                        (activity as? MainActivity)?.updateAppCount(userID, allApps.size)
+                        (activity as? MainActivity)?.let { main -> if (main.isSearchOpen) filterApps(main.homeQuery) }
+                        applyFilter()
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error observing apps data: ${e.message}")
@@ -379,6 +514,7 @@ class AppsFragment : Fragment() {
             viewModel.resultLiveData.observe(viewLifecycleOwner) {
                 try {
                     if (!TextUtils.isEmpty(it)) {
+                        dismissAppSheet()
                         hideLoading()
                         requireContext().toast(it)
                         viewModel.getInstalledApps(userID)

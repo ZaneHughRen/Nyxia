@@ -2172,7 +2172,7 @@ public class BlackBoxCore extends ClientConfiguration {
                                 builder = new Notification.Builder(getContext());
                             }
                             
-                            builder.setSmallIcon(android.R.drawable.stat_notify_error)
+                            builder.setSmallIcon(R.drawable.nyxia_notification)
                                    .setContentTitle(getContext().getString(R.string.nyxia_log_failed))
                                    .setContentText(error)
                                    .setAutoCancel(true);
@@ -2203,7 +2203,7 @@ public class BlackBoxCore extends ClientConfiguration {
                                 builder = new Notification.Builder(getContext());
                             }
 
-                            builder.setSmallIcon(android.R.drawable.stat_sys_upload_done)
+                            builder.setSmallIcon(R.drawable.nyxia_notification)
                                    .setContentTitle(getContext().getString(R.string.nyxia_log_upload))
                                    .setContentText(getContext().getString(R.string.nyxia_log_sent))
                                    .setAutoCancel(true);
