@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoof_exclusions_title">从设备伪装中排除应用</string>
+    <string name="spoof_exclusions_search_hint">搜索应用</string>
+    <string name="spoof_exclusions_selected_count">已选择 %1$d 个</string>
+    <string name="spoof_exclusions_empty">当前空间没有已安装的应用</string>
+    <string name="spoof_exclusions_no_match">没有匹配的应用</string>
+    <string name="spoof_exclusions_confirm">确定</string>
+    <string name="spoof_exclusions_cancel">取消</string>
+</resources>

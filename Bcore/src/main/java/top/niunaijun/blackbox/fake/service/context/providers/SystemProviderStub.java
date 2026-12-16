@@ -1,6 +1,9 @@
 package top.niunaijun.blackbox.fake.service.context.providers;
 
+import android.os.Bundle;
 import android.os.IInterface;
+import android.provider.Settings;
+import top.niunaijun.blackbox.fake.device.DeviceSpoofManager;
 
 import java.lang.reflect.Method;
 
@@ -54,7 +57,15 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
         
         
         if ("call".equals(methodName)) {
-
+            // IContentProvider.call ends in (method, arg, extras) across API levels.
+            String id = DeviceSpoofManager.activeAndroidId();
+            if (id != null && args != null && args.length >= 3
+                    && "GET_secure".equals(args[args.length - 3])
+                    && Settings.Secure.ANDROID_ID.equals(args[args.length - 2])) {
+                Bundle result = new Bundle();
+                result.putString("value", id);
+                return result;
+            }
             if (args != null) {
                 Class<?> attributionSourceClass = BRAttributionSource.getRealClass();
                 for (int i = 0; i < args.length; i++) {

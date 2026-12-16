@@ -112,6 +112,19 @@ public class ContentProviderDelegate {
         }
         cache = BRSettingsSecure.get().sNameValueCache();
         if (cache != null) {
+            // A host lookup before guest binding may have populated the secure cache.
+            try {
+                java.lang.reflect.Field values = cache.getClass().getDeclaredField("mValues");
+                values.setAccessible(true);
+                synchronized (cache) {
+                    Object map = values.get(cache);
+                    if (map instanceof java.util.Map) {
+                        ((java.util.Map<?, ?>) map).remove(android.provider.Settings.Secure.ANDROID_ID);
+                    }
+                }
+            } catch (ReflectiveOperationException | SecurityException ignored) {
+                // Some Android versions do not cache this setting.
+            }
             clearContentProvider(cache);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && BRSettingsGlobal.getRealClass() != null) {

@@ -199,6 +199,7 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         forceActivityContextPackage(activity);
         ensureActivityResourceContext(activity);
         ActivityCompat.fix(activity);
+        top.niunaijun.blackbox.fake.device.DeviceSpoofManager.applyTabletLayout(activity.getResources());
         if (info.theme != 0) {
             activity.getTheme().applyStyle(info.theme, true);
         }

@@ -3,6 +3,7 @@ package dev.nyxia.app.view.spoof
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.appcompat.app.AlertDialog
 import dev.nyxia.app.R
 import dev.nyxia.app.databinding.ActivityDeviceSpoofingBinding
 import dev.nyxia.app.util.inflate
@@ -11,37 +12,83 @@ import dev.nyxia.app.view.base.BaseActivity
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import top.niunaijun.blackbox.fake.device.DeviceSpoofProfile
 
-/**
- * Per-profile device identity editor (manufacturer / model / Android ID).
- * Saved values are read by DeviceSpoofManager when a guest app process starts
- * in the same profile, so apps started after saving pick them up.
- */
 class DeviceSpoofingActivity : BaseActivity() {
-
     private val viewBinding: ActivityDeviceSpoofingBinding by inflate()
+    private var excluded = emptySet<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.device_spoofing, true)
         bindCurrentProfile()
+        savedInstanceState?.getStringArrayList("excluded")?.let { setExclusions(it.toSet()) }
         initActions()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putStringArrayList("excluded", ArrayList(excluded))
+        super.onSaveInstanceState(outState)
     }
 
     private fun bindCurrentProfile() {
         try {
-            fillFields(DeviceSpoofManager.getProfile(currentUserID()))
+            val user = currentUserID()
+            fillFields(DeviceSpoofManager.getProfile(user))
+            viewBinding.wechatTablet.isChecked = DeviceSpoofManager.isTabletEnabled(user)
+            setExclusions(DeviceSpoofManager.getExcludedApps(user))
         } catch (_: Exception) {
             toast(R.string.device_spoofing_load_failed)
+            viewBinding.acceptChangeButton.isEnabled = false
         }
     }
 
-    private fun initActions() {
-        viewBinding.acceptChangeButton.setOnClickListener {
-            val manufacturer = viewBinding.deviceManufacturerEdit.text?.toString().orEmpty().trim()
-            val model = viewBinding.deviceModelEdit.text?.toString().orEmpty().trim()
-            val androidId = viewBinding.androidIdEdit.text?.toString().orEmpty().trim()
+    private fun setExclusions(packages: Set<String>) {
+        excluded = packages
+        viewBinding.exclusionsButton.text = getString(R.string.spoof_excluded_count, packages.size)
+        if (DeviceSpoofManager.WECHAT in packages) viewBinding.wechatTablet.isChecked = false
+    }
 
+    private fun initActions() = with(viewBinding) {
+        exclusionsButton.setOnClickListener {
+            ExcludedAppsDialog.show(this@DeviceSpoofingActivity, currentUserID(), excluded, ::setExclusions)
+        }
+        wechatTablet.setOnCheckedChangeListener { _, enabled ->
+            if (enabled && DeviceSpoofManager.WECHAT in excluded) {
+                setExclusions(excluded - DeviceSpoofManager.WECHAT)
+            }
+        }
+        fun select(preset: Preset) {
+            deviceManufacturerEdit.setText(preset.manufacturer)
+            deviceModelEdit.setText(preset.model)
+        }
+        randomizeButton.setOnClickListener {
+            select(presets.filterNot { it.model == deviceModelEdit.text.toString() }.random())
+            androidIdEdit.setText(DeviceSpoofManager.randomAndroidId())
+        }
+        presetButton.setOnClickListener {
+            val groups = presets.groupBy { it.label.substringBefore(' ') }.entries.toList()
+            AlertDialog.Builder(this@DeviceSpoofingActivity)
+                .setTitle(R.string.device_presets)
+                .setItems(groups.map { it.key }.toTypedArray()) { _, index ->
+                    val group = groups[index]
+                    val labels = group.value.map { "${it.label}\n${it.model}" }.toTypedArray()
+                    AlertDialog.Builder(this@DeviceSpoofingActivity)
+                        .setTitle(group.key)
+                        .setItems(labels) { _, position ->
+                            select(group.value[position])
+                            toast(R.string.device_preset_loaded)
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+        acceptChangeButton.setOnClickListener {
+            val manufacturer = deviceManufacturerEdit.text.toString().trim()
+            val model = deviceModelEdit.text.toString().trim()
+            val input = androidIdEdit.text.toString().trim()
+            val androidId = if (input.equals("random", true)) DeviceSpoofManager.randomAndroidId() else input
             if (manufacturer.isBlank() || model.isBlank()) {
                 toast(R.string.device_spoofing_fill_required)
                 return@setOnClickListener
@@ -50,34 +97,26 @@ class DeviceSpoofingActivity : BaseActivity() {
                 toast(R.string.device_spoofing_invalid_android_id)
                 return@setOnClickListener
             }
-
-            try {
-                DeviceSpoofManager.saveUserProfile(currentUserID(), manufacturer, model, androidId)
-                fillFields(DeviceSpoofManager.getProfile(currentUserID()))
-                toast(R.string.device_spoofing_saved)
-            } catch (_: Exception) {
-                toast(R.string.device_spoofing_save_failed)
+            persist(R.string.device_spoofing_saved) {
+                DeviceSpoofManager.saveUserProfile(currentUserID(), manufacturer, model, androidId,
+                    excluded, wechatTablet.isChecked)
             }
         }
-
-        viewBinding.resetDefaultsButton.setOnClickListener {
-            try {
-                DeviceSpoofManager.resetToDefaults(currentUserID())
-                fillFields(DeviceSpoofManager.getProfile(currentUserID()))
-                toast(R.string.device_spoofing_reset)
-            } catch (_: Exception) {
-                toast(R.string.device_spoofing_save_failed)
-            }
+        resetDefaultsButton.setOnClickListener {
+            AlertDialog.Builder(this@DeviceSpoofingActivity)
+                .setMessage(R.string.spoof_reset_confirm)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.device_spoofing_reset_to_default) { _, _ ->
+                    persist(R.string.device_spoofing_reset) { DeviceSpoofManager.resetToDefaults(currentUserID()) }
+                }.show()
         }
+    }
 
-        viewBinding.samsungPresetButton.setOnClickListener {
-            try {
-                fillFields(DeviceSpoofManager.getSamsungPreset(currentUserID()))
-                toast(R.string.device_spoofing_samsung_loaded)
-            } catch (_: Exception) {
-                toast(R.string.device_spoofing_load_failed)
-            }
-        }
+    private fun persist(success: Int, save: () -> Boolean) {
+        if (runCatching(save).getOrDefault(false)) {
+            bindCurrentProfile()
+            toast(success)
+        } else toast(R.string.device_spoofing_save_failed)
     }
 
     private fun fillFields(profile: DeviceSpoofProfile) {
@@ -86,7 +125,44 @@ class DeviceSpoofingActivity : BaseActivity() {
         viewBinding.androidIdEdit.setText(profile.androidId)
     }
 
+    private class Preset(val label: String, val manufacturer: String, val model: String)
+
     companion object {
+        private val presets = listOf(
+            Preset("Xiaomi 15", "Xiaomi", "24129PN74C"),
+            Preset("Xiaomi 14", "Xiaomi", "23127PN0CC"),
+            Preset("Xiaomi 14 Ultra", "Xiaomi", "24031PN0DC"),
+            Preset("Redmi K70", "Xiaomi", "23113RKC6C"),
+            Preset("Redmi K70 Pro", "Xiaomi", "23117RK66C"),
+            Preset("Redmi Note 12 Turbo", "Xiaomi", "23049RAD8C"),
+            Preset("HUAWEI Mate 60 Pro", "HUAWEI", "ALN-AL00"),
+            Preset("HUAWEI Mate 60", "HUAWEI", "BRA-AL00"),
+            Preset("HUAWEI P60 Pro", "HUAWEI", "MNA-AL00"),
+            Preset("HONOR Magic6 Pro", "HONOR", "BVL-AN16"),
+            Preset("HONOR Magic5 Pro", "HONOR", "PGT-AN10"),
+            Preset("HONOR 90", "HONOR", "REA-AN00"),
+            Preset("vivo X100", "vivo", "V2309A"),
+            Preset("vivo X100 Pro", "vivo", "V2324A"),
+            Preset("vivo X100 Ultra", "vivo", "V2366GA"),
+            Preset("iQOO 12", "vivo", "V2307A"),
+            Preset("iQOO 12 Pro", "vivo", "V2329A"),
+            Preset("iQOO 13", "vivo", "V2408A"),
+            Preset("OPPO Find X7", "OPPO", "PHZ110"),
+            Preset("OPPO Find X7 Ultra", "OPPO", "PHY110"),
+            Preset("OPPO Find X6 Pro", "OPPO", "PGEM10"),
+            Preset("OnePlus 13", "OnePlus", "PJZ110"),
+            Preset("OnePlus 12", "OnePlus", "CPH2581"),
+            Preset("OnePlus 11", "OnePlus", "PHB110"),
+            Preset("Samsung Galaxy S26+", "Samsung", "Galaxy S26+"),
+            Preset("Samsung Galaxy S25 Ultra", "samsung", "SM-S938B"),
+            Preset("Samsung Galaxy S24 Ultra", "samsung", "SM-S928B"),
+            Preset("Samsung Galaxy S23", "samsung", "SM-S9110"),
+            Preset("Google Pixel 10 Pro", "Google", "Pixel 10 Pro"),
+            Preset("Google Pixel 9 Pro", "Google", "Pixel 9 Pro"),
+            Preset("Google Pixel 8", "Google", "Pixel 8"),
+            Preset("Google Pixel 6", "Google", "Pixel 6")
+        )
+
         fun start(context: Context, userId: Int) {
             val intent = Intent(context, DeviceSpoofingActivity::class.java)
             intent.putExtra("userID", userId)

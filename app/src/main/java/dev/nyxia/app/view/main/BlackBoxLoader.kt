@@ -133,7 +133,8 @@ class BlackBoxLoader {
                                         userId: Int
                                 ) {
                                     try {
-                                        DeviceSpoofManager.applyToCurrentProcess(userId)
+                                        DeviceSpoofManager.applyToCurrentProcess(userId, packageName)
+                                        context?.let { DeviceSpoofManager.applyTabletLayout(it.resources) }
                                         Log.d(
                                                 TAG,
                                                 "beforeCreateApplication: pkg $packageName, processName $processName,userID:${BActivityThread.getUserId()}"

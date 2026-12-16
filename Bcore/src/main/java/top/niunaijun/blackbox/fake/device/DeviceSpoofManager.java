@@ -2,9 +2,15 @@ package top.niunaijun.blackbox.fake.device;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.os.Build;
 import android.text.TextUtils;
 
+import java.security.SecureRandom;
+import java.util.Collections;
 import java.util.Locale;
+import java.util.Set;
 
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
@@ -62,22 +68,28 @@ public final class DeviceSpoofManager {
         );
     }
 
-    public static DeviceSpoofProfile getSamsungPreset(int userId) {
-        return new DeviceSpoofProfile(
-                "Samsung",
-                "samsung",
-                "Galaxy S26+",
-                "s26plus",
-                "s26plus",
-                "samsung/s26plus/s26plus:16/BBX1.260329.001/S26PLUS:user/release-keys",
-                "S26PBBX260329",
-                stableAndroidId("bbb_samsung_" + userId)
-        );
+    public static final String WECHAT = "com.tencent.mm";
+    private static final String KEY_EXCLUDED = "excluded_";
+    private static final String KEY_TABLET = "wechat_tablet_";
+
+    public static Set<String> getExcludedApps(int userId) {
+        return Collections.unmodifiableSet(prefs().getStringSet(KEY_EXCLUDED + userId, Collections.emptySet()));
     }
 
-    public static void saveUserProfile(int userId, String manufacturer, String model, String androidId) {
+    public static boolean isTabletEnabled(int userId) {
+        return prefs().getBoolean(KEY_TABLET + userId, false);
+    }
+
+    public static String randomAndroidId() {
+        return String.format(Locale.ROOT, "%016x", new SecureRandom().nextLong());
+    }
+
+    public static boolean saveUserProfile(int userId, String manufacturer, String model, String androidId,
+                                          Set<String> excluded, boolean tablet) {
         DeviceSpoofProfile profile = buildCustomProfile(userId, manufacturer, model, androidId);
-        prefs().edit()
+        return prefs().edit()
+                .putStringSet(KEY_EXCLUDED + userId, excluded)
+                .putBoolean(KEY_TABLET + userId, tablet && !excluded.contains(WECHAT))
                 .putString(KEY_MANUFACTURER + userId, profile.manufacturer)
                 .putString(KEY_BRAND + userId, profile.brand)
                 .putString(KEY_MODEL + userId, profile.model)
@@ -89,8 +101,10 @@ public final class DeviceSpoofManager {
                 .commit();
     }
 
-    public static void resetToDefaults(int userId) {
-        prefs().edit()
+    public static boolean resetToDefaults(int userId) {
+        return prefs().edit()
+                .remove(KEY_EXCLUDED + userId)
+                .remove(KEY_TABLET + userId)
                 .remove(KEY_MANUFACTURER + userId)
                 .remove(KEY_BRAND + userId)
                 .remove(KEY_MODEL + userId)
@@ -102,23 +116,68 @@ public final class DeviceSpoofManager {
                 .commit();
     }
 
-    public static void applyToCurrentProcess(int userId) {
+    // One guest per process. Keep Build, Android ID and layout on the same
+    // snapshot until the guest is restarted, including its secondary processes.
+    private static volatile String activeAndroidId;
+    private static volatile boolean tabletLayout;
+
+    public static String activeAndroidId() {
+        return activeAndroidId;
+    }
+
+    public static void applyToCurrentProcess(int userId, String packageName) {
         try {
+            if (packageName == null) return;
+            if (getExcludedApps(userId).contains(packageName)) {
+                // The bundled native library starts with a Pixel profile even
+                // when Java Build has not been changed. Restore the OS values.
+                NativeCore.setDeviceSpoof(property(Build.MANUFACTURER), property(Build.BRAND),
+                        property(Build.MODEL), property(Build.DEVICE), property(Build.PRODUCT),
+                        property(Build.FINGERPRINT), property(Build.SERIAL));
+                return;
+            }
             DeviceSpoofProfile profile = getProfile(userId);
+            tabletLayout = WECHAT.equals(packageName) && isTabletEnabled(userId);
+            if (tabletLayout) {
+                profile = new DeviceSpoofProfile("samsung", "samsung", "SM-X710", "gts9wifi", "gts9wifixx",
+                        "samsung/gts9wifixx/gts9wifi:14/UP1A.231005.007/X710XXU1BWK6:user/release-keys",
+                        profile.serial, profile.androidId);
+            }
+            activeAndroidId = profile.androidId;
             DeviceBuildSpoofer.apply(profile);
-            NativeCore.setDeviceSpoof(
-                    profile.manufacturer,
-                    profile.brand,
-                    profile.model,
-                    profile.device,
-                    profile.product,
-                    profile.fingerprint,
-                    profile.serial
-            );
-            Slog.d(TAG, "Applied device spoof for user " + userId + ": " + profile.manufacturer + " " + profile.model);
+            NativeCore.setDeviceSpoof(property(profile.manufacturer), property(profile.brand),
+                    property(profile.model), property(profile.device), property(profile.product),
+                    property(profile.fingerprint), property(profile.serial));
         } catch (Throwable e) {
             Slog.w(TAG, "Failed to apply device spoof for user " + userId + ": " + e.getMessage());
         }
+    }
+
+    // __system_property_get writes to a 92-byte buffer including the NUL.
+    // JNI GetStringUTFChars encodes each UTF-16 unit in up to three bytes.
+    private static String property(String value) {
+        if (value == null) return "";
+        int bytes = 0;
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            bytes += c > 0 && c < 128 ? 1 : c < 2048 ? 2 : 3;
+            if (bytes >= 92) return value.substring(0, i);
+        }
+        return value;
+    }
+
+    @SuppressWarnings("deprecation")
+    public static void applyTabletLayout(Resources resources) {
+        if (!tabletLayout) return;
+        Configuration config = new Configuration(resources.getConfiguration());
+        config.smallestScreenWidthDp = Math.max(600, config.smallestScreenWidthDp);
+        config.screenWidthDp = Math.max(600, config.screenWidthDp);
+        config.screenHeightDp = Math.max(600, config.screenHeightDp);
+        if (!config.isLayoutSizeAtLeast(Configuration.SCREENLAYOUT_SIZE_LARGE)) {
+            config.screenLayout = (config.screenLayout & ~Configuration.SCREENLAYOUT_SIZE_MASK)
+                    | Configuration.SCREENLAYOUT_SIZE_LARGE;
+        }
+        resources.updateConfiguration(config, resources.getDisplayMetrics());
     }
 
     public static String getAndroidIdForCurrentUser() {
@@ -160,11 +219,7 @@ public final class DeviceSpoofManager {
         if (TextUtils.isEmpty(manufacturer)) {
             return "Google";
         }
-        String trimmed = manufacturer.trim();
-        if (trimmed.length() == 1) {
-            return trimmed.toUpperCase(Locale.US);
-        }
-        return trimmed.substring(0, 1).toUpperCase(Locale.US) + trimmed.substring(1);
+        return manufacturer.trim();
     }
 
     private static String normalizeBrand(String manufacturer) {

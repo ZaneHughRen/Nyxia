@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoof_exclusions_title">Exclude apps from device spoofing</string>
+    <string name="spoof_exclusions_search_hint">Search apps</string>
+    <string name="spoof_exclusions_selected_count">Selected: %1$d</string>
+    <string name="spoof_exclusions_empty">No apps installed in this profile</string>
+    <string name="spoof_exclusions_no_match">No matching apps</string>
+    <string name="spoof_exclusions_confirm">Confirm</string>
+    <string name="spoof_exclusions_cancel">Cancel</string>
+</resources>
