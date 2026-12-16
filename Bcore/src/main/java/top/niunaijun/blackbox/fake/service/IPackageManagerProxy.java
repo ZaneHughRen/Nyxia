@@ -753,14 +753,23 @@ public class IPackageManagerProxy extends BinderInvocationStub {
 
 
 
+    @ProxyMethod("checkUidPermission")
+    public static class CheckUidPermission extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return NetworkPermission.checkUid(who, method, args);
+        }
+    }
+
     @ProxyMethod("checkPermission")
     public static class SimpleAudioPermissionHook extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
             String packageName = (String) args[1];
-            
-            
+            if (NetworkPermission.isGuestPackageCheck(args)) {
+                return NetworkPermission.check(who, method, args, 1);
+            }
             Integer denied = denyIfUserBlocked(permission);
             if (denied != null) {
                 return denied;
@@ -800,8 +809,9 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
             String packageName = (String) args[1];
-            
-            
+            if (NetworkPermission.isGuestPackageCheck(args)) {
+                return NetworkPermission.check(who, method, args, 1);
+            }
             Integer denied = denyIfUserBlocked(permission);
             if (denied != null) {
                 return denied;

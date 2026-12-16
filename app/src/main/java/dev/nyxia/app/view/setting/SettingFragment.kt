@@ -342,6 +342,20 @@ class SettingFragment : PreferenceFragmentCompat() {
             val header = buildString {
                 append("Caption: Manual Log Share from Settings\n\n")
                 append(getDeviceInfoString())
+                runCatching {
+                    appendLine("Nyxia: ${context.packageManager.getPackageInfo(context.packageName, 0).versionName}")
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        val provider = android.webkit.WebView.getCurrentWebViewPackage()
+                        appendLine("WebView: ${provider?.packageName} ${provider?.versionName}")
+                    }
+                    if (Build.VERSION.SDK_INT >= 23) {
+                        val cm = requireNotNull(context.getSystemService(android.net.ConnectivityManager::class.java))
+                        val net = cm.activeNetwork
+                        val caps = net?.let { cm.getNetworkCapabilities(it) }
+                        val link = net?.let { cm.getLinkProperties(it) }
+                        appendLine("Host network at export: active=${net != null}, validated=${caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)}, dnsCount=${link?.dnsServers?.size}, proxy=${link?.httpProxy != null}")
+                    }
+                }.onFailure { appendLine("Network snapshot unavailable: ${it.javaClass.simpleName}") }
                 append("\n\n--- LOGCAT ---\n")
             }
             fos.write(header.toByteArray(StandardCharsets.UTF_8))

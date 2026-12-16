@@ -367,20 +367,20 @@ public class BActivityThread extends IBActivityThread.Stub {
         int hostUserId = BlackBoxCore.getHostUserId();
         PackageInfo packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(
                 packageName,
-                PackageManager.GET_PROVIDERS,
+                PackageManager.GET_PROVIDERS | PackageManager.GET_PERMISSIONS,
                 virtualUserId
         );
         if (packageInfo == null && hostUserId != virtualUserId) {
             packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(
                     packageName,
-                    PackageManager.GET_PROVIDERS,
+                    PackageManager.GET_PROVIDERS | PackageManager.GET_PERMISSIONS,
                     hostUserId
             );
         }
         if (packageInfo == null && virtualUserId != 0) {
             packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(
                     packageName,
-                    PackageManager.GET_PROVIDERS,
+                    PackageManager.GET_PROVIDERS | PackageManager.GET_PERMISSIONS,
                     0
             );
         }
@@ -466,6 +466,8 @@ public class BActivityThread extends IBActivityThread.Stub {
 
         AppBindData bindData = new AppBindData();
         bindData.appInfo = applicationInfo;
+        bindData.permissions = packageInfo.requestedPermissions == null
+                ? Collections.emptyList() : Arrays.asList(packageInfo.requestedPermissions);
         bindData.processName = processName;
         bindData.info = loadedApk;
         bindData.providers = mProviders;
@@ -1557,7 +1559,13 @@ public class BActivityThread extends IBActivityThread.Stub {
         }
     }
 
+    public static boolean declaresPermission(String permission) {
+        AppBindData data = currentActivityThread().mBoundApplication;
+        return data != null && data.permissions.contains(permission);
+    }
+
     public static class AppBindData {
+        List<String> permissions;
         String processName;
         ApplicationInfo appInfo;
         List<ProviderInfo> providers;

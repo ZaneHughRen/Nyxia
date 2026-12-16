@@ -1,6 +1,6 @@
 package top.niunaijun.blackbox.fake.service;
 
-import android.content.pm.PackageManager;
+import java.lang.reflect.Method;
 
 import black.android.app.BRActivityThread;
 import black.android.app.BRContextImpl;
@@ -21,6 +21,17 @@ public class IPermissionManagerProxy extends BinderInvocationStub {
 
     public IPermissionManagerProxy() {
         super(BRServiceManager.get().getService(P));
+    }
+
+    @Override
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        if ("checkPermission".equals(method.getName()) && NetworkPermission.isGuestPackageCheck(args)) {
+            return NetworkPermission.check(getBase(), method, args, 1);
+        }
+        if ("checkUidPermission".equals(method.getName())) {
+            return NetworkPermission.checkUid(getBase(), method, args);
+        }
+        return super.invoke(proxy, method, args);
     }
 
     @Override

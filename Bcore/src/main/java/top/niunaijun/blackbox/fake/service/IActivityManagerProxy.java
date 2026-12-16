@@ -457,6 +457,17 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             int userId = intent.getIntExtra("_B_|_UserId", -1);
             userId = userId == -1 ? BActivityThread.getUserId() : userId;
             ResolveInfo resolveInfo = BlackBoxCore.getBPackageManager().resolveService(intent, 0, resolvedType, userId);
+            // External WebView renderers need their original instance name,
+            // flags and connection. Only a virtual service needs a proxy.
+            if (resolveInfo == null && intent.getComponent() != null && args[5] instanceof Number
+                    && (((Number) args[5]).intValue() & Context.BIND_EXTERNAL_SERVICE) != 0
+                    && android.os.Build.VERSION.SDK_INT >= 26) {
+                android.content.pm.PackageInfo provider = android.webkit.WebView.getCurrentWebViewPackage();
+                if (provider != null && intent.getComponent().getPackageName().equals(provider.packageName)) {
+                    args[callingPackageIndex] = BlackBoxCore.getHostPkg();
+                    return method.invoke(who, args);
+                }
+            }
             if (resolveInfo != null || AppSystemEnv.isOpenPackage(intent.getComponent())) {
                 Intent proxyIntent = BlackBoxCore.getBActivityManager().bindService(intent,
                         connection == null ? null : connection.asBinder(),
@@ -478,11 +489,12 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                 
                 if (proxyIntent != null && proxyIntent.getComponent() != null && 
                     proxyIntent.getComponent().getPackageName().equals(BlackBoxCore.getHostPkg())){
-                    int flagsIndex = getFlagsIndex(args);
-                    if (flagsIndex >= 0) {
-                        int flags = MethodParameterUtils.toInt(args[flagsIndex]);
-                        flags &= ~Context.BIND_EXTERNAL_SERVICE;
-                        args[flagsIndex] = flags;
+                    // Host proxy services are non-isolated. Android 14+ uses long flags.
+                    if (callingPackageIndex == 7) args[6] = null;
+                    if (args[5] instanceof Long) {
+                        args[5] = (long) args[5] & ~Integer.toUnsignedLong(Context.BIND_EXTERNAL_SERVICE);
+                    } else if (args[5] instanceof Integer) {
+                        args[5] = (int) args[5] & ~Context.BIND_EXTERNAL_SERVICE;
                     }
                 }
                 args[callingPackageIndex] = BlackBoxCore.getHostPkg();
@@ -499,16 +511,6 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         }
     }
 
-    private static int getFlagsIndex(Object[] args) {
-        
-        for (int i = 5; i < args.length; i++) {
-            Object arg = args[i];
-            if (arg instanceof Integer || arg instanceof Long) {
-                return i;
-            }
-        }
-        return -1;
-    }
     @ProxyMethod("bindService")
     public static class BindService extends MethodHook {
 
@@ -528,13 +530,6 @@ public class IActivityManagerProxy extends ClassInvocationStub {
     public static class bindServiceInstance extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (args != null && args.length > 6) {
-                // Android 14+/16 rejects instance names for normal non-isolated
-                // proxy services. Our proxy layer already multiplexes by extras,
-                // so keep the sandbox bind path and strip the framework-level
-                // instance token before the real bind.
-                args[6] = null;
-            }
             return BindServiceCommon(who,method,args,7);
         }
 
@@ -549,8 +544,6 @@ public class IActivityManagerProxy extends ClassInvocationStub {
     public static class BindIsolatedService extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            
-            args[6] = null;
             return BindServiceCommon(who,method,args,7);
         }
 
@@ -949,17 +942,14 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             // Context.checkSelfPermission passes (permission, pid, uid, deviceId).
-            if ((int) args[1] == android.os.Process.myPid() && (int) args[2] == BActivityThread.getBUid()
+            if (NetworkPermission.isSelfCheck(args)) {
+                return NetworkPermission.check(who, method, args, 2);
+            }
+            if (Manifest.permission.WRITE_EXTERNAL_STORAGE.equals(args[0])
+                    && (int) args[1] == android.os.Process.myPid() && (int) args[2] == BActivityThread.getBUid()
                     && "com.xiaomi.shop".equals(BActivityThread.getAppPackageName())) {
-                if (Manifest.permission.WRITE_EXTERNAL_STORAGE.equals(args[0])) {
-                    return AppPermissionStore.canPickShopImage(BActivityThread.getUserId())
-                            ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
-                }
-                // WebView checks network permissions against the kernel UID.
-                if (Manifest.permission.ACCESS_NETWORK_STATE.equals(args[0]) || Manifest.permission.INTERNET.equals(args[0])) {
-                    args[2] = BlackBoxCore.getHostUid();
-                    return method.invoke(who, args);
-                }
+                return AppPermissionStore.canPickShopImage(BActivityThread.getUserId())
+                        ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
             }
             boolean media = AppPermissionStore.isVisualRead((String) args[0]);
             if ((media || Manifest.permission.CAMERA.equals(args[0]))
@@ -984,6 +974,9 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
+            if (NetworkPermission.isSelfCheck(args)) {
+                return NetworkPermission.check(who, method, args, 2);
+            }
             if (AppPermissionStore.isVisualRead(permission) && (int) args[1] == android.os.Process.myPid()
                     && (int) args[2] == BActivityThread.getBUid()) {
                 if (!AppPermissionStore.canReadDeviceMedia(BActivityThread.getAppPackageName(), BActivityThread.getUserId())) {
