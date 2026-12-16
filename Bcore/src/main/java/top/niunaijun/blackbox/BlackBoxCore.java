@@ -1312,8 +1312,8 @@ public class BlackBoxCore extends ClientConfiguration {
                     if (uri != null) {
                         try (java.io.OutputStream out = context.getContentResolver().openOutputStream(uri)) {
                             
-                            ShellUtils.execCommand("logcat -c", false);
-                            java.lang.Process process = Runtime.getRuntime().exec("logcat");
+                            // Preserve guest errors for manual export when the host restarts.
+                            java.lang.Process process = Runtime.getRuntime().exec("logcat -T 1");
                             try (java.io.InputStream in = process.getInputStream()) {
                                 byte[] buffer = new byte[4096];
                                 int len;
@@ -1331,8 +1331,7 @@ public class BlackBoxCore extends ClientConfiguration {
                     }
                     logFile = new File(docuentsdir, fileName);
                     BzFileUtils.deleteDir(logFile);
-                    ShellUtils.execCommand("logcat -c", false);
-                    ShellUtils.execCommand("logcat -f " + logFile.getAbsolutePath(), false);
+                    ShellUtils.execCommand("logcat -T 1 -f " + logFile.getAbsolutePath(), false);
                 }
             } catch (Exception e) {
                 Slog.e(TAG, "Failed to save logcat: " + e.getMessage());

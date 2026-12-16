@@ -7,4 +7,9 @@
             android:id="@+id/main_setting"
             android:title="@string/setting"
             app:showAsAction="never" />
+
+    <item
+            android:id="@+id/device_spoofing"
+            android:title="@string/device_spoofing"
+            app:showAsAction="never" />
 </menu>

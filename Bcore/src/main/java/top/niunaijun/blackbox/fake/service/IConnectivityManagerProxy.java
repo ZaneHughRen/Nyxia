@@ -6,6 +6,7 @@ import android.net.NetworkInfo;
 import android.net.Network;
 import android.net.LinkProperties;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Array;
@@ -15,6 +16,8 @@ import java.util.List;
 
 import black.android.net.BRIConnectivityManagerStub;
 import black.android.os.BRServiceManager;
+import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
 import top.niunaijun.blackbox.fake.hook.ScanClass;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
@@ -29,6 +32,44 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
 
     public IConnectivityManagerProxy() {
         super(BRServiceManager.get().getService(Context.CONNECTIVITY_SERVICE));
+    }
+
+    @Override
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        // Chromium uses network handles for DNS and sockets. A synthetic netId
+        // or a missed callback can leave it bound to an unavailable network.
+        String pkg = BActivityThread.getAppPackageName();
+        if ("mark.via".equals(pkg)) {
+            switch (method.getName()) {
+                case "requestNetwork":
+                case "listenForNetwork":
+                case "getNetworkCapabilities":
+                    if (args != null) {
+                        for (int i = 0; i < args.length; i++) {
+                            if (pkg.equals(args[i])) {
+                                args[i] = BlackBoxCore.getHostPkg();
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                case "getActiveNetwork":
+                case "getAllNetworks":
+                case "getActiveNetworkInfo":
+                case "getNetworkInfo":
+                case "getLinkProperties":
+                    break;
+                default:
+                    return super.invoke(proxy, method, args);
+            }
+            try {
+                return method.invoke(getBase(), args);
+            } catch (InvocationTargetException e) {
+                Slog.w(TAG, "Via connectivity call failed: " + method.getName(), e.getCause());
+                throw e.getCause();
+            }
+        }
+        return super.invoke(proxy, method, args);
     }
 
     @Override

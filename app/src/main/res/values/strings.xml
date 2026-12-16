@@ -45,7 +45,7 @@
     <string name="blackbox_gallery_share_failed">Could not share this media</string>
     <string name="blackbox_gallery_share_label">Send to Nyxia Gallery</string>
     <string name="blackbox_gallery_video_badge">VIDEO</string>
-    <string name="device_spoofing_summary">Change the visible device identity for the current Nyxia profile. These values stay inside the container and apply to apps launched in this profile.</string>
+    <string name="device_spoofing_summary">Change the device information visible to apps in this profile only. Restart those apps after saving or restoring defaults.</string>
     <string name="device_spoofing_manufacturer">Device Manufacturer</string>
     <string name="device_spoofing_model">Device Model</string>
     <string name="device_spoofing_android_id">Android ID</string>
@@ -57,6 +57,8 @@
     <string name="device_spoofing_samsung_loaded">Samsung Galaxy S26+ values loaded. Tap Accept Change to save them.</string>
     <string name="device_spoofing_invalid_android_id">Android ID must be 16 hexadecimal characters</string>
     <string name="device_spoofing_fill_required">Device Manufacturer and Device Model are required</string>
+    <string name="device_spoofing_save_failed">Failed to save device information</string>
+    <string name="device_spoofing_load_failed">Failed to load device information</string>
     <string name="real_location">Real Location</string>
     <string name="set_location">Set Fake Location Successfully:%1$s-%2$s</string>
     <string name="close_fake_location">Disable FakeLocation</string>

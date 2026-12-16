@@ -44,12 +44,28 @@ public final class DeviceBuildSpoofer {
             if (unsafe == null) {
                 throw new IllegalStateException("Unsafe unavailable for " + fieldName);
             }
-            Method staticFieldBase = unsafe.getClass().getMethod("staticFieldBase", Field.class);
-            Method staticFieldOffset = unsafe.getClass().getMethod("staticFieldOffset", Field.class);
-            Method putObject = unsafe.getClass().getMethod("putObject", Object.class, long.class, Object.class);
-            Object base = staticFieldBase.invoke(unsafe, field);
-            long offset = ((Number) staticFieldOffset.invoke(unsafe, field)).longValue();
-            putObject.invoke(unsafe, base, offset, value);
+            Class<?> type = unsafe.getClass();
+            Object base;
+            long offset;
+            try {
+                base = type.getMethod("staticFieldBase", Field.class).invoke(unsafe, field);
+                offset = ((Number) type.getMethod("staticFieldOffset", Field.class).invoke(unsafe, field)).longValue();
+            } catch (NoSuchMethodException missingStaticAccess) {
+                // ART stores static fields on the declaring Class. Some Android
+                // releases expose the offset only through java.lang.reflect.Field.
+                Method getOffset = Field.class.getDeclaredMethod("getOffset");
+                getOffset.setAccessible(true);
+                base = field.getDeclaringClass();
+                offset = ((Number) getOffset.invoke(field)).longValue();
+            }
+            Object current = field.get(null);
+            if (value.equals(current)) return;
+            if (offset <= 0 || current == null || type.getMethod("getObject", Object.class, long.class)
+                    .invoke(unsafe, base, offset) != current) {
+                throw new IllegalStateException("Cannot verify static field location");
+            }
+            type.getMethod("putObject", Object.class, long.class, Object.class).invoke(unsafe, base, offset, value);
+            if (!value.equals(field.get(null))) throw new IllegalStateException("Build value unchanged");
         } catch (Throwable e) {
             Slog.w(TAG, "Unable to spoof Build." + fieldName + ": " + e.getMessage());
         }

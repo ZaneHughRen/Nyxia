@@ -533,6 +533,9 @@ class MainActivity : LoadingActivity() {
                 R.id.main_setting -> {
                     SettingActivity.start(this)
                 }
+                R.id.device_spoofing -> {
+                    dev.nyxia.app.view.spoof.DeviceSpoofingActivity.start(this, currentUser)
+                }
             }
 
             return true

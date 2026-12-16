@@ -136,7 +136,7 @@
     <string name="share_logs_failed">準備記錄失敗</string>
     <string name="fake_location_pick">選擇虛擬位置</string>
     <string name="device_spoofing">裝置偽裝</string>
-    <string name="device_spoofing_summary">修改當前使用者空間內應用程式看到的裝置資訊。設定僅在此空間內生效。</string>
+    <string name="device_spoofing_summary">修改目前空間內應用程式看到的裝置資訊。儲存或恢復預設值後，請重新啟動此空間內的應用程式。</string>
     <string name="device_spoofing_manufacturer">裝置廠商</string>
     <string name="device_spoofing_model">裝置型號</string>
     <string name="device_spoofing_android_id">Android ID（裝置標識）</string>
@@ -148,6 +148,8 @@
     <string name="device_spoofing_samsung_loaded">已載入三星 Galaxy S26+ 的裝置資訊，點選“儲存更改”即可生效。</string>
     <string name="device_spoofing_invalid_android_id">Android ID 必須由 16 個十六進位制字元組成</string>
     <string name="device_spoofing_fill_required">請填寫裝置廠商和型號</string>
+    <string name="device_spoofing_save_failed">儲存裝置資訊失敗</string>
+    <string name="device_spoofing_load_failed">讀取裝置資訊失敗</string>
     <string name="shealth_login_fallback_enable">啟用三星備用登入方式</string>
     <string name="shealth_login_fallback_disable">關閉三星備用登入方式</string>
     <string name="shealth_login_fallback_dialog_title">三星健康備用登入方式</string>
