@@ -68,6 +68,7 @@
     <string name="app_permissions">权限设置</string>
     <string name="perm_group_location">位置</string>
     <string name="perm_group_camera">相机</string>
+    <string name="camera_permission_needed">请先在系统设置中允许匿匣使用相机，再打开此开关。</string>
     <string name="perm_group_microphone">麦克风</string>
     <string name="perm_group_media">隔离手机相册和文件</string>
     <string name="perm_media_hint">默认开启，应用只能看到初始为空的沙箱相册。关闭后可读取匿匣有权访问的照片、视频和你在系统选择器中选中的文件。更改后请重启子应用。</string>
@@ -135,7 +136,9 @@
     <string name="about_link_summary">点击打开源码</string>
     <string name="share_logs_chooser_title">分享调试日志</string>
     <string name="share_logs_preparing">正在准备日志…</string>
-    <string name="share_logs_failed">准备日志失败</string>
+    <string name="share_logs_failed">准备或分享日志失败</string>
+    <string name="share_logs_new">采集并分享最新日志</string>
+    <string name="share_logs_retry">重发 %1$s · %2$s</string>
 
     <string name="fake_location_pick">选择虚拟位置</string>
     <string name="device_spoofing">设备伪装</string>

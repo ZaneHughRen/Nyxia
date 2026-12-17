@@ -66,6 +66,7 @@
     <string name="app_permissions">許可權設定</string>
     <string name="perm_group_location">位置</string>
     <string name="perm_group_camera">相機</string>
+    <string name="camera_permission_needed">請先在系統設定中允許匿匣使用相機，再開啟此開關。</string>
     <string name="perm_group_microphone">麥克風</string>
     <string name="perm_group_media">隔離手機相簿和檔案</string>
     <string name="perm_media_hint">預設開啟，應用程式只能看到初始為空的沙箱相簿。關閉後可讀取匿匣有權訪問的照片、影片和你在系統選擇器中選中的檔案。更改後請重啟子應用程式。</string>
@@ -133,7 +134,9 @@
     <string name="about_link_summary">點選開啟原始碼</string>
     <string name="share_logs_chooser_title">分享除錯記錄</string>
     <string name="share_logs_preparing">正在準備記錄…</string>
-    <string name="share_logs_failed">準備記錄失敗</string>
+    <string name="share_logs_failed">準備或分享記錄失敗</string>
+    <string name="share_logs_new">擷取並分享最新記錄</string>
+    <string name="share_logs_retry">重送 %1$s · %2$s</string>
     <string name="fake_location_pick">選擇虛擬位置</string>
     <string name="device_spoofing">裝置偽裝</string>
     <string name="device_spoofing_summary">修改目前空間內應用程式看到的裝置資訊。儲存或恢復預設值後，請重新啟動此空間內的應用程式。</string>

@@ -27,7 +27,8 @@ open class BaseActivity : AppCompatActivity() {
         if (isNativeStyle && view.findViewById<View>(dev.nyxia.app.R.id.home_hero) == null) {
             view.alpha = 0f
             view.translationY = 8f * resources.displayMetrics.density
-            view.animate().alpha(1f).translationY(0f).setDuration(300)
+            view.animate().alpha(1f).translationY(0f)
+                .setDuration(resources.getInteger(dev.nyxia.app.R.integer.native_panel_duration).toLong())
                 .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)).start()
         }
     }

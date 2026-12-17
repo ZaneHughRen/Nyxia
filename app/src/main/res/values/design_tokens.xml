@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <attr name="nxSheetGroup" format="reference" />
+    <attr name="nxSheetRow" format="dimension" />
+    <attr name="nxSheetText" format="dimension" />
+    <attr name="nxSheetDivider" format="dimension" />
+    <attr name="nxSheetInset" format="dimension" />
+    <attr name="nxSheetIcon" format="color" />
+    <attr name="nxHandle" format="color" />
+    <attr name="nxHandleHeight" format="dimension" />
     <attr name="nxCanvas" format="color" />
     <attr name="nxSurface" format="color" />
     <attr name="nxGlass" format="color" />
@@ -43,8 +51,30 @@
     <dimen name="native_circle">44dp</dimen>
     <dimen name="native_rim_width">0.5dp</dimen>
     <dimen name="native_figure">64dp</dimen>
-    <dimen name="native_unit">25dp</dimen>
+    <dimen name="native_control">50dp</dimen>
+    <dimen name="native_dock">62dp</dimen>
+    <dimen name="native_glyph">18dp</dimen>
+    <dimen name="native_toolbar_glyph">20dp</dimen>
+    <dimen name="native_icon_column">30dp</dimen>
+    <dimen name="native_label_inset">60dp</dimen>
+    <dimen name="native_title_size">17sp</dimen>
+    <dimen name="native_note_size">15sp</dimen>
+    <dimen name="native_modal_width">340dp</dimen>
+    <dimen name="native_modal_pad">24dp</dimen>
+    <dimen name="native_modal_icon">52dp</dimen>
+    <color name="native_modal_top">#FFFEFA</color>
+    <color name="native_modal_bottom">#F8F8F7</color>
+    <integer name="native_panel_duration">300</integer>
+    <integer name="native_count_duration">400</integer>
     <style name="NyxiaTokens" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="nxSheetGroup">@drawable/grid_sheet_group</item>
+        <item name="nxSheetRow">52dp</item>
+        <item name="nxSheetText">15sp</item>
+        <item name="nxSheetDivider">1dp</item>
+        <item name="nxSheetInset">50dp</item>
+        <item name="nxSheetIcon">@color/primary_text</item>
+        <item name="nxHandle">@color/surface_variant</item>
+        <item name="nxHandleHeight">4dp</item>
         <item name="nxCanvas">@color/background</item>
         <item name="nxSurface">@color/surface</item>
         <item name="nxGlass">@color/surface</item>
@@ -63,6 +93,14 @@
         <item name="nxBar">@color/background</item>
     </style>
     <style name="Theme.Nyxia.Native" parent="Theme.BlackBox">
+        <item name="nxSheetGroup">@drawable/native_panel</item>
+        <item name="nxSheetRow">@dimen/native_row</item>
+        <item name="nxSheetText">@dimen/native_title_size</item>
+        <item name="nxSheetDivider">@dimen/native_rim_width</item>
+        <item name="nxSheetInset">@dimen/native_label_inset</item>
+        <item name="nxSheetIcon">@color/native_ink2</item>
+        <item name="nxHandle">@color/native_ink3</item>
+        <item name="nxHandleHeight">5dp</item>
         <item name="nxCanvas">@color/native_canvas</item>
         <item name="nxSurface">@color/native_surface</item>
         <item name="nxGlass">@color/native_glass</item>

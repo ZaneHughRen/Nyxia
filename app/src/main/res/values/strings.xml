@@ -20,6 +20,7 @@
     <string name="app_permissions">Permissions</string>
     <string name="perm_group_location">Location</string>
     <string name="perm_group_camera">Camera</string>
+    <string name="camera_permission_needed">Allow camera access for Nyxia in system settings, then turn this switch on.</string>
     <string name="perm_group_microphone">Microphone</string>
     <string name="perm_group_media">Isolate photos and files</string>
     <string name="perm_media_hint">On by default. Apps see an initially empty sandbox gallery. Turn off to read photos and videos available to Nyxia and files you explicitly select. Restart the app after changing this setting.</string>
@@ -203,7 +204,9 @@
 
     <string name="share_logs_chooser_title">Share debug logs</string>
     <string name="share_logs_preparing">Preparing logs...</string>
-    <string name="share_logs_failed">Failed to prepare logs</string>
+    <string name="share_logs_failed">Could not prepare or share logs</string>
+    <string name="share_logs_new">Capture and share new logs</string>
+    <string name="share_logs_retry">Resend %1$s · %2$s</string>
     <string name="freeze_exclude">Yes</string>
     <string name="freeze_include">No</string>
     <string name="unknown_app">Unknown app</string>

@@ -7,7 +7,10 @@ import android.graphics.drawable.RippleDrawable
 import android.util.AttributeSet
 import android.view.View
 import android.widget.ImageView
-import androidx.core.content.ContextCompat
+import android.widget.TextView
+import android.util.TypedValue
+import dev.nyxia.app.view.base.nativeStyle
+import dev.nyxia.app.view.base.nativeRowBackground
 import androidx.core.graphics.ColorUtils
 import dev.nyxia.app.view.base.nxColor
 import dev.nyxia.app.view.base.nxTick
@@ -51,13 +54,45 @@ class SettingPreference(context: Context, attrs: AttributeSet) : Preference(cont
         }
         row.findViewById<View>(R.id.setting_row).alpha = if (isEnabled) 1f else 0.55f
         val group = requireNotNull(parent)
-        val radius = 19f * context.resources.displayMetrics.density
-        val top = if (group.getPreference(0) === this) radius else 0f
-        val bottom = if (group.getPreference(group.preferenceCount - 1) === this) radius else 0f
-        row.findViewById<View>(R.id.setting_divider).isVisible = bottom == 0f
+        val res = context.resources
+        val native = context.nativeStyle
+        if (native) {
+            val inner = row.findViewById<View>(R.id.setting_row)
+            val side = res.getDimensionPixelSize(R.dimen.native_inset)
+            inner.setPaddingRelative(side, inner.paddingTop, side, inner.paddingBottom)
+            inner.minimumHeight = res.getDimensionPixelSize(if (summary.isNullOrBlank()) R.dimen.native_row else R.dimen.native_two_line)
+            val column = res.getDimensionPixelSize(R.dimen.native_icon_column)
+            val pad = (column - res.getDimensionPixelSize(R.dimen.native_glyph)) / 2
+            row.findViewById<ImageView>(R.id.setting_icon).apply {
+                background = null
+                layoutParams = layoutParams.apply { width = column; height = column }
+                setPadding(pad, pad, pad, pad)
+                imageTintList = ColorStateList.valueOf(context.nxColor(R.attr.nxSecondary))
+            }
+            row.findViewById<TextView>(android.R.id.title).setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(R.dimen.native_title_size))
+            row.findViewById<TextView>(android.R.id.summary).setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(R.dimen.native_note_size))
+            row.findViewById<View>(R.id.setting_divider).apply {
+                setBackgroundColor(context.nxColor(R.attr.nxHairline))
+                layoutParams = (layoutParams as android.view.ViewGroup.MarginLayoutParams).apply {
+                    marginStart = res.getDimensionPixelSize(R.dimen.native_label_inset)
+                    marginEnd = 0
+                }
+            }
+        }
+        val first = group.getPreference(0) === this
+        val last = group.getPreference(group.preferenceCount - 1) === this
+        row.findViewById<View>(R.id.setting_divider).isVisible = !last
+        if (native) {
+            row.background = row.nativeRowBackground(first, last)
+            row.setPadding(0, 0, 0, 0)
+            return
+        }
+        val radius = 19f * res.displayMetrics.density
+        val top = if (first) radius else 0f
+        val bottom = if (last) radius else 0f
         val card = GradientDrawable().apply {
             cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
-            setColor(context.nxColor(R.attr.nxSurface))
+            setColor(context.nxColor(R.attr.nxGlass))
         }
         val ripple = ColorUtils.setAlphaComponent(context.nxColor(R.attr.nxTint), 0x24)
         row.background = RippleDrawable(ColorStateList.valueOf(ripple), card, null)

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#22000000">
     <item>
-        <shape android:shape="rectangle">
+        <shape android:shape="oval">
             <solid android:color="?attr/nxAction" />
-            <corners android:radius="999dp" />
+            <stroke android:width="@dimen/native_rim_width" android:color="@color/native_rim" />
         </shape>
     </item>
 </ripple>

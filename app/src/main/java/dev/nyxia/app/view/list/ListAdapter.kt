@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import dev.nyxia.app.R
 import dev.nyxia.app.bean.InstalledAppBean
 import dev.nyxia.app.view.base.nativeStyle
+import dev.nyxia.app.view.base.nativeRowBackground
 import dev.nyxia.app.view.base.nxTick
 
 /**
@@ -90,14 +91,43 @@ class ListAdapter(
             is SectionHolder -> holder.bind()
             is EmptyHolder -> holder.bind()
             is DividerHolder -> (items[position] as Item.Divider).let { holder.bind(it.wasIndented) }
-            is AppHolder -> holder.bind((items[position] as Item.App).bean)
+            is AppHolder -> {
+                val row = holder.itemView
+                if (row.context.nativeStyle) {
+                    val first = items.getOrNull(position - 1) !is Item.Divider
+                    row.background = row.nativeRowBackground(first, position == items.lastIndex)
+                    val side = row.resources.getDimensionPixelSize(R.dimen.native_inset)
+                    val vertical = (8 * row.resources.displayMetrics.density).toInt()
+                    row.setPaddingRelative(side, vertical, side, vertical)
+                }
+                holder.bind((items[position] as Item.App).bean)
+            }
         }
-        // The APK row and the section header always sit in their own group,
-        // each followed by a divider while more content follows.
     }
 
-    private fun inflate(inflater: LayoutInflater, layout: Int, parent: ViewGroup): View =
-        inflater.inflate(layout, parent, false)
+    private fun inflate(inflater: LayoutInflater, layout: Int, parent: ViewGroup): View {
+        val row = inflater.inflate(layout, parent, false)
+        if (!row.context.nativeStyle) return row
+        val res = row.resources
+        when (layout) {
+            R.layout.list_item_group -> row.background = null
+            R.layout.list_item_apk -> {
+                row.background = row.nativeRowBackground(first = true, last = true)
+                (row.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin = res.getDimensionPixelSize(R.dimen.native_gap)
+            }
+            R.layout.list_item_package -> {
+                row.minimumHeight = res.getDimensionPixelSize(R.dimen.native_two_line)
+                val column = res.getDimensionPixelSize(R.dimen.native_icon_column)
+                val picture = row.findViewById<ImageView>(R.id.icon).parent as View
+                picture.layoutParams = picture.layoutParams.apply { width = column; height = column }
+                val text = row.findViewById<TextView>(R.id.name).parent as View
+                (text.layoutParams as LinearLayout.LayoutParams).marginStart = res.getDimensionPixelSize(R.dimen.native_label_inset) -
+                    res.getDimensionPixelSize(R.dimen.native_inset) - column
+                row.findViewById<TextView>(R.id.pkg).textSize = 15f
+            }
+        }
+        return row
+    }
 
     private fun press(view: View) {
         if (!view.context.nativeStyle) return
@@ -145,7 +175,10 @@ class ListAdapter(
         fun bind(indented: Boolean) {
             val lp = itemView.layoutParams as? ViewGroup.MarginLayoutParams ?: return
             val d = itemView.resources.displayMetrics.density
-            lp.marginStart = ((if (indented) 60 else 18) * d).toInt()
+            if (itemView.context.nativeStyle) {
+                lp.marginStart = itemView.resources.getDimensionPixelSize(R.dimen.native_label_inset)
+                lp.marginEnd = 0
+            } else lp.marginStart = ((if (indented) 60 else 18) * d).toInt()
             itemView.layoutParams = lp
         }
     }

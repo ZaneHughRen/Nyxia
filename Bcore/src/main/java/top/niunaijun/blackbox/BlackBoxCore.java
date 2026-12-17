@@ -15,7 +15,6 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -55,8 +54,7 @@ import top.niunaijun.blackbox.fake.frameworks.BUserManager;
 
 import top.niunaijun.blackbox.fake.hook.HookManager;
 import top.niunaijun.blackbox.proxy.ProxyManifest;
-import top.niunaijun.blackbox.utils.BzFileUtils;
-import top.niunaijun.blackbox.utils.ShellUtils;
+import top.niunaijun.blackbox.utils.LogHistory;
 import top.niunaijun.blackbox.utils.Slog;
 import top.niunaijun.blackbox.utils.SimpleCrashFix;
 import top.niunaijun.blackbox.utils.compat.BuildCompat;
@@ -1293,48 +1291,17 @@ public class BlackBoxCore extends ClientConfiguration {
 
     private void startLogcat() {
         new Thread(() -> {
-            File logFile = null;
-            Context context = getContext();
-            String fileName = context.getPackageName() + "_logcat.txt";
-            boolean useMediaStore = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
-            
-            
             logDeviceInfo();
-            
+            java.lang.Process process = null;
             try {
-                if (useMediaStore) {
-                    
-                    android.content.ContentValues values = new android.content.ContentValues();
-                    values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName);
-                    values.put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain");
-                    values.put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/logs");
-                    android.net.Uri uri = context.getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    if (uri != null) {
-                        try (java.io.OutputStream out = context.getContentResolver().openOutputStream(uri)) {
-                            
-                            // Preserve guest errors for manual export when the host restarts.
-                            java.lang.Process process = Runtime.getRuntime().exec("logcat -T 1");
-                            try (java.io.InputStream in = process.getInputStream()) {
-                                byte[] buffer = new byte[4096];
-                                int len;
-                                while ((len = in.read(buffer)) != -1) {
-                                    out.write(buffer, 0, len);
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    
-                    File docuentsdir = new File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "logs");
-                    if (!docuentsdir.exists()) {
-                        docuentsdir.mkdirs();
-                    }
-                    logFile = new File(docuentsdir, fileName);
-                    BzFileUtils.deleteDir(logFile);
-                    ShellUtils.execCommand("logcat -T 1 -f " + logFile.getAbsolutePath(), false);
+                process = new ProcessBuilder("logcat", "-T", "1", "-v", "threadtime").start();
+                try (java.io.InputStream input = process.getInputStream()) {
+                    new LogHistory(getContext().getCacheDir()).record(input);
                 }
             } catch (Exception e) {
                 Slog.e(TAG, "Failed to save logcat: " + e.getMessage());
+            } finally {
+                if (process != null) process.destroy();
             }
         }).start();
     }

@@ -15,4 +15,5 @@
         <item quantity="other">%1$d apps</item>
     </plurals>
     <string name="home_empty">No apps yet\nTap "Add app" below to get started</string>
+    <string name="native_empty_hint">Tap + below to add an app</string>
 </resources>

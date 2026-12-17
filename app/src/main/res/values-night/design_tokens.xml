@@ -13,4 +13,6 @@
     <color name="native_clear">#662C2C30</color>
     <color name="native_rim">#2EFFFFFF</color>
     <color name="native_surface">#202022</color>
+    <color name="native_modal_top">#303034</color>
+    <color name="native_modal_bottom">#222225</color>
 </resources>

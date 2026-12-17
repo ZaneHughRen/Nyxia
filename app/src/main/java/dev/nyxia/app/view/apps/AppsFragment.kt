@@ -327,15 +327,19 @@ class AppsFragment : Fragment() {
             } catch (_: Exception) {
             }
 
-            if (allApps.isEmpty()) {
-                viewBinding.emptyLayout.root.visibility = View.GONE
-                viewBinding.stateView.showEmpty()
-            } else if (list.isEmpty()) {
-                viewBinding.stateView.showContent()
-                viewBinding.emptyLayout.root.visibility = View.VISIBLE
-            } else {
-                viewBinding.emptyLayout.root.visibility = View.GONE
-                viewBinding.stateView.showContent()
+            viewBinding.stateView.showContent()
+            with(viewBinding.emptyLayout) {
+                root.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+                if (list.isEmpty()) {
+                    if (q.isNotEmpty()) {
+                        emptyTitle.setText(R.string.apps_search_empty_title)
+                        emptyHint.setText(R.string.apps_search_empty_hint)
+                    } else {
+                        val lines = getString(R.string.home_empty).split('\n', limit = 2)
+                        emptyTitle.text = lines.first()
+                        emptyHint.text = if (root.context.nativeStyle) getString(R.string.native_empty_hint) else lines.last()
+                    }
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error applying filter: ${e.message}")
@@ -527,7 +531,29 @@ class AppsFragment : Fragment() {
         card.actionTitle.setText(title)
         card.actionMessage.text = getString(message, name)
         card.actionConfirm.setText(title)
-        if (!ctx.nativeStyle && title != R.string.app_stop) {
+        if (ctx.nativeStyle) {
+            val pad = resources.getDimensionPixelSize(R.dimen.native_modal_pad)
+            card.root.getChildAt(0).setPadding(pad, pad, pad, pad)
+            val size = resources.getDimensionPixelSize(R.dimen.native_modal_icon)
+            card.actionIcon.layoutParams = card.actionIcon.layoutParams.apply { width = size; height = size }
+            val buttons = listOf(card.actionCancel, card.actionConfirm)
+            val height = resources.getDimensionPixelSize(R.dimen.native_control)
+            buttons.forEach { button ->
+                button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.native_title_size))
+                button.minHeight = height
+                button.cornerRadius = height / 2
+            }
+            val available = minOf(resources.getDimensionPixelSize(R.dimen.native_modal_width),
+                ((resources.configuration.screenWidthDp - 40) * resources.displayMetrics.density).toInt())
+            val gap = (card.actionConfirm.layoutParams as ViewGroup.MarginLayoutParams).marginStart
+            if (buttons.any { it.paint.measureText(it.text.toString()) + it.paddingStart + it.paddingEnd > (available - 2 * pad - gap) / 2 }) {
+                card.actionButtons.orientation = android.widget.LinearLayout.VERTICAL
+                buttons.forEach { button ->
+                    button.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT).apply { if (button === card.actionConfirm) topMargin = gap }
+                }
+            }
+        } else if (title != R.string.app_stop) {
             card.actionConfirm.backgroundTintList = ColorStateList.valueOf(ctx.nxColor(R.attr.nxDanger))
         }
         card.actionCancel.setOnClickListener { dialog.cancel() }

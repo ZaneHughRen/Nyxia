@@ -942,8 +942,8 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             // Context.checkSelfPermission passes (permission, pid, uid, deviceId).
-            if (NetworkPermission.isSelfCheck(args)) {
-                return NetworkPermission.check(who, method, args, 2);
+            if (GuestPermission.isSelfCheck(args)) {
+                return GuestPermission.check(who, method, args, 2);
             }
             if (Manifest.permission.WRITE_EXTERNAL_STORAGE.equals(args[0])
                     && (int) args[1] == android.os.Process.myPid() && (int) args[2] == BActivityThread.getBUid()
@@ -951,17 +951,13 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                 return AppPermissionStore.canPickShopImage(BActivityThread.getUserId())
                         ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
             }
-            boolean media = AppPermissionStore.isVisualRead((String) args[0]);
-            if ((media || Manifest.permission.CAMERA.equals(args[0]))
+            if (AppPermissionStore.isVisualRead((String) args[0])
                     && (int) args[1] == android.os.Process.myPid()
                     && (int) args[2] == BActivityThread.getBUid()) {
                 String pkg = BActivityThread.getAppPackageName();
-                if (media && !AppPermissionStore.canReadDeviceMedia(pkg, BActivityThread.getUserId())) {
+                if (!AppPermissionStore.canReadDeviceMedia(pkg, BActivityThread.getUserId())) {
                     // The private gallery is readable even when device media is isolated.
                     return PackageManager.PERMISSION_GRANTED;
-                }
-                if (!media && !AppPermissionStore.isAllowed(pkg, AppPermissionStore.CAMERA)) {
-                    return PackageManager.PERMISSION_DENIED;
                 }
                 args[2] = BlackBoxCore.getHostUid();
             }
@@ -974,8 +970,8 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
-            if (NetworkPermission.isSelfCheck(args)) {
-                return NetworkPermission.check(who, method, args, 2);
+            if (GuestPermission.isSelfCheck(args)) {
+                return GuestPermission.check(who, method, args, 2);
             }
             if (AppPermissionStore.isVisualRead(permission) && (int) args[1] == android.os.Process.myPid()
                     && (int) args[2] == BActivityThread.getBUid()) {

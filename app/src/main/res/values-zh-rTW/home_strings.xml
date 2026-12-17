@@ -13,4 +13,5 @@
         <item quantity="other">%1$d 個應用程式</item>
     </plurals>
     <string name="home_empty">還沒有應用程式\n點擊下方「添加應用程式」開始</string>
+    <string name="native_empty_hint">點按下方的「+」新增應用程式</string>
 </resources>

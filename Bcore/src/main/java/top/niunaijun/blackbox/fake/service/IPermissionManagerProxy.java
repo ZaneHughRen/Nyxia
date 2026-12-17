@@ -25,11 +25,11 @@ public class IPermissionManagerProxy extends BinderInvocationStub {
 
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-        if ("checkPermission".equals(method.getName()) && NetworkPermission.isGuestPackageCheck(args)) {
-            return NetworkPermission.check(getBase(), method, args, 1);
+        if ("checkPermission".equals(method.getName()) && GuestPermission.isGuestPackageCheck(args)) {
+            return GuestPermission.check(getBase(), method, args, 1);
         }
         if ("checkUidPermission".equals(method.getName())) {
-            return NetworkPermission.checkUid(getBase(), method, args);
+            return GuestPermission.checkUid(getBase(), method, args);
         }
         return super.invoke(proxy, method, args);
     }

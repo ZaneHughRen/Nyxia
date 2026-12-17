@@ -345,6 +345,7 @@ class MainActivity : LoadingActivity() {
         }
         if (isNativeStyle) {
             homeContext.setOnClickListener { it.nxTick(); showSpaces() }
+            homeSpaceNameRow.setOnClickListener { homeDevice.performClick() }
             attachPressFeedback(homeContext)
         }
         attachPressFeedback(homeTheme, 0.90f)
@@ -490,7 +491,7 @@ class MainActivity : LoadingActivity() {
             val sheet = DialogSpaceSheetBinding.inflate(layoutInflater)
 
             sheet.root.background = SmoothCardDrawable(
-                nxColor(R.attr.nxSurface), 26f * density, true
+                nxColor(R.attr.nxSurface), if (isNativeStyle) resources.getDimension(R.dimen.native_hero) else 26f * density, true
             )
 
             val dialog = BottomSheetDialog(this, R.style.ThemeOverlay_Nyxia_GridSheet).apply {
@@ -520,8 +521,16 @@ class MainActivity : LoadingActivity() {
                     else label
                 }
                 row.spaceRowCheck.visibility = if (active) View.VISIBLE else View.GONE
-                row.spaceRowName.setTextColor(if (active) gold else ink)
-                row.spaceRowIcon.imageTintList = ColorStateList.valueOf(if (active) gold else ink)
+                if (isNativeStyle) {
+                    row.root.minimumHeight = resources.getDimensionPixelSize(if (isNew) R.dimen.native_row else R.dimen.native_two_line)
+                    row.spaceRowName.textSize = 17f
+                    row.spaceRowName.typeface = if (active) android.graphics.Typeface.create("sans-serif-medium", 0) else android.graphics.Typeface.DEFAULT
+                    row.spaceRowSub.textSize = 15f
+                    if (active) row.spaceRowSub.setTextColor(gold)
+                }
+                row.spaceRowName.setTextColor(if (active && !isNativeStyle) gold else ink)
+                val iconColor = if (active) gold else if (isNativeStyle) nxColor(R.attr.nxSecondary) else ink
+                row.spaceRowIcon.imageTintList = ColorStateList.valueOf(iconColor)
                 row.root.setOnClickListener {
                     it.nxTick()
                     dialog.dismiss()
@@ -571,10 +580,20 @@ class MainActivity : LoadingActivity() {
         val user = fragmentList.getOrNull(index)?.userID ?: return@with
         val spaceChanged = user != currentUser
         currentUser = user
-        homeSpaceIndex.text = getString(R.string.home_space_index, index + 1)
-        homeSpaceName.text = spaceName(user)
-        homeSpaceModel.text = DeviceSpoofManager.getProfile(user).model
-        if (isNativeStyle) homeContextName.text = spaceName(user)
+        val profile = DeviceSpoofManager.getProfile(user)
+        val name = spaceName(user)
+        if (isNativeStyle) {
+            homeContextName.text = name
+            homeSpaceIndex.text = getString(R.string.detail_space_number, index + 1)
+            val preset = DeviceSpoofingActivity.presets.firstOrNull {
+                it.manufacturer.equals(profile.manufacturer, true) && it.model.equals(profile.model, true)
+            }
+            homeSpaceName.text = preset?.label ?: profile.manufacturer
+        } else {
+            homeSpaceIndex.text = getString(R.string.home_space_index, index + 1)
+            homeSpaceName.text = name
+        }
+        homeSpaceModel.text = profile.model
         val count = appCounts[user]
         NativeHome.setCount(homeSpaceCount, count, isNativeStyle, isNativeStyle && animationsEnabled())
         homeSectionTitle.text = if (homeHero.visibility == View.GONE) spaceName(user) else getString(R.string.home_all_apps)

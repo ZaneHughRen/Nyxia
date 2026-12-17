@@ -36,6 +36,35 @@ class AppPermissionActivity : BaseActivity() {
 
     private lateinit var guestPackage: String
     private var userId = 0
+    private val cameraPermission = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        AppPermissionStore.setAllowed(guestPackage, AppPermissionStore.CAMERA, granted)
+        viewBinding.switchCamera.isChecked = granted
+        if (!granted) android.widget.Toast.makeText(this, R.string.camera_permission_needed,
+            android.widget.Toast.LENGTH_LONG).show()
+    }
+
+    private fun hasCameraPermission() = androidx.core.content.ContextCompat.checkSelfPermission(
+        this, android.Manifest.permission.CAMERA
+    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    override fun onResume() {
+        super.onResume()
+        if (::guestPackage.isInitialized) bindCamera()
+    }
+
+    private fun bindCamera() = with(viewBinding.switchCamera) {
+        setOnCheckedChangeListener(null)
+        isChecked = hasCameraPermission() && AppPermissionStore.isAllowed(guestPackage, AppPermissionStore.CAMERA)
+        setOnCheckedChangeListener { _, checked ->
+            if (checked && !hasCameraPermission()) {
+                cameraPermission.launch(android.Manifest.permission.CAMERA)
+            } else {
+                AppPermissionStore.setAllowed(guestPackage, AppPermissionStore.CAMERA, checked)
+            }
+        }
+    }
 
     private val allowRows: List<Pair<String, SwitchMaterial>> by lazy {
         with(viewBinding) {
@@ -117,6 +146,7 @@ class AppPermissionActivity : BaseActivity() {
             }
         }
         for ((key, toggle) in allowRows) {
+            if (key == AppPermissionStore.CAMERA) continue
             toggle.isChecked = saved.optBoolean(key, true)
             toggle.setOnCheckedChangeListener { _, checked ->
                 AppPermissionStore.setAllowed(guestPackage, key, checked)

@@ -40,7 +40,7 @@ class DevicePresetSheet : BottomSheetDialogFragment() {
         val gap = (10 * density).toInt()
         val native = ctx.nativeStyle
         val gold = if (native) ctx.nxColor(R.attr.nxTint) else ContextCompat.getColor(ctx, R.color.nyxia_gold)
-        val surface = if (native) ctx.nxColor(R.attr.nxGlass) else ContextCompat.getColor(ctx, R.color.surface)
+        val surface = ctx.nxColor(R.attr.nxSurface)
         sheet.root.background = SmoothCardDrawable(surface, 28 * density, true)
         dialog.setContentView(sheet.root)
         dialog.behavior.skipCollapsed = true
@@ -62,8 +62,13 @@ class DevicePresetSheet : BottomSheetDialogFragment() {
             val row = ItemDevicePresetBinding.inflate(requireActivity().layoutInflater, parent, false)
             row.presetName.text = title
             row.presetDetail.text = detail
+            if (native) {
+                row.root.setBackgroundResource(R.drawable.native_panel)
+                row.presetDetail.textSize = 15f
+                row.presetDetail.fontFeatureSettings = "tnum"
+            }
             if (maker != null) {
-                row.presetDetail.typeface = Typeface.MONOSPACE
+                if (!native) row.presetDetail.typeface = Typeface.MONOSPACE
                 row.presetIndicator.visibility = if (selected) View.VISIBLE else View.INVISIBLE
                 row.presetIndicator.setImageResource(R.drawable.nx_check)
             }

@@ -1,6 +1,13 @@
 package dev.nyxia.app.view.setting
 
+import android.content.ClipData
+import android.content.Context
 import android.content.Intent
+import android.text.format.Formatter
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.view.View
 import android.net.VpnService
 import android.os.Bundle
@@ -43,7 +50,7 @@ class SettingFragment : PreferenceFragmentCompat() {
             setPadding(inset, 0, inset, inset * 2)
             clipToPadding = false
             itemAnimator = null
-            if (savedInstanceState == null) {
+            if (savedInstanceState == null && !context.nativeStyle) {
                 alpha = 0f
                 translationY = inset * 0.6f
                 animate().alpha(1f).translationY(0f).setDuration(220)
@@ -184,43 +191,74 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     private fun initSendLogs() {
-        val sendLogsPreference: Preference? = findPreference("send_logs")
-        sendLogsPreference?.setOnPreferenceClickListener {
-            it.isEnabled = false
-            toast(R.string.share_logs_preparing)
-            Thread {
-                try {
-                    val logFile = buildShareableLogFile()
-                    activity?.runOnUiThread {
-                        sendLogsPreference.isEnabled = true
-                        shareLogFile(logFile)
-                    }
-                } catch (_: Exception) {
-                    activity?.runOnUiThread {
-                        sendLogsPreference.isEnabled = true
-                        toast(R.string.share_logs_failed)
-                    }
+        findPreference<Preference>("send_logs")?.setOnPreferenceClickListener { pref ->
+            val context = requireContext()
+            val dir = File(context.cacheDir, "shared_logs")
+            pref.isEnabled = false
+            viewLifecycleOwner.lifecycleScope.launch {
+                val recent = try {
+                    withContext(Dispatchers.IO) { recentLogs(dir).take(3) }
+                } finally {
+                    pref.isEnabled = true
                 }
-            }.start()
+                if (recent.isEmpty()) {
+                    sendLog(pref, dir)
+                } else {
+                    val date = SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault())
+                    val options = listOf(getString(R.string.share_logs_new)) + recent.map {
+                        getString(R.string.share_logs_retry, date.format(Date(it.lastModified())),
+                            Formatter.formatShortFileSize(context, it.length()))
+                    }
+                    AlertDialog.Builder(context)
+                        .setTitle(R.string.share_logs_chooser_title)
+                        .setItems(options.toTypedArray()) { _, index ->
+                            sendLog(pref, dir, recent.getOrNull(index - 1))
+                        }.show()
+                }
+            }
             true
         }
     }
 
-    private fun buildShareableLogFile(): File {
-        val context = requireContext()
-        val outDir = File(context.cacheDir, "shared_logs")
-        if (!outDir.exists()) {
-            outDir.mkdirs()
-        }
+    private fun recentLogs(dir: File): List<File> = dir.listFiles().orEmpty()
+        .filter { it.name.startsWith("nyxia_log_") && it.extension == "txt" && it.length() > 0 }
+        .sortedByDescending { it.lastModified() }
 
-        val fileName = "nyxia_log_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt"
-        val outFile = File(outDir, fileName)
-        FileOutputStream(outFile).use { fos ->
+    private fun sendLog(pref: Preference, dir: File, previous: File? = null) {
+        val context = requireContext().applicationContext
+        pref.isEnabled = false
+        if (previous == null) toast(R.string.share_logs_preparing)
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    previous ?: buildShareableLogFile(context, dir)
+                }
+                check(file.isFile)
+                shareLogFile(file)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("NyxiaLogs", "Log export failed", e)
+                toast(R.string.share_logs_failed)
+            } finally {
+                pref.isEnabled = true
+            }
+        }
+    }
+
+    private fun buildShareableLogFile(context: Context, outDir: File): File {
+        outDir.mkdirs()
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val temp = File.createTempFile("nyxia_log_${stamp}_", ".part", outDir)
+        val outFile = File(outDir, "${temp.nameWithoutExtension}.txt")
+        try {
             val header = buildString {
                 append("Caption: Manual Log Share from Settings\n\n")
                 append(getDeviceInfoString())
                 runCatching {
                     appendLine("Nyxia: ${context.packageManager.getPackageInfo(context.packageName, 0).versionName}")
+                    val camera = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA)
+                    appendLine("Host camera permission at export: ${camera == android.content.pm.PackageManager.PERMISSION_GRANTED}")
                     if (Build.VERSION.SDK_INT >= 26) {
                         val provider = android.webkit.WebView.getCurrentWebViewPackage()
                         appendLine("WebView: ${provider?.packageName} ${provider?.versionName}")
@@ -235,18 +273,28 @@ class SettingFragment : PreferenceFragmentCompat() {
                 }.onFailure { appendLine("Network snapshot unavailable: ${it.javaClass.simpleName}") }
                 append("\n\n--- LOGCAT ---\n")
             }
-            fos.write(header.toByteArray(StandardCharsets.UTF_8))
-
-            val process = Runtime.getRuntime().exec("logcat -d -v threadtime")
-            process.inputStream.use { input ->
-                val buffer = ByteArray(8192)
-                while (true) {
-                    val len = input.read(buffer)
-                    if (len <= 0) break
-                    fos.write(buffer, 0, len)
+            FileOutputStream(temp).use { fos ->
+                fos.write(header.toByteArray(StandardCharsets.UTF_8))
+                val history = top.niunaijun.blackbox.utils.LogHistory.copyTo(context.cacheDir, fos)
+                fos.write("\n\n--- LIVE LOGCAT (may overlap history) ---\n".toByteArray())
+                val process = ProcessBuilder("logcat", "-d", "-v", "threadtime")
+                    .redirectErrorStream(true).start()
+                try {
+                    val bytes = process.inputStream.use { it.copyTo(fos) }
+                    val status = process.waitFor()
+                    if (status != 0 || bytes == 0L) {
+                        check(history > 0) { "Logcat dump failed or empty" }
+                        fos.write("\nLive logcat unavailable (exit $status)\n".toByteArray())
+                    }
+                } finally {
+                    process.destroy()
                 }
             }
+            check(temp.renameTo(outFile))
+        } finally {
+            temp.delete()
         }
+        recentLogs(outDir).filterNot { it == outFile }.drop(2).forEach { it.delete() }
         return outFile
     }
 
@@ -257,6 +305,7 @@ class SettingFragment : PreferenceFragmentCompat() {
 
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
+            clipData = ClipData.newRawUri(file.name, uri)
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.debug_logs_subject))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

@@ -11,7 +11,7 @@
 
     <View
         android:layout_width="36dp"
-        android:layout_height="4dp"
+        android:layout_height="?attr/nxHandleHeight"
         android:layout_gravity="center_horizontal"
         android:background="@drawable/grid_sheet_handle" />
 
@@ -30,7 +30,7 @@
             android:contentDescription="@string/list_back"
             android:src="@drawable/nx_back"
             android:visibility="invisible"
-            app:tint="?attr/nxInk" />
+            app:tint="?attr/nxSheetIcon" />
 
         <TextView
             android:id="@+id/preset_title"

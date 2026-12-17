@@ -12,7 +12,7 @@
 
         <View
                 android:layout_width="36dp"
-                android:layout_height="4dp"
+                android:layout_height="?attr/nxHandleHeight"
                 android:layout_gravity="center_horizontal"
                 android:background="@drawable/grid_sheet_handle" />
 
@@ -45,7 +45,7 @@
                         android:id="@+id/spaceSheetList"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/grid_sheet_group"
+                        android:background="?attr/nxSheetGroup"
                         android:clipToOutline="true"
                         android:orientation="vertical"
                         android:paddingTop="2dp"
@@ -56,7 +56,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:background="@drawable/grid_sheet_group"
+                        android:background="?attr/nxSheetGroup"
                         android:clipToOutline="true"
                         android:orientation="vertical"
                         android:paddingTop="2dp"
@@ -65,7 +65,8 @@
                     <LinearLayout
                             android:id="@+id/spaceActionRename"
                             android:layout_width="match_parent"
-                            android:layout_height="52dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="?attr/nxSheetRow"
                             android:background="@drawable/grid_sheet_action_bg"
                             android:foreground="?attr/selectableItemBackground"
                             android:clickable="true"
@@ -80,7 +81,7 @@
                                 android:layout_height="20dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_pen"
-                                app:tint="?attr/nxInk" />
+                                app:tint="?attr/nxSheetIcon" />
 
                         <TextView
                                 android:layout_width="0dp"
@@ -89,7 +90,7 @@
                                 android:layout_weight="1"
                                 android:text="@string/home_space_rename"
                                 android:textColor="?attr/nxInk"
-                                android:textSize="15sp" />
+                                android:textSize="?attr/nxSheetText" />
 
                         <ImageView
                                 android:layout_width="18dp"
@@ -101,14 +102,15 @@
 
                     <View
                             android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginStart="50dp"
+                            android:layout_height="?attr/nxSheetDivider"
+                            android:layout_marginStart="?attr/nxSheetInset"
                             android:background="@drawable/grid_sheet_divider" />
 
                     <LinearLayout
                             android:id="@+id/spaceActionDevice"
                             android:layout_width="match_parent"
-                            android:layout_height="52dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="?attr/nxSheetRow"
                             android:background="@drawable/grid_sheet_action_bg"
                             android:foreground="?attr/selectableItemBackground"
                             android:clickable="true"
@@ -123,7 +125,7 @@
                                 android:layout_height="20dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_phone"
-                                app:tint="?attr/nxInk" />
+                                app:tint="?attr/nxSheetIcon" />
 
                         <TextView
                                 android:layout_width="0dp"
@@ -132,7 +134,7 @@
                                 android:layout_weight="1"
                                 android:text="@string/device_spoofing"
                                 android:textColor="?attr/nxInk"
-                                android:textSize="15sp" />
+                                android:textSize="?attr/nxSheetText" />
 
                         <ImageView
                                 android:layout_width="18dp"
@@ -156,5 +158,5 @@
                 android:gravity="center"
                 android:text="@string/cancel"
                 android:textColor="?attr/nxInk"
-                android:textSize="15sp" />
+                android:textSize="?attr/nxSheetText" />
 </LinearLayout>

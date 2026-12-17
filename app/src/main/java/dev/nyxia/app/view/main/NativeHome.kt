@@ -10,6 +10,7 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.View
+import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -35,10 +36,17 @@ internal object NativeHome {
         homeBarSpacer.visibility = View.VISIBLE
         homeContext.visibility = View.VISIBLE
         homeContextName.maxWidth = dp((res.configuration.screenWidthDp - 216).coerceIn(68, 200))
-        homeBar.setPadding(dp(16), 0, dp(16), 0)
+        val side = res.getDimensionPixelSize(if (res.configuration.screenWidthDp <= 375) R.dimen.native_page else R.dimen.native_margin)
+        val shadow = if (res.getBoolean(R.bool.nyxia_light_bars)) dp(4).toFloat() else 0f
+        homeBar.setPadding(side, 0, side, 0)
+        homeContext.elevation = shadow
+        val glyphPad = (circle - res.getDimensionPixelSize(R.dimen.native_toolbar_glyph)) / 2
         listOf(homeTheme, homeSettings, homeSearch).forEach { button ->
             button.layoutParams = button.layoutParams.apply { width = circle; height = circle }
             button.setBackgroundResource(R.drawable.native_circle)
+            button.setPadding(glyphPad, glyphPad, glyphPad, glyphPad)
+            button.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            button.elevation = shadow
         }
         (homeTheme.layoutParams as ViewGroup.MarginLayoutParams).marginEnd = dp(8)
         homeHeroArt.visibility = View.GONE
@@ -50,19 +58,22 @@ internal object NativeHome {
         homeHero.setContentPadding(0, 0, 0, 0)
         homeHero.layoutParams = (homeHero.layoutParams as ConstraintLayout.LayoutParams).apply {
             height = ViewGroup.LayoutParams.WRAP_CONTENT
+            marginStart = side
+            marginEnd = side
             topMargin = dp(8)
         }
-        homeSpaceMeta.setPadding(0, dp(12), 0, 0)
+        homeSpaceMeta.setPadding(0, dp(20), 0, 0)
         homeSpaceMeta.removeView(homeSpaceCount)
         homeSpaceMeta.addView(homeSpaceCount, 1)
         homeSpaceIndex.apply {
-            textSize = 15f
+            textSize = 17f
             letterSpacing = 0f
             typeface = medium
             setTextColor(secondary)
         }
         homeSpaceCount.apply {
             setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(R.dimen.native_figure))
+            includeFontPadding = false
             letterSpacing = -0.02f
             typeface = medium
             fontFeatureSettings = "tnum"
@@ -71,27 +82,62 @@ internal object NativeHome {
         }
         homeSpaceName.apply {
             textSize = 20f
-            maxWidth = dp(res.configuration.screenWidthDp - 58)
+            maxWidth = (res.displayMetrics.widthPixels - 2 * side).coerceAtLeast(dp(100))
             typeface = medium
             setTextColor(ink)
         }
         homeSpaceDown.visibility = View.GONE
+        homeSpaceModel.maxWidth = (res.displayMetrics.widthPixels - 2 * side - dp(60)).coerceAtLeast(dp(90))
+        homeSection.layoutParams = (homeSection.layoutParams as ConstraintLayout.LayoutParams).apply {
+            marginStart = side
+            marginEnd = side
+        }
+        homeQuery.layoutParams = (homeQuery.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
+            height = circle
+            marginEnd = dp(8)
+        }
+        homeQuery.textSize = 17f
         homeDeviceIcon.imageTintList = muted
         homeSpaceModel.textSize = 15f
         homeSpaceModel.setTextColor(secondary)
         homeDeviceGo.imageTintList = muted
-        homeSectionTitle.textSize = 22f
+        homeSectionTitle.textSize = 20f
         homeSectionTitle.typeface = medium
         homeQuery.setBackgroundResource(R.drawable.native_home_dock)
         homeQuery.setHintTextColor(secondary)
-        homeDock.setBackgroundResource(R.drawable.native_home_dock)
-        homeDock.elevation = if (res.getBoolean(R.bool.nyxia_light_bars)) dp(5).toFloat() else 0f
-        homeDock.setPadding(dp(5), dp(5), dp(5), dp(5))
-        (homeDock.layoutParams as ConstraintLayout.LayoutParams).bottomMargin = dp(20)
+        val dockSize = res.getDimensionPixelSize(R.dimen.native_dock)
+        homeDock.background = null
+        homeDock.elevation = 0f
+        homeDock.clipChildren = false
+        homeDock.clipToPadding = false
+        homeDock.setPadding(0, 0, 0, 0)
+        homeDock.layoutParams = (homeDock.layoutParams as ConstraintLayout.LayoutParams).apply {
+            bottomMargin = dp(20)
+            width = 0
+            matchConstraintMaxWidth = dp(368)
+            marginStart = dp(20)
+            marginEnd = dp(20)
+        }
+        homeFreeze.setBackgroundResource(R.drawable.native_home_dock)
+        homeFreeze.elevation = shadow
+        homeFreeze.gravity = Gravity.CENTER
+        homeFreeze.layoutParams = LinearLayout.LayoutParams(0, dockSize, 1f)
         homeFreezeLabel.typeface = medium
-        homeAdd.setBackgroundResource(R.drawable.native_home_primary)
-        homeAdd.typeface = medium
-        TextViewCompat.setCompoundDrawableTintList(homeAdd, ColorStateList.valueOf(context.nxColor(R.attr.nxOnAction)))
+        homeFreezeLabel.ellipsize = android.text.TextUtils.TruncateAt.END
+        homeFreezeLabel.maxWidth = (res.displayMetrics.widthPixels - dp(200)).coerceAtLeast(dp(86))
+        homeAdd.apply {
+            contentDescription = text
+            if (android.os.Build.VERSION.SDK_INT >= 26) tooltipText = text
+            text = ""
+            layoutParams = LinearLayout.LayoutParams(dockSize, dockSize).apply { marginStart = dp(10) }
+            setBackgroundResource(R.drawable.native_home_primary)
+            elevation = 0f
+            clipToOutline = true
+            compoundDrawablePadding = 0
+            val inset = (dockSize - (compoundDrawablesRelative[0]?.intrinsicWidth ?: dp(24))) / 2
+            setPaddingRelative(inset, 0, inset, 0)
+            TextViewCompat.setCompoundDrawableTintList(this, ColorStateList.valueOf(context.nxColor(R.attr.nxOnAction)))
+        }
         homeFreezeDot.backgroundTintList = ColorStateList.valueOf(context.nxColor(R.attr.nxTint))
     }
 
@@ -112,7 +158,7 @@ internal object NativeHome {
         if (count == null) view.text = ""
         else if (native && animate && count > 0 && view.isAttachedToWindow) {
             val animator = ValueAnimator.ofInt(previous ?: 0, count).apply {
-                duration = 400
+                duration = view.resources.getInteger(R.integer.native_count_duration).toLong()
                 var shown = -1
                 addUpdateListener {
                     val next = it.animatedValue as Int
