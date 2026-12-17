@@ -64,14 +64,11 @@ class AppPermissionActivity : BaseActivity() {
         val remark = runCatching {
             AppManager.mRemarkSharedPreferences.getString("Remark$userId", null)
         }.getOrNull()?.takeIf { it.isNotBlank() }
-        val label = remark ?: intent.getStringExtra(EXTRA_LABEL)?.takeIf { it.isNotBlank() } ?: guestPackage
-        appLabel.text = label
+        appLabel.text = intent.getStringExtra(EXTRA_LABEL)?.takeIf { it.isNotBlank() } ?: guestPackage
         appPackage.text = guestPackage
-        spaceName.text = getString(
-            R.string.detail_perm_space,
-            if (userId == 0) getString(R.string.detail_space_personal)
+        val space = remark ?: if (userId == 0) getString(R.string.detail_space_personal)
             else getString(R.string.detail_space_number, userId)
-        )
+        spaceName.text = getString(R.string.detail_perm_space, space)
         showIcon(null)
         lifecycleScope.launch {
             val icon = withContext(Dispatchers.IO) { loadIcon() }
@@ -107,6 +104,10 @@ class AppPermissionActivity : BaseActivity() {
             AppPermissionStore.getForPackage(guestPackage) ?: JSONObject()
         } catch (_: Exception) {
             JSONObject()
+        }
+        for (toggle in allowRows.map { it.second } + viewBinding.switchMedia) {
+            val row = toggle.parent as View
+            row.setOnClickListener { toggle.performClick() }
         }
         for ((key, toggle) in allowRows) {
             toggle.isChecked = saved.optBoolean(key, true)

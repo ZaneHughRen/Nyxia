@@ -9,13 +9,13 @@
             android:id="@+id/setting_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/surface"
+            android:duplicateParentState="true"
             android:gravity="center_vertical"
             android:minHeight="58dp"
             android:orientation="horizontal"
             android:paddingStart="14dp"
             android:paddingTop="10dp"
-            android:paddingEnd="12dp"
+            android:paddingEnd="14dp"
             android:paddingBottom="10dp">
 
         <ImageView
@@ -26,7 +26,6 @@
                 android:contentDescription="@null"
                 android:focusable="false"
                 android:padding="8dp"
-                android:visibility="gone"
                 app:tint="@color/primary_text" />
 
         <LinearLayout
@@ -56,17 +55,18 @@
                     android:visibility="gone" />
         </LinearLayout>
 
-        <FrameLayout
-                android:id="@android:id/widget_frame"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp" />
+        <dev.nyxia.app.view.setting.NyxiaSwitch
+                android:id="@+id/setting_switch"
+                android:layout_width="46dp"
+                android:layout_height="28dp"
+                android:importantForAccessibility="no"
+                android:layout_marginStart="12dp" />
 
         <ImageView
                 android:id="@+id/setting_arrow"
                 android:layout_width="18dp"
                 android:layout_height="18dp"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="10dp"
                 android:contentDescription="@null"
                 android:focusable="false"
                 android:src="@drawable/nx_go"
@@ -77,15 +77,8 @@
     <View
             android:id="@+id/setting_divider"
             android:layout_width="match_parent"
-            android:layout_height="1dp"
+            android:layout_height="0.5dp"
             android:layout_marginStart="62dp"
             android:layout_marginEnd="14dp"
             android:background="@color/surface_variant" />
-
-    <FrameLayout
-            android:id="@+id/setting_footer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="17dp"
-            android:paddingEnd="17dp" />
 </LinearLayout>

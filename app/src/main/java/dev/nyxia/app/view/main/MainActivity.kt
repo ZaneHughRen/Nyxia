@@ -1,13 +1,22 @@
 package dev.nyxia.app.view.main
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.net.VpnService
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
+import android.view.MotionEvent
 import android.view.View
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
 import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.widget.doAfterTextChanged
@@ -43,6 +52,11 @@ class MainActivity : LoadingActivity() {
     private val fragmentList = mutableListOf<AppsFragment>()
 
     private var currentUser = 0
+
+    private var searchOpen = false
+    private val density: Float get() = resources.displayMetrics.density
+    private val dotViews = mutableListOf<View>()
+    private val dotWidthAnimators = mutableListOf<ValueAnimator>()
 
     companion object {
         private const val TAG = "MainActivity"
@@ -293,15 +307,16 @@ class MainActivity : LoadingActivity() {
 
     private val appCounts = mutableMapOf<Int, Int>()
     val homeQuery: String get() = viewBinding.homeQuery.text.toString()
-    val isSearchOpen: Boolean get() = viewBinding.homeQuery.visibility == View.VISIBLE
+    val isSearchOpen: Boolean get() = searchOpen
 
     private fun initHeader() = with(viewBinding) {
         val preferences = PreferenceManager.getDefaultSharedPreferences(this@MainActivity)
-        val dark = preferences.getBoolean("dark_mode", false)
-        homeTheme.setImageResource(if (dark) R.drawable.nx_sun else R.drawable.nx_moon)
+        homeTheme.setImageResource(if (preferences.getBoolean("dark_mode", false)) R.drawable.nx_sun else R.drawable.nx_moon)
         homeTheme.setOnClickListener {
-            preferences.edit { putBoolean("dark_mode", !dark) }
-            AppCompatDelegate.setDefaultNightMode(if (dark) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES)
+            val enabled = !preferences.getBoolean("dark_mode", false)
+            preferences.edit { putBoolean("dark_mode", enabled) }
+            homeTheme.setImageResource(if (enabled) R.drawable.nx_sun else R.drawable.nx_moon)
+            AppCompatDelegate.setDefaultNightMode(if (enabled) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO)
         }
         homeSettings.setOnClickListener { SettingActivity.start(this@MainActivity) }
         homeHero.setOnClickListener { showSpaces() }
@@ -311,26 +326,120 @@ class MainActivity : LoadingActivity() {
             homeHero.visibility = View.GONE
             homeDots.visibility = View.GONE
         }
-        val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        homeSearch.setOnClickListener {
-            val opening = homeQuery.visibility != View.VISIBLE
-            homeQuery.visibility = if (opening) View.VISIBLE else View.GONE
-            homeSectionTitle.visibility = if (opening) View.GONE else View.VISIBLE
-            homeSearch.setImageResource(if (opening) R.drawable.nx_close else R.drawable.nx_search)
-            homeSearch.contentDescription = getString(if (opening) R.string.cancel else R.string.home_search_title)
-            if (opening) {
-                homeQuery.requestFocus()
-                homeQuery.post { keyboard.showSoftInput(homeQuery, InputMethodManager.SHOW_IMPLICIT) }
-            } else {
-                keyboard.hideSoftInputFromWindow(homeQuery.windowToken, 0)
-                homeQuery.text.clear()
-            }
-        }
+        attachPressFeedback(homeTheme, 0.90f)
+        attachPressFeedback(homeSettings, 0.90f)
+        attachPressFeedback(homeSearch, 0.90f)
+        attachPressFeedback(homeHero, 0.985f)
+        attachPressFeedback(homeFreeze, 0.96f)
+        attachPressFeedback(homeAdd, 0.96f)
+        wireSearch()
         homeQuery.doAfterTextChanged { text ->
             supportFragmentManager.fragments.filterIsInstance<AppsFragment>()
                 .filter { it.view != null }.forEach { it.filterApps(text.toString()) }
         }
         updateSpace()
+    }
+
+    private fun wireSearch() = with(viewBinding) {
+        val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        homeSearch.setOnClickListener { setSearchOpen(!searchOpen, keyboard) }
+    }
+
+    /**
+     * Reveals or hides the search field with a smooth, interruptible cross-fade: both the
+     * title and the field share one slot, so they can swap without a layout jump and a second
+     * tap mid-animation simply retargets the same ViewPropertyAnimators.
+     */
+    private fun setSearchOpen(opening: Boolean, keyboard: InputMethodManager) = with(viewBinding) {
+        searchOpen = opening
+        homeSearch.setImageResource(if (opening) R.drawable.nx_close else R.drawable.nx_search)
+        homeSearch.contentDescription = getString(if (opening) R.string.cancel else R.string.home_search_title)
+
+        homeQuery.animate().cancel()
+        homeSectionTitle.animate().cancel()
+
+        if (animationsEnabled()) {
+            val duration = 220L
+            if (opening) {
+                val fresh = homeQuery.visibility != View.VISIBLE
+                homeQuery.visibility = View.VISIBLE
+                if (fresh) {
+                    homeQuery.alpha = 0f
+                    homeQuery.translationX = 16f * density
+                }
+                homeQuery.animate().alpha(1f).translationX(0f)
+                    .setDuration(duration).setInterpolator(DecelerateInterpolator()).start()
+                homeSectionTitle.animate().alpha(0f)
+                    .setDuration(duration / 2).setInterpolator(AccelerateInterpolator())
+                    .withEndAction { if (searchOpen) homeSectionTitle.visibility = View.GONE }
+                    .start()
+            } else {
+                val titleWasGone = homeSectionTitle.visibility != View.VISIBLE
+                homeSectionTitle.visibility = View.VISIBLE
+                if (titleWasGone) homeSectionTitle.alpha = 0f
+                homeSectionTitle.animate().alpha(1f)
+                    .setDuration(duration).setInterpolator(DecelerateInterpolator()).start()
+                homeQuery.animate().alpha(0f).translationX(16f * density)
+                    .setDuration(duration / 2).setInterpolator(AccelerateInterpolator())
+                    .withEndAction {
+                        if (!searchOpen) {
+                            homeQuery.visibility = View.GONE
+                            homeQuery.alpha = 1f
+                            homeQuery.translationX = 0f
+                        }
+                    }.start()
+            }
+        } else {
+            homeQuery.visibility = if (opening) View.VISIBLE else View.GONE
+            homeSectionTitle.visibility = if (opening) View.GONE else View.VISIBLE
+            homeQuery.alpha = 1f
+            homeQuery.translationX = 0f
+            homeSectionTitle.alpha = 1f
+        }
+
+        if (opening) {
+            homeQuery.requestFocus()
+            homeQuery.post { if (searchOpen) keyboard.showSoftInput(homeQuery, InputMethodManager.SHOW_IMPLICIT) }
+        } else {
+            keyboard.hideSoftInputFromWindow(homeQuery.windowToken, 0)
+            homeQuery.text.clear()
+        }
+    }
+
+    /** True unless the system "animator duration scale" is off (Remove animations / developer 0x). */
+    private fun animationsEnabled(): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                ValueAnimator.areAnimatorsEnabled()
+            } else {
+                Settings.Global.getFloat(
+                    contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+                ) != 0f
+            }
+        } catch (e: Exception) {
+            true
+        }
+    }
+
+    /** Subtle press feedback: dip on touch down, ease back with a gentle overshoot on release. */
+    private fun attachPressFeedback(target: View, pressedScale: Float = 0.96f) {
+        target.setOnTouchListener { v, event ->
+            if (animationsEnabled()) {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        v.animate().cancel()
+                        v.animate().scaleX(pressedScale).scaleY(pressedScale)
+                            .setDuration(90L).setInterpolator(DecelerateInterpolator()).start()
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        v.animate().cancel()
+                        v.animate().scaleX(1f).scaleY(1f)
+                            .setDuration(200L).setInterpolator(OvershootInterpolator(1.2f)).start()
+                    }
+                }
+            }
+            false
+        }
     }
 
     private fun spaceName(id: Int): String = AppManager.mRemarkSharedPreferences
@@ -369,23 +478,86 @@ class MainActivity : LoadingActivity() {
 
     private fun updateSpace() = with(viewBinding) {
         val index = viewPager.currentItem
-        currentUser = fragmentList.getOrNull(index)?.userID ?: return@with
+        val user = fragmentList.getOrNull(index)?.userID ?: return@with
+        val spaceChanged = user != currentUser
+        currentUser = user
         homeSpaceIndex.text = getString(R.string.home_space_index, index + 1)
-        homeSpaceName.text = spaceName(currentUser)
-        homeSpaceModel.text = DeviceSpoofManager.getProfile(currentUser).model
-        val count = appCounts[currentUser]
+        homeSpaceName.text = spaceName(user)
+        homeSpaceModel.text = DeviceSpoofManager.getProfile(user).model
+        val count = appCounts[user]
         homeSpaceCount.text = if (count == null) "" else resources.getQuantityString(R.plurals.home_space_apps, count, count)
-        homeSectionTitle.text = if (homeHero.visibility == View.GONE) spaceName(currentUser) else getString(R.string.home_all_apps)
+        homeSectionTitle.text = if (homeHero.visibility == View.GONE) spaceName(user) else getString(R.string.home_all_apps)
+        if (dotViews.size != fragmentList.size) buildDots()
+        animateDots(index, animationsEnabled())
+        if (spaceChanged) pulseHeroMeta()
+    }
+
+    /** The active page pill lives inside a per-page dot; both widths animate so it slides. */
+    private fun buildDots() = with(viewBinding) {
         homeDots.removeAllViews()
-        val gap = (3 * resources.displayMetrics.density).toInt()
-        fragmentList.indices.forEach { i ->
+        dotViews.clear()
+        cancelDotAnimators()
+        val gap = (3 * density).toInt()
+        val size = (6 * density).toInt()
+        val color = ContextCompat.getColor(this@MainActivity, R.color.primary_text)
+        fragmentList.indices.forEach {
             val dot = View(this@MainActivity)
-            dot.setBackgroundResource(if (i == index) R.drawable.home_dot_active else R.drawable.home_dot_inactive)
-            dot.alpha = if (i == index) 1f else 0.23f
-            val lp = android.widget.LinearLayout.LayoutParams(-2, -2)
+            dot.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = size / 2f
+                setColor(color)
+            }
+            val lp = android.widget.LinearLayout.LayoutParams(size, size)
             lp.setMargins(gap, 0, gap, 0)
             homeDots.addView(dot, lp)
+            dotViews.add(dot)
         }
+    }
+
+    private fun animateDots(activeIndex: Int, animate: Boolean) {
+        if (dotViews.size != fragmentList.size) buildDots()
+        cancelDotAnimators()
+        val size = (6 * density).toInt()
+        val activeWidth = (18 * density).toInt()
+        dotViews.forEachIndexed { i, dot ->
+            val isActive = i == activeIndex
+            val targetWidth = if (isActive) activeWidth else size
+            val targetAlpha = if (isActive) 1f else 0.23f
+            val lp = dot.layoutParams as android.widget.LinearLayout.LayoutParams
+            dot.animate().cancel()
+            if (animate && dot.isAttachedToWindow && lp.width != targetWidth) {
+                dotWidthAnimators.add(ValueAnimator.ofInt(lp.width, targetWidth).apply {
+                    duration = 240L
+                    interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+                    addUpdateListener {
+                        lp.width = it.animatedValue as Int
+                        dot.requestLayout()
+                    }
+                    start()
+                })
+                dot.animate().alpha(targetAlpha)
+                    .setDuration(240L).setInterpolator(PathInterpolator(0.2f, 0f, 0f, 1f)).start()
+            } else {
+                lp.width = targetWidth
+                dot.requestLayout()
+                dot.alpha = targetAlpha
+            }
+        }
+    }
+
+    private fun cancelDotAnimators() {
+        dotWidthAnimators.forEach { it.cancel() }
+        dotWidthAnimators.clear()
+    }
+
+    /** Gentle content fade when the visible space actually changes, so text swaps don't snap. */
+    private fun pulseHeroMeta() {
+        if (!animationsEnabled()) return
+        val meta = viewBinding.homeSpaceMeta
+        meta.animate().cancel()
+        meta.alpha = 0.2f
+        meta.animate().alpha(1f)
+            .setDuration(280L).setInterpolator(DecelerateInterpolator()).start()
     }
 
     private fun initViewPager() {

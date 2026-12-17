@@ -16,9 +16,11 @@ class SettingActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.setting, true)
-        supportFragmentManager.beginTransaction()
+        if (savedInstanceState == null) {
+            supportFragmentManager.beginTransaction()
                 .replace(R.id.fragment, SettingFragment())
                 .commit()
+        }
     }
 
     companion object{

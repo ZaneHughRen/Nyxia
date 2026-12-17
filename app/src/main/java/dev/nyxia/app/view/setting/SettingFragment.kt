@@ -1,7 +1,7 @@
 package dev.nyxia.app.view.setting
 
 import android.content.Intent
-import android.net.Uri
+import android.view.View
 import android.net.VpnService
 import android.os.Bundle
 import android.os.Build
@@ -12,8 +12,6 @@ import androidx.preference.PreferenceManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
-import androidx.preference.PreferenceGroupAdapter
-import top.niunaijun.blackbox.BlackBoxCore
 import dev.nyxia.app.R
 import dev.nyxia.app.app.AppFreezeManager
 import dev.nyxia.app.app.AppManager
@@ -27,224 +25,114 @@ import java.util.Locale
 
 class SettingFragment : PreferenceFragmentCompat() {
 
-    private lateinit var vpnPref: SettingPreference
+    private val vpnPermissionResult = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val allowed = result.resultCode == android.app.Activity.RESULT_OK && Build.VERSION.SDK_INT < 34
+        AppManager.mBlackBoxLoader.invalidUseVpnNetwork(allowed)
+        findPreference<SettingPreference>("use_vpn_network")?.updateChecked(allowed)
+        toast(if (allowed) R.string.restart_module else R.string.vpn_denied)
+    }
 
-    private val vpnPermissionResult =
-            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                if (!::vpnPref.isInitialized) {
-                    return@registerForActivityResult
-                }
-                if (result.resultCode == android.app.Activity.RESULT_OK) {
-                    AppManager.mBlackBoxLoader.invalidUseVpnNetwork(true)
-                    vpnPref.setSwitchChecked(true)
-                    toast(R.string.restart_module)
-                } else {
-                    AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                    vpnPref.setSwitchChecked(false)
-                    toast(R.string.vpn_denied)
-                }
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        setDivider(null)
+        val inset = (16 * resources.displayMetrics.density).toInt()
+        listView.apply {
+            setPadding(inset, 0, inset, inset * 2)
+            clipToPadding = false
+            itemAnimator = null
+            if (savedInstanceState == null) {
+                alpha = 0f
+                translationY = inset * 0.6f
+                animate().alpha(1f).translationY(0f).setDuration(220)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
             }
+        }
+    }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.setting, rootKey)
+        val loader = AppManager.mBlackBoxLoader
+        val defaults = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        val clipboard = requireContext().getSharedPreferences("CompatRules", android.content.Context.MODE_PRIVATE)
 
-        initClipboardShare()
-        initDarkMode()
-
-        initHostSigningFallback()
-        initInstantFreezeButton()
-
-        if (Build.VERSION.SDK_INT >= 34) {
-            val vpnPref = findPreference<SettingPreference>("use_vpn_network")
-            if (vpnPref != null) {
-                try {
-                    AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                } catch (_: Exception) {
-                }
-                vpnPref.setSwitchChecked(false, false)
-                vpnPref.isEnabled = false
-                vpnPref.summary = getString(R.string.vpn_not_supported_android14)
-            }
-        }
-
-        bindEngineSwitch("root_hide") { AppManager.mBlackBoxLoader.hideRoot() }
-        bindEngineSwitch("daemon_enable") { AppManager.mBlackBoxLoader.daemonEnable() }
-        bindEngineSwitch("use_vpn_network") { AppManager.mBlackBoxLoader.useVpnNetwork() }
-        bindEngineSwitch("disable_flag_secure") { AppManager.mBlackBoxLoader.disableFlagSecure() }
-
-        initSendLogs()
-        initAboutLinks()
-    }
-
-    /**
-     * Mirrors an engine switch into its row. Turning it on asks for confirmation
-     * first, so every toggle goes through [SettingPreference.onSwitchClick].
-     */
-    private fun bindEngineSwitch(
-            key: String,
-            readValue: () -> Boolean
-    ) {
-        val pref = findPreference<SettingPreference>(key) ?: return
-        val checked = runCatching { readValue() }.getOrDefault(false)
-        pref.makeSwitchRow()
-        pref.setSwitchChecked(checked, false)
-
-        pref.onSwitchClick = {
-            val wasChecked = pref.switchChecked
-            if (wasChecked) {
-                when (key) {
-                    "use_vpn_network" -> AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                    "disable_flag_secure" -> AppManager.mBlackBoxLoader.invalidDisableFlagSecure(false)
-                    "root_hide" -> AppManager.mBlackBoxLoader.invalidHideRoot(false)
-                    "daemon_enable" -> AppManager.mBlackBoxLoader.invalidDaemonEnable(false)
-                }
-                pref.setSwitchChecked(false)
-                toast(R.string.restart_module)
-            } else {
-                confirmEnable(key, pref)
-            }
-        }
-    }
-
-    /** Asks before a switch is turned on; only after confirmation is it applied. */
-    private fun confirmEnable(key: String, pref: SettingPreference) {
-        if (key == "use_vpn_network") {
-            if (Build.VERSION.SDK_INT >= 34) {
-                toast(R.string.vpn_not_supported_android14)
-                pref.setSwitchChecked(false)
-                return
-            }
-            val vpnIntent = VpnService.prepare(requireContext())
-            if (vpnIntent == null) {
-                AppManager.mBlackBoxLoader.invalidUseVpnNetwork(true)
-                pref.setSwitchChecked(true)
-                toast(R.string.restart_module)
-            } else {
-                vpnPref = pref
-                vpnPermissionResult.launch(vpnIntent)
-            }
-            return
-        }
-        if (key == "host_signing_fallback" || key == "freeze_app_instantly") {
-            // These rows confirm inside their own preference change listener.
-            pref.setSwitchChecked(false)
-            return
-        }
-        val titleRes: Int
-        val messageRes: Int
-        when (key) {
-            "disable_flag_secure" -> {
-                titleRes = R.string.disable_flag_secure
-                messageRes = R.string.disable_flag_secure_summary
-            }
-            "root_hide" -> {
-                titleRes = R.string.hide_root
-                messageRes = R.string.root_hide_confirm
-            }
-            "daemon_enable" -> {
-                titleRes = R.string.daemon_enable
-                messageRes = R.string.daemon_enable_confirm
-            }
-            else -> return
-        }
-        AlertDialog.Builder(requireContext())
-                .setTitle(titleRes)
-                .setMessage(messageRes)
-                .setPositiveButton(R.string.enable) { _, _ ->
-                    applySwitch(key, true)
-                    pref.setSwitchChecked(true)
-                    toast(R.string.restart_module)
-                }
-                .setNegativeButton(R.string.cancel) { _, _ ->
-                    pref.setSwitchChecked(false)
-                }
-                .show()
-    }
-
-    private fun applySwitch(key: String, value: Boolean) {
-        when (key) {
-            "root_hide" -> AppManager.mBlackBoxLoader.invalidHideRoot(value)
-            "daemon_enable" -> AppManager.mBlackBoxLoader.invalidDaemonEnable(value)
-            "disable_flag_secure" -> AppManager.mBlackBoxLoader.invalidDisableFlagSecure(value)
-        }
-    }
-
-    private fun initInstantFreezeButton() {
-        val pref = findPreference<SettingPreference>("freeze_app_instantly") ?: return
-        pref.makeSwitchRow()
-        pref.setSwitchChecked(AppFreezeManager.isInstantFreezeButtonEnabled(), false)
-        pref.onSwitchClick = {
-            val wasChecked = pref.switchChecked
-            if (wasChecked) {
-                AppFreezeManager.setInstantFreezeButtonEnabled(false)
-                pref.setSwitchChecked(false)
-            } else {
-                confirmEnable("freeze_app_instantly", pref)
-            }
-        }
-    }
-
-    private fun initHostSigningFallback() {
-        val pref = findPreference<SettingPreference>("host_signing_fallback") ?: return
-        val sp = PreferenceManager.getDefaultSharedPreferences(requireContext())
-        pref.makeSwitchRow()
-        pref.setSwitchChecked(sp.getBoolean(pref.key, false), false)
-        pref.onSwitchClick = {
-            val wasChecked = pref.switchChecked
-            if (wasChecked) {
-                PreferenceManager.getDefaultSharedPreferences(requireContext())
-                        .edit().putBoolean(pref.key, false).apply()
-                pref.setSwitchChecked(false)
-                toast(R.string.restart_module)
-            } else {
-                confirmEnable("host_signing_fallback", pref)
-            }
-        }
-    }
-
-    private fun initClipboardShare() {
-        val pref = findPreference<SettingPreference>("allow_share_clipboard") ?: return
-        var checked = true
-        try {
-            val sp = requireContext().getSharedPreferences(
-                "CompatRules", android.content.Context.MODE_PRIVATE)
-            checked = sp.getBoolean("allow_share_clipboard", true)
-        } catch (_: Exception) {
-        }
-        pref.makeSwitchRow()
-        pref.setSwitchChecked(checked, false)
-        pref.onSwitchClick = {
-            val next = !pref.switchChecked
-            try {
-                val sp = requireContext().getSharedPreferences(
-                    "CompatRules", android.content.Context.MODE_MULTI_PROCESS)
-                sp.edit().putBoolean("allow_share_clipboard", next).apply()
-            } catch (_: Exception) {
-            }
-            pref.setSwitchChecked(next)
-        }
-    }
-
-    private fun initDarkMode() {
-        val darkModePref = findPreference<SettingPreference>("dark_mode") ?: return
-
-        // Ensure UI reflects persisted preference (in case delegate was changed elsewhere).
-        var checked = false
-        try {
-            val sp = PreferenceManager.getDefaultSharedPreferences(requireContext())
-            checked = sp.getBoolean("dark_mode", false)
-        } catch (_: Exception) {
-        }
-        darkModePref.makeSwitchRow()
-        darkModePref.setSwitchChecked(checked, false)
-        darkModePref.onSwitchClick = {
-            val enabled = !darkModePref.switchChecked
-            darkModePref.setSwitchChecked(enabled)
+        bindSwitch("dark_mode", defaults.getBoolean("dark_mode", false)) { enabled ->
+            defaults.edit().putBoolean("dark_mode", enabled).apply()
             AppCompatDelegate.setDefaultNightMode(
                 if (enabled) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
             )
-            // Apply immediately.
-            activity?.recreate()
+        }
+        bindSwitch("allow_share_clipboard", clipboard.getBoolean("allow_share_clipboard", true)) {
+            clipboard.edit().putBoolean("allow_share_clipboard", it).apply()
+        }
+        bindSwitch("freeze_app_instantly", AppFreezeManager.isInstantFreezeButtonEnabled(),
+            R.string.freeze_app_instantly_dialog_title, R.string.freeze_app_instantly_dialog_message) {
+            AppFreezeManager.setInstantFreezeButtonEnabled(it)
+        }
+        bindSwitch("host_signing_fallback", defaults.getBoolean("host_signing_fallback", false),
+            R.string.host_signing_fallback_dialog_title, R.string.host_signing_fallback_dialog_message, true) {
+            defaults.edit().putBoolean("host_signing_fallback", it).apply()
+        }
+        bindSwitch("root_hide", loader.hideRoot(), R.string.hide_root, R.string.root_hide_confirm,
+            true, loader::invalidHideRoot)
+        bindSwitch("daemon_enable", loader.daemonEnable(), R.string.daemon_enable, R.string.daemon_enable_confirm,
+            true, loader::invalidDaemonEnable)
+        bindSwitch("disable_flag_secure", loader.disableFlagSecure(), R.string.disable_flag_secure,
+            R.string.disable_flag_secure_summary, true, loader::invalidDisableFlagSecure)
+
+        val vpn = requireNotNull(findPreference<SettingPreference>("use_vpn_network"))
+        if (Build.VERSION.SDK_INT >= 34) {
+            if (loader.useVpnNetwork()) loader.invalidUseVpnNetwork(false)
+            vpn.isEnabled = false
+            vpn.summary = getString(R.string.vpn_not_supported_android14)
+        } else {
+            vpn.updateChecked(loader.useVpnNetwork())
+            vpn.onSwitchClick = {
+                val enable = !vpn.switchChecked
+                val intent = if (enable) VpnService.prepare(requireContext()) else null
+                if (intent != null) {
+                    vpnPermissionResult.launch(intent)
+                } else {
+                    loader.invalidUseVpnNetwork(enable)
+                    vpn.updateChecked(enable)
+                    toast(R.string.restart_module)
+                }
+            }
+        }
+        findPreference<Preference>("gms_manager")?.setOnPreferenceClickListener {
+            showGmsSettings()
+            true
+        }
+        initSendLogs()
+    }
+
+    private fun bindSwitch(
+        key: String,
+        initial: Boolean,
+        title: Int = 0,
+        message: Int = 0,
+        restart: Boolean = false,
+        save: (Boolean) -> Unit
+    ) {
+        val pref = requireNotNull(findPreference<SettingPreference>(key))
+        pref.updateChecked(initial)
+        fun commit(enabled: Boolean) {
+            save(enabled)
+            pref.updateChecked(enabled)
+            if (restart) toast(R.string.restart_module)
+        }
+        pref.onSwitchClick = {
+            if (!pref.switchChecked && message != 0) {
+                AlertDialog.Builder(requireContext())
+                    .setTitle(title)
+                    .setMessage(message)
+                    .setPositiveButton(R.string.enable) { _, _ -> commit(true) }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            } else {
+                commit(!pref.switchChecked)
+            }
         }
     }
 
@@ -268,39 +156,6 @@ class SettingFragment : PreferenceFragmentCompat() {
                 }
             }.start()
             true
-        }
-    }
-
-    private fun initAboutLinks() {
-        val linkMap = mapOf(
-            "about_owner" to "https://github.com/ZaneHughRen",
-            "about_newblackbox" to "https://github.com/ALEX5402/NewBlackbox",
-            "about_virtualapp" to "https://github.com/asLody/VirtualApp",
-            "about_virtualapk" to "https://github.com/didi/VirtualAPK",
-            "about_dobby" to "https://github.com/jmpews/Dobby",
-            "about_xdl" to "https://github.com/hexhacking/xDL",
-            "about_blackreflection" to "https://github.com/CodingGay/BlackReflection",
-            "about_freereflection" to "https://github.com/tiann/FreeReflection"
-        )
-
-        for ((key, url) in linkMap) {
-            findPreference<Preference>(key)?.setOnPreferenceClickListener {
-                openLink(url)
-                true
-            }
-        }
-
-        findPreference<SettingPreference>("about_ai_note")?.apply {
-            isSelectable = false
-            showArrow = false
-        }
-    }
-
-    private fun openLink(url: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: Exception) {
-            toast(R.string.share_logs_failed)
         }
     }
 

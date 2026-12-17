@@ -92,6 +92,7 @@
                 android:src="@drawable/nyxia_space_art" />
 
             <LinearLayout
+                android:id="@+id/home_space_meta"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
@@ -209,31 +210,39 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/home_dots">
-        <TextView
-            android:id="@+id/home_section_title"
+
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:text="@string/home_all_apps"
-            android:textColor="@color/primary_text"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-        <EditText
-            android:id="@+id/home_query"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:background="@drawable/nx_group"
-            android:paddingHorizontal="14dp"
-            android:hint="@string/home_search_hint"
-            android:imeOptions="actionSearch"
-            android:inputType="text"
-            android:saveEnabled="false"
-            android:textSize="16sp"
-            android:visibility="gone" />
+            android:layout_weight="1">
+
+            <TextView
+                android:id="@+id/home_section_title"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="@string/home_all_apps"
+                android:textColor="@color/primary_text"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/home_query"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_gravity="center_vertical"
+                android:background="@drawable/nx_group"
+                android:paddingHorizontal="14dp"
+                android:hint="@string/home_search_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:saveEnabled="false"
+                android:textSize="16sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
         <ImageButton
             android:id="@+id/home_search"
             android:layout_width="48dp"
