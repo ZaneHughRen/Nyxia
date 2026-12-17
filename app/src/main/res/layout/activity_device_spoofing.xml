@@ -112,7 +112,8 @@
                     <EditText
                             android:id="@+id/device_manufacturer_edit"
                             android:layout_width="0dp"
-                            android:layout_height="44dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
                             android:layout_weight="1"
                             android:background="@null"
                             android:gravity="end|center_vertical"
@@ -145,7 +146,8 @@
                     <EditText
                             android:id="@+id/device_model_edit"
                             android:layout_width="0dp"
-                            android:layout_height="44dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
                             android:layout_weight="1"
                             android:background="@null"
                             android:gravity="end|center_vertical"
@@ -178,7 +180,8 @@
                     <EditText
                             android:id="@+id/android_id_edit"
                             android:layout_width="0dp"
-                            android:layout_height="44dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
                             android:layout_weight="1"
                             android:background="@null"
                             android:fontFamily="monospace"

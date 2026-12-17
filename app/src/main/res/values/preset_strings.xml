@@ -1,0 +1,12 @@
+<resources>
+    <string name="preset_choose_maker">Choose manufacturer</string>
+    <string name="preset_xiaomi">Xiaomi · Redmi</string>
+    <string name="preset_huawei">HUAWEI</string>
+    <string name="preset_honor">HONOR</string>
+    <string name="preset_oneplus">OnePlus</string>
+    <string name="preset_samsung">Samsung</string>
+    <plurals name="preset_models">
+        <item quantity="one">%1$d model</item>
+        <item quantity="other">%1$d models</item>
+    </plurals>
+</resources>

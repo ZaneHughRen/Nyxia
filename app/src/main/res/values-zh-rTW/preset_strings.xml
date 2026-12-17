@@ -1,0 +1,11 @@
+<resources>
+    <string name="preset_choose_maker">選擇廠商</string>
+    <string name="preset_xiaomi">小米 · Redmi</string>
+    <string name="preset_huawei">華為</string>
+    <string name="preset_honor">榮耀</string>
+    <string name="preset_oneplus">一加</string>
+    <string name="preset_samsung">三星</string>
+    <plurals name="preset_models">
+        <item quantity="other">%1$d 款機型</item>
+    </plurals>
+</resources>

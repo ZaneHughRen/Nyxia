@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AlertDialog
+import androidx.core.os.bundleOf
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import dev.nyxia.app.R
 import dev.nyxia.app.app.AppManager
 import dev.nyxia.app.databinding.ActivityDeviceSpoofingBinding
@@ -70,25 +73,36 @@ class DeviceSpoofingActivity : BaseActivity() {
             }
         }
         wechatTabletRow.setOnClickListener { wechatTablet.toggle() }
-        fun select(preset: Preset) {
+        fun select(preset: Preset, randomizeId: Boolean = false) {
             deviceManufacturerEdit.setText(preset.manufacturer)
             deviceModelEdit.setText(preset.model)
+            if (randomizeId) androidIdEdit.setText(DeviceSpoofManager.randomAndroidId())
+            val fields = listOfNotNull(deviceManufacturerEdit, deviceModelEdit, androidIdEdit.takeIf { randomizeId })
+            fields.forEach { field ->
+                field.animate().cancel()
+                field.alpha = 0.45f
+                field.translationY = 4f * resources.displayMetrics.density
+                field.animate().alpha(1f).translationY(0f).setDuration(180).start()
+            }
         }
         randomizeButton.setOnClickListener {
-            select(presets.filterNot { it.model == deviceModelEdit.text.toString() }.random())
-            androidIdEdit.setText(DeviceSpoofManager.randomAndroidId())
+            select(presets.filterNot { it.model == deviceModelEdit.text.toString() }.random(), randomizeId = true)
+        }
+        supportFragmentManager.setFragmentResultListener(DevicePresetSheet.RESULT, this@DeviceSpoofingActivity) { _, result ->
+            val preset = presets.first { it.model == result.getString("model") }
+            select(preset)
+            toast(R.string.device_preset_loaded)
         }
         presetButton.setOnClickListener {
-            // 直接列出全部机型：品牌 + 型号两行，单个列表。
-            val labels = presets.map { "${it.label}\n${it.model}" }.toTypedArray()
-            AlertDialog.Builder(this@DeviceSpoofingActivity)
-                .setTitle(R.string.device_presets)
-                .setItems(labels) { _, position ->
-                    select(presets[position])
-                    toast(R.string.device_preset_loaded)
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            if (supportFragmentManager.findFragmentByTag(DevicePresetSheet.RESULT) != null) return@setOnClickListener
+            WindowInsetsControllerCompat(window, root).hide(WindowInsetsCompat.Type.ime())
+            currentFocus?.clearFocus()
+            DevicePresetSheet().apply {
+                arguments = bundleOf(
+                    "manufacturer" to deviceManufacturerEdit.text.toString().trim(),
+                    "model" to deviceModelEdit.text.toString().trim()
+                )
+            }.showNow(supportFragmentManager, DevicePresetSheet.RESULT)
         }
         acceptChangeButton.setOnClickListener {
             val manufacturer = deviceManufacturerEdit.text.toString().trim()
@@ -131,10 +145,10 @@ class DeviceSpoofingActivity : BaseActivity() {
         viewBinding.androidIdEdit.setText(profile.androidId)
     }
 
-    private class Preset(val label: String, val manufacturer: String, val model: String)
+    internal class Preset(val label: String, val manufacturer: String, val model: String)
 
     companion object {
-        private val presets = listOf(
+        internal val presets = listOf(
             Preset("Xiaomi 15", "Xiaomi", "24129PN74C"),
             Preset("Xiaomi 14", "Xiaomi", "23127PN0CC"),
             Preset("Xiaomi 14 Ultra", "Xiaomi", "24031PN0DC"),
