@@ -9,6 +9,7 @@
     <string name="home_search_hint">Search name or package</string>
     <string name="home_search_pick_space">Choose a space</string>
     <string name="home_space_index" translatable="false">SPACE %1$02d</string>
+    <string name="home_space_new">New space</string>
     <plurals name="home_space_apps">
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>

@@ -93,5 +93,15 @@
 
     </dev.nyxia.app.view.setting.SettingCategory>
 
+    <dev.nyxia.app.view.setting.SettingCategory app:title="@string/about_title">
+
+        <dev.nyxia.app.view.setting.SettingPreference
+                app:key="about_entry"
+                app:title="@string/about_entry_title"
+                app:setting_icon="@drawable/nx_info"
+                app:iconSpaceReserved="false" />
+
+    </dev.nyxia.app.view.setting.SettingCategory>
+
 
 </PreferenceScreen>

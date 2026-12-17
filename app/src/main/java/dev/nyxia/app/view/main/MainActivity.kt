@@ -30,16 +30,20 @@ import androidx.core.content.edit
 import androidx.viewpager2.widget.ViewPager2
 import com.afollestad.materialdialogs.MaterialDialog
 import com.afollestad.materialdialogs.input.input
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import top.niunaijun.blackbox.BlackBoxCore
 import dev.nyxia.app.R
 import dev.nyxia.app.app.App
 import dev.nyxia.app.app.AppFreezeManager
 import dev.nyxia.app.app.AppManager
 import dev.nyxia.app.databinding.ActivityMainBinding
+import dev.nyxia.app.databinding.DialogSpaceSheetBinding
+import dev.nyxia.app.databinding.ItemSpaceRowBinding
 import dev.nyxia.app.util.inflate
 import dev.nyxia.app.util.toast
 import dev.nyxia.app.view.apps.AppsFragment
 import dev.nyxia.app.view.base.LoadingActivity
+import dev.nyxia.app.view.base.SmoothCardDrawable
 import dev.nyxia.app.view.list.ListActivity
 import dev.nyxia.app.view.setting.SettingActivity
 
@@ -446,17 +450,73 @@ class MainActivity : LoadingActivity() {
         .getString("Remark$id", null)?.takeIf { it.isNotBlank() }
         ?: if (id == 0) getString(R.string.detail_space_personal) else getString(R.string.detail_space_number, id)
 
+    /**
+     * Expands the current space into a native bottom sheet: a scrollable list of every space
+     * (the active one checked), then rename / device actions. Selection keeps the original
+     * behaviour - tapping a row pages the ViewPager to it, and the trailing "new space" page is
+     * just another row. Material's own slide is the only entrance animation, so the system
+     * "remove animations" setting is respected without extra work.
+     */
     private fun showSpaces() {
-        val labels = fragmentList.map { spaceName(it.userID) } +
-            listOf(getString(R.string.home_space_rename), getString(R.string.device_spoofing))
-        AlertDialog.Builder(this).setTitle(R.string.home_search_pick_space)
-            .setItems(labels.toTypedArray()) { _, index ->
-                when (index) {
-                    fragmentList.size -> renameSpace(currentUser)
-                    fragmentList.size + 1 -> DeviceSpoofingActivity.start(this, currentUser)
-                    else -> viewBinding.viewPager.setCurrentItem(index, true)
+        try {
+            val sheet = DialogSpaceSheetBinding.inflate(layoutInflater)
+
+            sheet.root.background = SmoothCardDrawable(
+                ContextCompat.getColor(this, R.color.surface), 26f * density, true
+            )
+
+            val dialog = BottomSheetDialog(this, R.style.ThemeOverlay_Nyxia_GridSheet).apply {
+                setContentView(sheet.root)
+                setCanceledOnTouchOutside(true)
+            }
+
+            val ink = ContextCompat.getColor(this, R.color.primary_text)
+            val gold = ContextCompat.getColor(this, R.color.nyxia_gold)
+            val list = sheet.spaceSheetList
+            list.removeAllViews()
+            fragmentList.forEachIndexed { index, fragment ->
+                val uid = fragment.userID
+                val isNew = index == fragmentList.lastIndex
+                val active = uid == currentUser
+                val row = ItemSpaceRowBinding.inflate(layoutInflater, list, false)
+                if (isNew) {
+                    row.spaceRowName.text = getString(R.string.home_space_new)
+                    row.spaceRowSub.visibility = View.GONE
+                    row.spaceRowIcon.setImageResource(R.drawable.nx_plus)
+                } else {
+                    row.spaceRowName.text = spaceName(uid)
+                    val label = getString(R.string.home_space_index, index + 1)
+                    val count = appCounts[uid]
+                    row.spaceRowSub.text = if (count != null)
+                        "$label · " + resources.getQuantityString(R.plurals.home_space_apps, count, count)
+                    else label
                 }
-            }.setNegativeButton(R.string.cancel, null).show()
+                row.spaceRowCheck.visibility = if (active) View.VISIBLE else View.GONE
+                row.spaceRowName.setTextColor(if (active) gold else ink)
+                row.spaceRowIcon.imageTintList = ColorStateList.valueOf(if (active) gold else ink)
+                row.root.setOnClickListener {
+                    dialog.dismiss()
+                    if (index in fragmentList.indices) {
+                        viewBinding.viewPager.setCurrentItem(index, true)
+                    }
+                }
+                list.addView(row.root)
+            }
+
+            sheet.spaceActionRename.setOnClickListener {
+                dialog.dismiss()
+                renameSpace(currentUser)
+            }
+            sheet.spaceActionDevice.setOnClickListener {
+                dialog.dismiss()
+                DeviceSpoofingActivity.start(this, currentUser)
+            }
+            sheet.spaceSheetCancel.setOnClickListener { dialog.dismiss() }
+
+            dialog.show()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing space sheet: ${e.message}")
+        }
     }
 
     private fun renameSpace(id: Int) {

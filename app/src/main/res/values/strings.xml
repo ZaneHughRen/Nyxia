@@ -82,7 +82,7 @@
     <string name="permission_setting">Setting</string>
     <string name="no_reminders">No Reminders</string>
     <string name="app_stop">Stop Running</string>
-    <string name="app_stop_hint">Do you want to stop %s forcibly?</string>
+    <string name="app_stop_hint">Stop %s in this space? Unsaved changes may be lost.</string>
     <string name="is_stop">%s is Stopped</string>
     <string name="app_freeze_options">Freeze Options</string>
     <string name="app_freeze_options_hint">Should %s stay out of automatic freezing when you leave Nyxia?</string>
@@ -99,7 +99,7 @@
     <string name="shealth_login_fallback_dialog_message">Enable a fallback sign-in path that opens the phone Samsung Account app (outside Nyxia). Default behavior stays in Nyxia and should use a browser-based flow.</string>
     <string name="shealth_login_fallback_enabled">Samsung login fallback enabled for this app</string>
     <string name="shealth_login_fallback_disabled">Samsung login fallback disabled for this app</string>
-    <string name="app_clear_hint">Clear Data for %s?</string>
+    <string name="app_clear_hint">All local data for %s in this space will be erased. This cannot be undone.</string>
     <string name="app_remove">Uninstall App</string>
     <string name="app_shortcut">Create Shortcut</string>
     <string name="shortcut_name">Shortcut Name</string>
@@ -116,7 +116,7 @@
     <string name="uninstall_success">Uninstalled Successfully</string>
     <string name="uninstall_fail">Uninstalled Failed</string>
     <string name="uninstall_app">Uninstall App</string>
-    <string name="uninstall_app_hint">Uninstall %s, and relevant data will be cleared after uninstallation?</string>
+    <string name="uninstall_app_hint">Remove %s and its data from this space? This cannot be undone.</string>
     <string name="uninstall_module">Uninstall Module</string>
     <string name="uninstall_module_hint">Do you want to uninstall this module? It will no longer work after uninstallation?</string>
     <string name="remove_success">Removed Successfully</string>

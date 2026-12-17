@@ -1,22 +1,28 @@
 package dev.nyxia.app.view.apps
 
-import android.graphics.Point
 import android.os.Bundle
 import android.text.TextUtils
 import android.util.Log
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import cbfg.rvadapter.RVAdapter
-import com.afollestad.materialdialogs.MaterialDialog
+import android.app.Dialog
+import android.content.res.ColorStateList
+import androidx.core.content.ContextCompat
+import dev.nyxia.app.databinding.DialogAppActionBinding
+import dev.nyxia.app.view.base.SmoothCardDrawable
+import dev.nyxia.app.view.base.cardDialog
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import top.niunaijun.blackbox.BlackBoxCore
 import dev.nyxia.app.R
@@ -31,7 +37,6 @@ import dev.nyxia.app.databinding.GridAppSheetBinding
 import dev.nyxia.app.view.base.LoadingActivity
 import dev.nyxia.app.view.main.MainActivity
 import java.util.*
-import kotlin.math.abs
 
 
 
@@ -45,13 +50,12 @@ class AppsFragment : Fragment() {
 
     private val viewBinding: FragmentAppsBinding by inflate()
 
-    private var popupMenu: PopupMenu? = null
 
     // Full ordered list from the ViewModel; the adapter shows a filtered view of it.
     private var allApps: List<AppInfo> = emptyList()
     private var query: String = ""
-    private var sheetBinding: GridAppSheetBinding? = null
-    private var sheetShowing: Boolean = false
+    private var appSheet: BottomSheetDialog? = null
+    private var actionDialog: Dialog? = null
 
     companion object {
         private const val TAG = "AppsFragment"
@@ -119,7 +123,6 @@ class AppsFragment : Fragment() {
                 launchApp(data)
             }
 
-            interceptTouch()
             setOnLongClick()
             return viewBinding.root
         } catch (e: Exception) {
@@ -142,7 +145,7 @@ class AppsFragment : Fragment() {
         super.onResume()
         // Freeze state or the global auto-freeze switch may have changed while away.
         try {
-            if (sheetShowing) dismissAppSheet()
+            dismissAppSheet()
             if (this::mAdapter.isInitialized) mAdapter.notifyDataSetChanged()
         } catch (e: Exception) {
             Log.e(TAG, "Error in onResume: ${e.message}")
@@ -171,75 +174,6 @@ class AppsFragment : Fragment() {
     }
 
     
-    private fun interceptTouch() {
-        try {
-            val point = Point()
-            var isScrolling = false
-            var scrollStartTime = 0L
-            
-            viewBinding.recyclerView.setOnTouchListener { _, e ->
-                try {
-                    when (e.action) {
-                        MotionEvent.ACTION_DOWN -> {
-                            
-                            isScrolling = false
-                            scrollStartTime = System.currentTimeMillis()
-                            point.set(0, 0)
-                        }
-                        
-                        MotionEvent.ACTION_UP -> {
-                            val scrollDuration = System.currentTimeMillis() - scrollStartTime
-
-                            // Close any active menu when user finishes a move/scroll gesture.
-                            if (isScrolling || isMove(point, e) || scrollDuration >= 500) {
-                                popupMenu?.dismiss()
-                                popupMenu = null
-                            }
-                            point.set(0, 0)
-                            isScrolling = false
-                        }
-
-                        MotionEvent.ACTION_MOVE -> {
-                            if (point.x == 0 && point.y == 0) {
-                                point.x = e.rawX.toInt()
-                                point.y = e.rawY.toInt()
-                            }
-                            
-                            
-                            if (isMove(point, e)) {
-                                isScrolling = true
-                                popupMenu?.dismiss()
-                            }
-                            
-                            
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error in touch listener: ${e.message}")
-                }
-                return@setOnTouchListener false
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in interceptTouch: ${e.message}")
-        }
-    }
-
-    private fun isMove(point: Point, e: MotionEvent): Boolean {
-        return try {
-            val max = 40
-
-            val x = point.x
-            val y = point.y
-
-            val xU = abs(x - e.rawX)
-            val yU = abs(y - e.rawY)
-            xU > max || yU > max
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in isMove: ${e.message}")
-            false
-        }
-    }
-
     private fun onItemMove(fromPosition: Int, toPosition: Int) {
         try {
             
@@ -399,14 +333,16 @@ class AppsFragment : Fragment() {
             dismissAppSheet()
             val ctx = context ?: return
             val sheet = GridAppSheetBinding.inflate(LayoutInflater.from(ctx))
-            sheetBinding = sheet
 
             try {
                 sheet.gridSheetIcon.setImageDrawable(data.icon)
             } catch (_: Exception) {
                 sheet.gridSheetIcon.setImageDrawable(null)
             }
-            sheet.gridSheetName.text = data.name ?: getString(R.string.unknown_app)
+            sheet.root.background = SmoothCardDrawable(
+                ContextCompat.getColor(ctx, R.color.surface), 28f * resources.displayMetrics.density, topOnly = true
+            )
+            sheet.gridSheetName.text = data.name.ifBlank { data.packageName }
             sheet.gridSheetPackage.text = data.packageName
 
             val excluded = AppFreezeManager.isGlobalAutoFreezeEnabled() &&
@@ -422,10 +358,10 @@ class AppsFragment : Fragment() {
                 setContentView(sheet.root)
                 setCanceledOnTouchOutside(true)
             }
+            appSheet = dialog
             dialog.setOnDismissListener {
-                if (sheetBinding === sheet) sheetBinding = null
+                if (appSheet === dialog) appSheet = null
             }
-            sheetBinding = sheet
 
             sheet.gridActionOpen.setOnClickListener {
                 dialog.dismiss()
@@ -473,27 +409,17 @@ class AppsFragment : Fragment() {
     }
 
     private fun dismissAppSheet() {
-        val sheet = sheetBinding
-        sheetBinding = null
-        try {
-            sheet?.gridSheetCancel?.callOnClick()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error dismissing app sheet: ${e.message}")
-        }
+        appSheet?.dismiss()
+        appSheet = null
     }
 
     override fun onDestroyView() {
-        try {
-            dismissAppSheet()
-            popupMenu?.dismiss()
-            popupMenu = null
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in onDestroyView: ${e.message}")
-        }
+        dismissAppSheet()
+        actionDialog?.dismiss()
+        actionDialog = null
         super.onDestroyView()
     }
 
-    
     private fun initData() {
         try {
             viewBinding.stateView.showLoading()
@@ -562,68 +488,62 @@ class AppsFragment : Fragment() {
         }
     }
 
-    private fun unInstallApk(info: AppInfo) {
-        try {
-            MaterialDialog(requireContext()).show {
-                title(R.string.uninstall_app)
-                message(text = getString(R.string.uninstall_app_hint, info.name))
-                positiveButton(R.string.done) {
-                    try {
-                        showLoading()
-                        viewModel.unInstall(info.packageName, userID)
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error uninstalling app: ${e.message}")
-                        hideLoading()
-                    }
-                }
-                negativeButton(R.string.cancel)
+    private fun confirmAction(info: AppInfo, title: Int, message: Int, execute: () -> Unit) {
+        val ctx = requireContext()
+        val card = DialogAppActionBinding.inflate(layoutInflater)
+        val dialog = ctx.cardDialog(card.root, 340, 28)
+        val name = info.name.ifBlank { info.packageName }
+        if (info.icon != null) card.actionIcon.setImageDrawable(info.icon)
+        else card.actionIcon.setImageResource(R.drawable.nyxia_mark)
+        card.actionTitle.setText(title)
+        card.actionMessage.text = getString(message, name)
+        card.actionConfirm.setText(title)
+        if (title != R.string.app_stop) {
+            card.actionConfirm.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.nyxia_danger))
+        }
+        card.actionCancel.setOnClickListener { dialog.cancel() }
+        card.actionConfirm.setOnClickListener {
+            it.isEnabled = false
+            dialog.dismiss()
+            try {
+                execute()
+            } catch (e: Exception) {
+                hideLoading()
+                Log.e(TAG, "App action failed", e)
+                toast(R.string.error_title)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error showing uninstall dialog: ${e.message}")
+        }
+        actionDialog?.dismiss()
+        actionDialog = dialog
+        dialog.setOnDismissListener { if (actionDialog === dialog) actionDialog = null }
+        dialog.show()
+    }
+
+    private fun unInstallApk(info: AppInfo) = confirmAction(info, R.string.uninstall_app, R.string.uninstall_app_hint) {
+        showLoading()
+        viewModel.unInstall(info.packageName, userID)
+    }
+
+    private fun stopApk(info: AppInfo) = confirmAction(info, R.string.app_stop, R.string.app_stop_hint) {
+        stopInBackground(info, R.string.is_stop)
+    }
+
+    private fun stopInBackground(info: AppInfo, success: Int) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val stopped = withContext(Dispatchers.IO) {
+                runCatching { BlackBoxCore.get().stopPackage(info.packageName, userID) }
+            }
+            stopped.onSuccess { toast(getString(success, info.name)) }
+                .onFailure {
+                    Log.e(TAG, "Could not stop app", it)
+                    toast(R.string.error_title)
+                }
         }
     }
 
-    
-    private fun stopApk(info: AppInfo) {
-        try {
-            MaterialDialog(requireContext()).show {
-                title(R.string.app_stop)
-                message(text = getString(R.string.app_stop_hint,info.name))
-                positiveButton(R.string.done) {
-                    try {
-                        BlackBoxCore.get().stopPackage(info.packageName, userID)
-                        toast(getString(R.string.is_stop,info.name))
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error stopping app: ${e.message}")
-                    }
-                }
-                negativeButton(R.string.cancel)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error showing stop dialog: ${e.message}")
-        }
-    }
-
-    
-    private fun clearApk(info: AppInfo) {
-        try {
-            MaterialDialog(requireContext()).show {
-                title(R.string.app_clear)
-                message(text = getString(R.string.app_clear_hint,info.name))
-                positiveButton(R.string.done) {
-                    try {
-                        showLoading()
-                        viewModel.clearApkData(info.packageName, userID)
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error clearing app data: ${e.message}")
-                        hideLoading()
-                    }
-                }
-                negativeButton(R.string.cancel)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error showing clear dialog: ${e.message}")
-        }
+    private fun clearApk(info: AppInfo) = confirmAction(info, R.string.app_clear, R.string.app_clear_hint) {
+        showLoading()
+        viewModel.clearApkData(info.packageName, userID)
     }
 
     private fun showFreezeOptions(info: AppInfo) {
@@ -654,13 +574,7 @@ class AppsFragment : Fragment() {
                         )
                     }
                     .setNeutralButton(R.string.app_freeze_now) { _, _ ->
-                        try {
-                            BlackBoxCore.get().stopPackage(info.packageName, userID)
-                            requireContext().toast(getString(R.string.app_is_frozen, info.name))
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Error freezing app: ${e.message}")
-                            toast(R.string.start_fail)
-                        }
+                        stopInBackground(info, R.string.app_is_frozen)
                     }
                     .show()
         } catch (e: Exception) {

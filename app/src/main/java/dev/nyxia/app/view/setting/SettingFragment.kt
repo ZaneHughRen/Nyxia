@@ -105,6 +105,21 @@ class SettingFragment : PreferenceFragmentCompat() {
             true
         }
         initSendLogs()
+        initAbout()
+    }
+
+    private fun initAbout() {
+        val about = findPreference<SettingPreference>("about_entry") ?: return
+        val versionName = runCatching {
+            requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName
+        }.getOrNull()
+        if (!versionName.isNullOrBlank()) {
+            about.summary = getString(R.string.about_version_format, versionName)
+        }
+        about.setOnPreferenceClickListener {
+            AboutActivity.start(requireContext())
+            true
+        }
     }
 
     private fun bindSwitch(

@@ -1,8 +1,6 @@
 package dev.nyxia.app.view.base
 
 import android.app.Dialog
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import dev.nyxia.app.R
 
 abstract class LoadingActivity : BaseActivity() {
@@ -10,12 +8,10 @@ abstract class LoadingActivity : BaseActivity() {
 
     fun showLoading() {
         if (isFinishing || isDestroyed || loading?.isShowing == true) return
-        loading = Dialog(this).apply {
+        val content = layoutInflater.inflate(R.layout.nyxia_loading, null)
+        loading = cardDialog(content, 112, 30).apply {
             setCancelable(false)
-            requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-            setContentView(R.layout.nyxia_loading)
-            window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            window?.setDimAmount(0.24f)
+            window?.setDimAmount(0.22f)
             show()
         }
     }

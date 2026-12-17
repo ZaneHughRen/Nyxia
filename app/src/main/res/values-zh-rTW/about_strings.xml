@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_entry_title">關於匿匣</string>
+    <string name="about_version_format">版本 %1$s</string>
+    <string name="about_open_link_failed">沒有可用來開啟此連結的應用程式</string>
+</resources>

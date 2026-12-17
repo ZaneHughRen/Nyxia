@@ -28,10 +28,10 @@
     <string name="done">确定</string>
     <string name="cancel">取消</string>
     <string name="app_stop">停止运行</string>
-    <string name="app_stop_hint">是否强行停止运行%s</string>
+    <string name="app_stop_hint">要停止运行「%s」吗？未保存的内容可能会丢失。</string>
     <string name="is_stop">%s已停止运行</string>
     <string name="app_clear">清除数据</string>
-    <string name="app_clear_hint">是否清除%s的数据？</string>
+    <string name="app_clear_hint">将清除「%s」在当前空间内的所有本地数据。此操作无法撤销。</string>
     <string name="app_remove">卸载应用</string>
     <string name="app_shortcut">创建快捷方式</string>
     <string name="shortcut_name">快捷方式名称</string>
@@ -44,7 +44,7 @@
     <string name="uninstall_success">卸载成功</string>
     <string name="uninstall_fail">卸载失败</string>
     <string name="uninstall_app">卸载软件</string>
-    <string name="uninstall_app_hint">是否卸载%s，卸载后相关数据将被清除？</string>
+    <string name="uninstall_app_hint">将从当前空间卸载「%s」并删除其数据。此操作无法撤销。</string>
     <string name="uninstall_module">卸载模块</string>
     <string name="uninstall_module_hint">是否卸载该模块，卸载后将无法再发挥作用？</string>
     <string name="remove_success">移除成功</string>

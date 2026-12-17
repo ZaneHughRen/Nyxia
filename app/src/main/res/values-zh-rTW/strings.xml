@@ -28,10 +28,10 @@
     <string name="permission_setting">許可權設定</string>
     <string name="no_reminders">不再提醒</string>
     <string name="app_stop">停止運行</string>
-    <string name="app_stop_hint">是否要強制停止%s？</string>
+    <string name="app_stop_hint">要停止執行「%s」嗎？未儲存的內容可能會遺失。</string>
     <string name="is_stop">%s已停止運行</string>
     <string name="app_clear">清除數據</string>
-    <string name="app_clear_hint">是否清除%s的數據？</string>
+    <string name="app_clear_hint">將清除「%s」在目前空間內的所有本機資料。此操作無法復原。</string>
     <string name="app_remove">卸載應用程序</string>
     <string name="app_shortcut">創建快捷方式</string>
     <string name="shortcut_name">快捷方式名稱</string>
@@ -43,7 +43,7 @@
     <string name="uninstall_success">已成功卸載</string>
     <string name="uninstall_fail">卸載失敗</string>
     <string name="uninstall_app">卸載應用程序</string>
-    <string name="uninstall_app_hint">是否卸載%s，卸載後相關資料將被清除？</string>
+    <string name="uninstall_app_hint">將從目前空間移除「%s」並刪除其資料。此操作無法復原。</string>
     <string name="uninstall_module">卸載模塊</string>
     <string name="uninstall_module_hint">是否要卸載此模塊？ 卸載後它將不再工作？</string>
     <string name="remove_success">成功删除</string>

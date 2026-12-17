@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto"
+        xmlns:tools="http://schemas.android.com/tools"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/background"
+        tools:context=".view.setting.AboutActivity">
+
+    <include
+            android:id="@+id/toolbar_layout"
+            layout="@layout/view_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:layout_constraintTop_toTopOf="parent" />
+
+    <ScrollView
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:scrollbars="none"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/toolbar_layout">
+
+        <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="32dp">
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                <ImageView
+                        android:id="@+id/about_logo"
+                        android:layout_width="58dp"
+                        android:layout_height="58dp"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/nyxia_mark" />
+
+                <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                    <TextView
+                            android:id="@+id/about_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/app_name"
+                            android:textColor="@color/primary_text"
+                            android:textSize="21sp"
+                            android:textStyle="bold" />
+
+                    <TextView
+                            android:id="@+id/about_version"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/secondary_text"
+                            android:textSize="13sp"
+                            tools:text="Version 1.0.5-beta9" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                    style="@style/AboutSectionLabel"
+                    android:text="@string/about_main_base_title" />
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/nx_group"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="12dp">
+
+                <LinearLayout
+                        android:id="@+id/row_owner"
+                        style="@style/DetailRow">
+
+                    <ImageView
+                            style="@style/DetailRowIcon"
+                            android:src="@drawable/nx_pen" />
+
+                    <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                        <TextView
+                                style="@style/AboutRowTitle"
+                                android:text="@string/about_owner_title" />
+
+                        <TextView
+                                style="@style/AboutRowSummary"
+                                android:text="@string/about_owner_summary" />
+                    </LinearLayout>
+
+                    <ImageView
+                            style="@style/DetailRowArrow"
+                            android:src="@drawable/nx_go" />
+                </LinearLayout>
+
+                <View style="@style/DetailRowDivider" />
+
+                <LinearLayout
+                        android:id="@+id/row_newblackbox"
+                        style="@style/DetailRow">
+
+                    <ImageView
+                            style="@style/DetailRowIcon"
+                            android:src="@drawable/nx_box" />
+
+                    <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                        <TextView
+                                style="@style/AboutRowTitle"
+                                android:text="@string/about_newblackbox_title" />
+
+                        <TextView
+                                style="@style/AboutRowSummary"
+                                android:text="@string/about_newblackbox_summary" />
+                    </LinearLayout>
+
+                    <ImageView
+                            style="@style/DetailRowArrow"
+                            android:src="@drawable/nx_go" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                    style="@style/AboutSectionLabel"
+                    android:text="@string/about_framework_base_title" />
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/nx_group"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="12dp">
+
+                <LinearLayout
+                        android:id="@+id/row_virtualapp"
+                        style="@style/DetailRow">
+
+                    <ImageView
+                            style="@style/DetailRowIcon"
+                            android:src="@drawable/nx_grid" />
+
+                    <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                        <TextView
+                                style="@style/AboutRowTitle"
+                                android:text="@string/about_virtualapp_title" />
+
+                        <TextView
+                                style="@style/AboutRowSummary"
+                                android:text="@string/about_virtualapp_summary" />
+                    </LinearLayout>
+
+                    <ImageView
+                            style="@style/DetailRowArrow"
+                            android:src="@drawable/nx_go" />
+                </LinearLayout>
+
+                <View style="@style/DetailRowDivider" />
+
+                <LinearLayout
+                        android:id="@+id/row_virtualapk"
+                        style="@style/DetailRow">
+
+                    <ImageView
+                            style="@style/DetailRowIcon"
+                            android:src="@drawable/nx_grid" />
+
+                    <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                        <TextView
+                                style="@style/AboutRowTitle"
+                                android:text="@string/about_virtualapk_title" />
+
+                        <TextView
+                                style="@style/AboutRowSummary"
+                                android:text="@string/about_virtualapk_summary" />
+                    </LinearLayout>
+
+                    <ImageView
+                            style="@style/DetailRowArrow"
+                            android:src="@drawable/nx_go" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                    style="@style/AboutSectionLabel"
+                    android:text="@string/about_native_hooking_title" />
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/nx_group"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="12dp">
+
+                <LinearLayout
+                        android:id="@+id/row_dobby"
+                        style="@style/DetailRow">
+
+                    <ImageView
+                            style="@style/DetailRowIcon"
+                            android:src="@drawable/nx_stop" />
+
+                    <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                        <TextView
+                                style="@style/AboutRowTitle"
+                                android:text="@string/about_dobby_title" />
+
+                        <TextView
+                                style="@style/AboutRowSummary"
+                                android:text="@string/about_dobby_summary" />
+                    </LinearLayout>
+
+                    <ImageView
+                            style="@style/DetailRowArrow"
+                            android:src="@drawable/nx_go" />
+                </LinearLayout>
+
+                <View style="@style/DetailRowDivider" />
+
+                <LinearLayout
+                        android:id="@+id/row_xdl"
+                        style="@style/DetailRow">
+
+                    <ImageView
+                            style="@style/DetailRowIcon"
+                            android:src="@drawable/nx_link" />
+
+                    <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                        <TextView
+                                style="@style/AboutRowTitle"
+                                android:text="@string/about_xdl_title" />
+
+                        <TextView
+                                style="@style/AboutRowSummary"
+                                android:text="@string/about_xdl_summary" />
+                    </LinearLayout>
+
+                    <ImageView
+                            style="@style/DetailRowArrow"
+                            android:src="@drawable/nx_go" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                    style="@style/AboutSectionLabel"
+                    android:text="@string/about_reflection_title" />
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/nx_group"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="12dp">
+
+                <LinearLayout
+                        android:id="@+id/row_blackreflection"
+                        style="@style/DetailRow">
+
+                    <ImageView
+                            style="@style/DetailRowIcon"
+                            android:src="@drawable/nx_shuffle" />
+
+                    <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                        <TextView
+                                style="@style/AboutRowTitle"
+                                android:text="@string/about_blackreflection_title" />
+
+                        <TextView
+                                style="@style/AboutRowSummary"
+                                android:text="@string/about_blackreflection_summary" />
+                    </LinearLayout>
+
+                    <ImageView
+                            style="@style/DetailRowArrow"
+                            android:src="@drawable/nx_go" />
+                </LinearLayout>
+
+                <View style="@style/DetailRowDivider" />
+
+                <LinearLayout
+                        android:id="@+id/row_freereflection"
+                        style="@style/DetailRow">
+
+                    <ImageView
+                            style="@style/DetailRowIcon"
+                            android:src="@drawable/nx_shuffle" />
+
+                    <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                        <TextView
+                                style="@style/AboutRowTitle"
+                                android:text="@string/about_freereflection_title" />
+
+                        <TextView
+                                style="@style/AboutRowSummary"
+                                android:text="@string/about_freereflection_summary" />
+                    </LinearLayout>
+
+                    <ImageView
+                            style="@style/DetailRowArrow"
+                            android:src="@drawable/nx_go" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/nx_group"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="12dp">
+
+                <LinearLayout
+                        android:id="@+id/row_ai_note"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="56dp"
+                        android:orientation="horizontal"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="10dp">
+
+                    <ImageView
+                            style="@style/DetailRowIcon"
+                            android:src="@drawable/nx_info" />
+
+                    <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                        <TextView
+                                style="@style/AboutRowTitle"
+                                android:text="@string/about_ai_note_title" />
+
+                        <TextView
+                                style="@style/AboutRowSummary"
+                                android:text="@string/about_ai_note_summary" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>
