@@ -1,9 +1,9 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:background="@drawable/nx_group" android:gravity="center_vertical"
-        android:minHeight="56dp" android:orientation="horizontal"
-        android:paddingStart="16dp" android:paddingEnd="12dp">
+        android:background="?attr/nxPanel" android:gravity="center_vertical"
+        android:minHeight="54dp" android:orientation="horizontal"
+        android:paddingStart="18dp" android:paddingEnd="18dp">
 
     <FrameLayout android:layout_width="38dp" android:layout_height="38dp">
         <ImageView android:id="@+id/icon" android:layout_width="match_parent"
@@ -12,22 +12,23 @@
     </FrameLayout>
 
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_marginStart="13dp" android:layout_weight="1"
+            android:layout_marginStart="14dp" android:layout_weight="1"
             android:orientation="vertical">
         <TextView android:id="@+id/name" android:layout_width="wrap_content"
                 android:layout_height="wrap_content" android:ellipsize="end"
-                android:singleLine="true" android:textColor="@color/primary_text"
-                android:textSize="16sp" />
+                android:singleLine="true" android:textColor="?attr/nxInk"
+                android:textSize="17sp" />
         <TextView android:id="@+id/pkg" android:layout_width="wrap_content"
                 android:layout_height="wrap_content" android:ellipsize="end"
-                android:singleLine="true" android:textColor="@color/secondary_text"
-                android:textSize="12sp" android:visibility="gone" />
+                android:singleLine="true" android:layout_marginTop="2dp"
+                android:textColor="?attr/nxSecondary"
+                android:textSize="13sp" android:visibility="gone" />
     </LinearLayout>
 
     <com.othershe.cornerlabelview.CornerLabelView
             android:id="@+id/cornerLabel" android:layout_width="22dp"
             android:layout_height="22dp" android:visibility="invisible"
-            app:bg_color="@color/nyxia_gold" app:position="left_top"
-            app:side_length="20dp" app:text="XP" app:text_color="@color/nyxia_on_action"
+            app:bg_color="?attr/nxTint" app:position="left_top"
+            app:side_length="20dp" app:text="XP" app:text_color="?attr/nxOnAction"
             app:text_size="8sp" />
 </LinearLayout>

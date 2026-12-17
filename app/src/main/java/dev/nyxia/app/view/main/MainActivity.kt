@@ -25,7 +25,6 @@ import dev.nyxia.app.view.spoof.DeviceSpoofingActivity
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.viewpager2.widget.ViewPager2
 import com.afollestad.materialdialogs.MaterialDialog
@@ -44,6 +43,8 @@ import dev.nyxia.app.util.toast
 import dev.nyxia.app.view.apps.AppsFragment
 import dev.nyxia.app.view.base.LoadingActivity
 import dev.nyxia.app.view.base.SmoothCardDrawable
+import dev.nyxia.app.view.base.nxColor
+import dev.nyxia.app.view.base.nxTick
 import dev.nyxia.app.view.list.ListActivity
 import dev.nyxia.app.view.setting.SettingActivity
 
@@ -88,6 +89,10 @@ class MainActivity : LoadingActivity() {
             initFab()
             initFreezeFab()
             initHeader()
+            if (isNativeStyle) {
+                NativeHome.apply(viewBinding)
+                updateSpace()
+            }
 
             
             checkStoragePermission()
@@ -315,20 +320,32 @@ class MainActivity : LoadingActivity() {
 
     private fun initHeader() = with(viewBinding) {
         val preferences = PreferenceManager.getDefaultSharedPreferences(this@MainActivity)
-        homeTheme.setImageResource(if (preferences.getBoolean("dark_mode", false)) R.drawable.nx_sun else R.drawable.nx_moon)
+        val transition = androidx.lifecycle.ViewModelProvider(this@MainActivity)[HomeThemeTransition::class.java]
+        val dark = preferences.getBoolean("dark_mode", false)
+        homeTheme.setImageResource(if (dark) R.drawable.nx_sun else R.drawable.nx_moon)
         homeTheme.setOnClickListener {
+            it.nxTick()
+            homeTheme.isClickable = false
             val enabled = !preferences.getBoolean("dark_mode", false)
-            preferences.edit { putBoolean("dark_mode", enabled) }
-            homeTheme.setImageResource(if (enabled) R.drawable.nx_sun else R.drawable.nx_moon)
-            AppCompatDelegate.setDefaultNightMode(if (enabled) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO)
+            fun changeMode() {
+                transition.searchQuery = homeQuery.text.toString().takeIf { searchOpen }
+                preferences.edit { putBoolean("dark_mode", enabled) }
+                AppCompatDelegate.setDefaultNightMode(if (enabled) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO)
+            }
+            if (animationsEnabled()) transition.capture(root, window, ::changeMode) else changeMode()
         }
-        homeSettings.setOnClickListener { SettingActivity.start(this@MainActivity) }
-        homeHero.setOnClickListener { showSpaces() }
-        homeDevice.setOnClickListener { DeviceSpoofingActivity.start(this@MainActivity, currentUser) }
-        homeSectionTitle.setOnClickListener { showSpaces() }
+        transition.reveal(root, homeTheme, window, dark)
+        homeSettings.setOnClickListener { it.nxTick(); SettingActivity.start(this@MainActivity) }
+        homeHero.setOnClickListener { it.nxTick(); showSpaces() }
+        homeDevice.setOnClickListener { it.nxTick(); DeviceSpoofingActivity.start(this@MainActivity, currentUser) }
+        homeSectionTitle.setOnClickListener { it.nxTick(); showSpaces() }
         if (resources.configuration.screenHeightDp < 500) {
             homeHero.visibility = View.GONE
             homeDots.visibility = View.GONE
+        }
+        if (isNativeStyle) {
+            homeContext.setOnClickListener { it.nxTick(); showSpaces() }
+            attachPressFeedback(homeContext)
         }
         attachPressFeedback(homeTheme, 0.90f)
         attachPressFeedback(homeSettings, 0.90f)
@@ -337,6 +354,16 @@ class MainActivity : LoadingActivity() {
         attachPressFeedback(homeFreeze, 0.96f)
         attachPressFeedback(homeAdd, 0.96f)
         wireSearch()
+        transition.searchQuery?.let { query ->
+            transition.searchQuery = null
+            searchOpen = true
+            homeSectionTitle.visibility = View.GONE
+            homeQuery.visibility = View.VISIBLE
+            homeQuery.setText(query)
+            homeQuery.setSelection(query.length)
+            homeSearch.setImageResource(R.drawable.nx_close)
+            homeSearch.contentDescription = getString(R.string.cancel)
+        }
         homeQuery.doAfterTextChanged { text ->
             supportFragmentManager.fragments.filterIsInstance<AppsFragment>()
                 .filter { it.view != null }.forEach { it.filterApps(text.toString()) }
@@ -346,7 +373,7 @@ class MainActivity : LoadingActivity() {
 
     private fun wireSearch() = with(viewBinding) {
         val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        homeSearch.setOnClickListener { setSearchOpen(!searchOpen, keyboard) }
+        homeSearch.setOnClickListener { it.nxTick(); setSearchOpen(!searchOpen, keyboard) }
     }
 
     /**
@@ -427,17 +454,18 @@ class MainActivity : LoadingActivity() {
 
     /** Subtle press feedback: dip on touch down, ease back with a gentle overshoot on release. */
     private fun attachPressFeedback(target: View, pressedScale: Float = 0.96f) {
+        val scale = if (isNativeStyle) 0.97f else pressedScale
         target.setOnTouchListener { v, event ->
             if (animationsEnabled()) {
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
                         v.animate().cancel()
-                        v.animate().scaleX(pressedScale).scaleY(pressedScale)
+                        v.animate().scaleX(scale).scaleY(scale).alpha(if (isNativeStyle) 0.7f else 1f)
                             .setDuration(90L).setInterpolator(DecelerateInterpolator()).start()
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                         v.animate().cancel()
-                        v.animate().scaleX(1f).scaleY(1f)
+                        v.animate().scaleX(1f).scaleY(1f).alpha(1f)
                             .setDuration(200L).setInterpolator(OvershootInterpolator(1.2f)).start()
                     }
                 }
@@ -462,7 +490,7 @@ class MainActivity : LoadingActivity() {
             val sheet = DialogSpaceSheetBinding.inflate(layoutInflater)
 
             sheet.root.background = SmoothCardDrawable(
-                ContextCompat.getColor(this, R.color.surface), 26f * density, true
+                nxColor(R.attr.nxSurface), 26f * density, true
             )
 
             val dialog = BottomSheetDialog(this, R.style.ThemeOverlay_Nyxia_GridSheet).apply {
@@ -470,8 +498,8 @@ class MainActivity : LoadingActivity() {
                 setCanceledOnTouchOutside(true)
             }
 
-            val ink = ContextCompat.getColor(this, R.color.primary_text)
-            val gold = ContextCompat.getColor(this, R.color.nyxia_gold)
+            val ink = nxColor(R.attr.nxInk)
+            val gold = nxColor(R.attr.nxTint)
             val list = sheet.spaceSheetList
             list.removeAllViews()
             fragmentList.forEachIndexed { index, fragment ->
@@ -495,6 +523,7 @@ class MainActivity : LoadingActivity() {
                 row.spaceRowName.setTextColor(if (active) gold else ink)
                 row.spaceRowIcon.imageTintList = ColorStateList.valueOf(if (active) gold else ink)
                 row.root.setOnClickListener {
+                    it.nxTick()
                     dialog.dismiss()
                     if (index in fragmentList.indices) {
                         viewBinding.viewPager.setCurrentItem(index, true)
@@ -508,6 +537,7 @@ class MainActivity : LoadingActivity() {
                 renameSpace(currentUser)
             }
             sheet.spaceActionDevice.setOnClickListener {
+                it.nxTick()
                 dialog.dismiss()
                 DeviceSpoofingActivity.start(this, currentUser)
             }
@@ -533,7 +563,7 @@ class MainActivity : LoadingActivity() {
 
     fun updateAppCount(userId: Int, count: Int) {
         appCounts[userId] = count
-        if (userId == currentUser) viewBinding.homeSpaceCount.text = resources.getQuantityString(R.plurals.home_space_apps, count, count)
+        if (userId == currentUser) NativeHome.setCount(viewBinding.homeSpaceCount, count, isNativeStyle, isNativeStyle && animationsEnabled())
     }
 
     private fun updateSpace() = with(viewBinding) {
@@ -544,8 +574,9 @@ class MainActivity : LoadingActivity() {
         homeSpaceIndex.text = getString(R.string.home_space_index, index + 1)
         homeSpaceName.text = spaceName(user)
         homeSpaceModel.text = DeviceSpoofManager.getProfile(user).model
+        if (isNativeStyle) homeContextName.text = spaceName(user)
         val count = appCounts[user]
-        homeSpaceCount.text = if (count == null) "" else resources.getQuantityString(R.plurals.home_space_apps, count, count)
+        NativeHome.setCount(homeSpaceCount, count, isNativeStyle, isNativeStyle && animationsEnabled())
         homeSectionTitle.text = if (homeHero.visibility == View.GONE) spaceName(user) else getString(R.string.home_all_apps)
         if (dotViews.size != fragmentList.size) buildDots()
         animateDots(index, animationsEnabled())
@@ -559,7 +590,7 @@ class MainActivity : LoadingActivity() {
         cancelDotAnimators()
         val gap = (3 * density).toInt()
         val size = (6 * density).toInt()
-        val color = ContextCompat.getColor(this@MainActivity, R.color.primary_text)
+        val color = nxColor(if (isNativeStyle) R.attr.nxTint else R.attr.nxInk)
         fragmentList.indices.forEach {
             val dot = View(this@MainActivity)
             dot.background = GradientDrawable().apply {
@@ -651,6 +682,7 @@ class MainActivity : LoadingActivity() {
     private fun initFab() {
         try {
             viewBinding.homeAdd.setOnClickListener {
+                it.nxTick()
                 try {
                     val userId = currentUser
                     val intent = Intent(this, ListActivity::class.java)
@@ -669,6 +701,7 @@ class MainActivity : LoadingActivity() {
         try {
             updateFreezeFabState()
             viewBinding.homeFreeze.setOnClickListener {
+                it.nxTick()
                 try {
                     if (AppFreezeManager.isGlobalAutoFreezeEnabled()) {
                         AppFreezeManager.setGlobalAutoFreezeEnabled(false)
@@ -697,7 +730,7 @@ class MainActivity : LoadingActivity() {
 
     private fun updateFreezeFabState() {
         val enabled = AppFreezeManager.isGlobalAutoFreezeEnabled()
-        val color = ContextCompat.getColor(this, if (enabled) R.color.nyxia_gold else R.color.secondary_text)
+        val color = nxColor(if (enabled) R.attr.nxTint else R.attr.nxSecondary)
         viewBinding.homeFreezeIcon.imageTintList = ColorStateList.valueOf(color)
         viewBinding.homeFreezeLabel.setTextColor(color)
         viewBinding.homeFreezeDot.visibility = if (enabled) View.VISIBLE else View.GONE

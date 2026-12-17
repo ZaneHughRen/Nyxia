@@ -27,7 +27,7 @@
             android:layout_marginTop="14dp"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:textColor="@color/primary_text"
+            android:textColor="?attr/nxInk"
             android:textSize="20sp" />
 
         <TextView
@@ -37,7 +37,7 @@
             android:layout_marginTop="8dp"
             android:gravity="center"
             android:lineSpacingExtra="3dp"
-            android:textColor="@color/secondary_text"
+            android:textColor="?attr/nxSecondary"
             android:textSize="15sp" />
 
         <LinearLayout
@@ -60,10 +60,10 @@
                 android:paddingEnd="8dp"
                 android:text="@string/cancel"
                 android:textAllCaps="false"
-                android:textColor="@color/primary_text"
+                android:textColor="?attr/nxInk"
                 android:textSize="15sp"
                 android:stateListAnimator="@null"
-                app:backgroundTint="@color/surface_variant"
+                app:backgroundTint="?attr/nxWell"
                 app:cornerRadius="24dp"
                 app:elevation="0dp" />
 
@@ -79,10 +79,10 @@
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
                 android:textAllCaps="false"
-                android:textColor="@color/nyxia_on_action"
+                android:textColor="?attr/nxOnAction"
                 android:textSize="15sp"
                 android:stateListAnimator="@null"
-                app:backgroundTint="@color/nyxia_action"
+                app:backgroundTint="?attr/nxAction"
                 app:cornerRadius="24dp"
                 app:elevation="0dp" />
         </LinearLayout>

@@ -2,19 +2,20 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/nx_group"
+        android:background="?attr/nxPanel"
         android:orientation="vertical">
 
     <TextView
             android:id="@+id/sectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="14dp"
+            android:fontFamily="sans-serif-medium"
+            android:paddingStart="18dp"
             android:paddingTop="14dp"
-            android:paddingEnd="14dp"
-            android:paddingBottom="2dp"
-            android:textColor="@color/secondary_text"
-            android:textSize="13sp" />
+            android:paddingEnd="18dp"
+            android:paddingBottom="6dp"
+            android:textColor="?attr/nxSecondary"
+            android:textSize="15sp" />
 
     <LinearLayout
             android:id="@+id/groupRows"

@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,6 +19,7 @@ import dev.nyxia.app.util.InjectionUtil
 import dev.nyxia.app.util.inflate
 import dev.nyxia.app.util.toast
 import dev.nyxia.app.view.base.BaseActivity
+import dev.nyxia.app.view.base.nxTick
 
 class ListActivity : BaseActivity() {
 
@@ -33,7 +35,15 @@ class ListActivity : BaseActivity() {
         setContentView(viewBinding.root)
 
         viewBinding.listBar.listTitle.setText(R.string.installed_app)
-        viewBinding.listBar.listBack.setOnClickListener { finish() }
+        viewBinding.listBar.listBack.setOnClickListener {
+            if (isNativeStyle) it.nxTick()
+            finish()
+        }
+        if (isNativeStyle) {
+            attachPress(viewBinding.listBar.listBack)
+            attachPress(viewBinding.listBar.listChoose)
+            attachPress(viewBinding.listSearchClear)
+        }
         viewBinding.listBar.listChoose.visibility = View.GONE
 
         val listAdapter = ListAdapter(
@@ -50,7 +60,10 @@ class ListActivity : BaseActivity() {
         viewBinding.recyclerView.adapter = listAdapter
         viewBinding.recyclerView.layoutManager = LinearLayoutManager(this)
         viewBinding.listSearch.doAfterTextChanged { listAdapter.submit(appList, it.toString()) }
-        viewBinding.listSearchClear.setOnClickListener { viewBinding.listSearch.setText("") }
+        viewBinding.listSearchClear.setOnClickListener {
+            if (isNativeStyle) it.nxTick()
+            viewBinding.listSearch.setText("")
+        }
 
         val viewModel = ViewModelProvider(this, InjectionUtil.getListFactory())
             .get(ListViewModel::class.java)
@@ -65,6 +78,22 @@ class ListActivity : BaseActivity() {
             if (appList.isNotEmpty()) viewModel.previewInstalledList()
         }
         viewModel.getInstallAppList(intent.getIntExtra("userID", 0))
+    }
+
+    private fun attachPress(target: View, pressedScale: Float = 0.94f) {
+        target.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.animate().cancel()
+                    v.animate().scaleX(pressedScale).scaleY(pressedScale).setDuration(90L).start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate().cancel()
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+                }
+            }
+            false
+        }
     }
 
     private fun finishWithResult(source: String, uri: Uri? = null) {

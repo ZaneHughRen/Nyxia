@@ -1,6 +1,7 @@
 package dev.nyxia.app.view.list
 
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -9,6 +10,8 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import dev.nyxia.app.R
 import dev.nyxia.app.bean.InstalledAppBean
+import dev.nyxia.app.view.base.nativeStyle
+import dev.nyxia.app.view.base.nxTick
 
 /**
  * Adapter of the "add app" list. The list is rendered as steps: the APK entry
@@ -96,9 +99,30 @@ class ListAdapter(
     private fun inflate(inflater: LayoutInflater, layout: Int, parent: ViewGroup): View =
         inflater.inflate(layout, parent, false)
 
+    private fun press(view: View) {
+        if (!view.context.nativeStyle) return
+        view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.animate().cancel()
+                    v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90L).start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate().cancel()
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+                }
+            }
+            false
+        }
+    }
+
     private inner class BoxHolder(view: View) : RecyclerView.ViewHolder(view) {
         init {
-            view.setOnClickListener { onChooseApk() }
+            press(view)
+            view.setOnClickListener {
+                if (view.context.nativeStyle) view.nxTick()
+                onChooseApk()
+            }
         }
 
         fun bind() {}
@@ -121,7 +145,7 @@ class ListAdapter(
         fun bind(indented: Boolean) {
             val lp = itemView.layoutParams as? ViewGroup.MarginLayoutParams ?: return
             val d = itemView.resources.displayMetrics.density
-            lp.marginStart = ((if (indented) 70 else 14) * d).toInt()
+            lp.marginStart = ((if (indented) 60 else 18) * d).toInt()
             itemView.layoutParams = lp
         }
     }
@@ -131,12 +155,19 @@ class ListAdapter(
         private val name = view.findViewById<TextView>(R.id.name)
         private val packageName = view.findViewById<TextView>(R.id.pkg)
 
+        init {
+            press(view)
+        }
+
         fun bind(bean: InstalledAppBean) {
             icon.setImageDrawable(bean.icon)
             name.text = bean.name
             packageName.text = bean.packageName
             packageName.visibility = if (packageName.text.isEmpty()) View.GONE else View.VISIBLE
-            itemView.setOnClickListener { onAppClick(bean) }
+            itemView.setOnClickListener {
+                if (itemView.context.nativeStyle) itemView.nxTick()
+                onAppClick(bean)
+            }
         }
     }
 

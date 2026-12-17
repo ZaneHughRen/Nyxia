@@ -2,6 +2,7 @@ package dev.nyxia.app.view.permission
 
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import com.google.android.material.switchmaterial.SwitchMaterial
 import androidx.lifecycle.lifecycleScope
@@ -109,6 +110,12 @@ class AppPermissionActivity : BaseActivity() {
             val row = toggle.parent as View
             row.setOnClickListener { toggle.performClick() }
         }
+        if (isNativeStyle) {
+            // The switch itself plays the system tick; rows only animate press.
+            for (toggle in allowRows.map { it.second } + viewBinding.switchMedia) {
+                attachPress(toggle.parent as View)
+            }
+        }
         for ((key, toggle) in allowRows) {
             toggle.isChecked = saved.optBoolean(key, true)
             toggle.setOnCheckedChangeListener { _, checked ->
@@ -127,6 +134,22 @@ class AppPermissionActivity : BaseActivity() {
                 AppPermissionStore.setAllowed(guestPackage, AppPermissionStore.deviceMediaKey(userId), !on)
                 renderMediaHint(on)
             }
+        }
+    }
+
+    private fun attachPress(target: View) {
+        target.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.animate().cancel()
+                    v.animate().scaleX(0.985f).scaleY(0.985f).setDuration(90L).start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate().cancel()
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+                }
+            }
+            false
         }
     }
 

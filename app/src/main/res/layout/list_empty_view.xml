@@ -10,11 +10,11 @@
         android:paddingBottom="48dp">
 
     <ImageView
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:contentDescription="@null"
             android:src="@drawable/nx_box"
-            app:tint="@color/secondary_text" />
+            app:tint="?attr/nxSecondary" />
 
     <TextView
             android:id="@+id/emptyTitle"
@@ -23,8 +23,9 @@
             android:layout_marginTop="14dp"
             android:gravity="center"
             android:text="@string/list_empty_title"
-            android:textColor="@color/primary_text"
-            android:textSize="16sp" />
+            android:fontFamily="sans-serif-medium"
+            android:textColor="?attr/nxInk"
+            android:textSize="17sp" />
 
     <TextView
             android:id="@+id/emptyHint"
@@ -33,6 +34,6 @@
             android:layout_marginTop="6dp"
             android:gravity="center"
             android:text="@string/list_empty_hint"
-            android:textColor="@color/secondary_text"
-            android:textSize="13sp" />
+            android:textColor="?attr/nxSecondary"
+            android:textSize="15sp" />
 </LinearLayout>

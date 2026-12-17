@@ -16,6 +16,7 @@ import dev.nyxia.app.R
 import dev.nyxia.app.app.AppFreezeManager
 import dev.nyxia.app.app.AppManager
 import dev.nyxia.app.util.toast
+import dev.nyxia.app.view.base.nativeStyle
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
@@ -104,9 +105,40 @@ class SettingFragment : PreferenceFragmentCompat() {
             showGmsSettings()
             true
         }
+        initStyle()
         initSendLogs()
         initAbout()
     }
+
+    /** Switches between the classic graphite-gold look and the Native glass look. */
+    private fun initStyle() {
+        val pref = findPreference<SettingPreference>("app_style") ?: return
+        pref.summary = styleName()
+        pref.setOnPreferenceClickListener {
+            val native = requireContext().nativeStyle
+            AlertDialog.Builder(requireContext())
+                .setTitle(R.string.app_style)
+                .setSingleChoiceItems(
+                    arrayOf(getString(R.string.style_classic), getString(R.string.style_native)),
+                    if (native) 1 else 0
+                ) { dialog, which ->
+                    dialog.dismiss()
+                    if ((which == 1) != native) {
+                        PreferenceManager.getDefaultSharedPreferences(requireContext())
+                            .edit().putBoolean("native_style", which == 1).apply()
+                        toast(R.string.style_changed)
+                        requireActivity().recreate()
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+            true
+        }
+    }
+
+    private fun styleName() = getString(
+        if (requireContext().nativeStyle) R.string.style_native else R.string.style_classic
+    )
 
     private fun initAbout() {
         val about = findPreference<SettingPreference>("about_entry") ?: return

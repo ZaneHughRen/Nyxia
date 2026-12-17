@@ -245,6 +245,10 @@
         <item quantity="one">%1$d</item>
         <item quantity="other">%1$d</item>
     </plurals>
+    <string name="app_style">Appearance style</string>
+    <string name="style_classic">Classic</string>
+    <string name="style_native">Native</string>
+    <string name="style_changed">Appearance updated</string>
     <string name="setting_group_appearance">Appearance &amp; running</string>
     <string name="setting_group_privacy">Privacy &amp; security</string>
     <string name="setting_group_services">Services</string>

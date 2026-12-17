@@ -16,10 +16,10 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:indeterminate="true"
-        app:indicatorColor="@color/nyxia_gold"
+        app:indicatorColor="?attr/nxTint"
         app:indicatorInset="2dp"
         app:indicatorSize="72dp"
-        app:trackColor="@color/surface_variant"
+        app:trackColor="?attr/nxWell"
         app:trackCornerRadius="2dp"
         app:trackThickness="3dp" />
 </FrameLayout>

@@ -13,6 +13,12 @@
                 app:iconSpaceReserved="false" />
 
         <dev.nyxia.app.view.setting.SettingPreference
+                app:key="app_style"
+                app:title="@string/app_style"
+                app:setting_icon="@drawable/nx_image"
+                app:iconSpaceReserved="false" />
+
+        <dev.nyxia.app.view.setting.SettingPreference
                 app:key="freeze_app_instantly"
                 app:title="@string/freeze_app_instantly_title"
                 app:summary="@string/freeze_app_instantly_summary"

@@ -1,0 +1,5 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/native_glass" />
+    <corners android:radius="@dimen/native_panel" />
+    <stroke android:width="@dimen/native_rim_width" android:color="@color/native_rim" />
+</shape>

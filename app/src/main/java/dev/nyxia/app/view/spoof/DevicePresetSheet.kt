@@ -18,6 +18,9 @@ import dev.nyxia.app.R
 import dev.nyxia.app.databinding.DialogDevicePresetsBinding
 import dev.nyxia.app.databinding.ItemDevicePresetBinding
 import dev.nyxia.app.view.base.SmoothCardDrawable
+import dev.nyxia.app.view.base.nativeStyle
+import dev.nyxia.app.view.base.nxColor
+import dev.nyxia.app.view.base.nxTick
 
 class DevicePresetSheet : BottomSheetDialogFragment() {
     private var maker: String? = null
@@ -35,8 +38,10 @@ class DevicePresetSheet : BottomSheetDialogFragment() {
         val sheet = DialogDevicePresetsBinding.inflate(requireActivity().layoutInflater)
         val density = resources.displayMetrics.density
         val gap = (10 * density).toInt()
-        val gold = ContextCompat.getColor(ctx, R.color.nyxia_gold)
-        sheet.root.background = SmoothCardDrawable(ContextCompat.getColor(ctx, R.color.surface), 28 * density, true)
+        val native = ctx.nativeStyle
+        val gold = if (native) ctx.nxColor(R.attr.nxTint) else ContextCompat.getColor(ctx, R.color.nyxia_gold)
+        val surface = if (native) ctx.nxColor(R.attr.nxGlass) else ContextCompat.getColor(ctx, R.color.surface)
+        sheet.root.background = SmoothCardDrawable(surface, 28 * density, true)
         dialog.setContentView(sheet.root)
         dialog.behavior.skipCollapsed = true
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
@@ -67,7 +72,10 @@ class DevicePresetSheet : BottomSheetDialogFragment() {
                 row.presetName.setTextColor(gold)
                 row.presetIndicator.imageTintList = ColorStateList.valueOf(gold)
             }
-            row.root.setOnClickListener { onTap() }
+            row.root.setOnClickListener { view ->
+                if (native) view.nxTick()
+                onTap()
+            }
             parent.addView(row.root, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                 if (parent.childCount > 0) marginStart = gap
             })

@@ -4,7 +4,7 @@
         xmlns:tools="http://schemas.android.com/tools"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/background"
+        android:background="?attr/nxCanvas"
         tools:context=".view.setting.AboutActivity">
 
     <include
@@ -29,9 +29,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingStart="20dp"
+                android:paddingStart="16dp"
                 android:paddingTop="8dp"
-                android:paddingEnd="20dp"
+                android:paddingEnd="16dp"
                 android:paddingBottom="32dp">
 
             <LinearLayout
@@ -62,17 +62,17 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/app_name"
-                            android:textColor="@color/primary_text"
-                            android:textSize="21sp"
-                            android:textStyle="bold" />
+                            android:textColor="?attr/nxInk"
+                            android:fontFamily="sans-serif-medium"
+                            android:textSize="22sp" />
 
                     <TextView
                             android:id="@+id/about_version"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:textColor="@color/secondary_text"
-                            android:textSize="13sp"
+                            android:textColor="?attr/nxSecondary"
+                            android:textSize="15sp"
                             tools:text="Version 1.0.5-beta9" />
                 </LinearLayout>
             </LinearLayout>
@@ -84,10 +84,8 @@
             <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/nx_group"
-                    android:orientation="vertical"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="12dp">
+                    android:background="?attr/nxPanel"
+                    android:orientation="vertical">
 
                 <LinearLayout
                         android:id="@+id/row_owner"
@@ -155,10 +153,8 @@
             <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/nx_group"
-                    android:orientation="vertical"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="12dp">
+                    android:background="?attr/nxPanel"
+                    android:orientation="vertical">
 
                 <LinearLayout
                         android:id="@+id/row_virtualapp"
@@ -226,10 +222,8 @@
             <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/nx_group"
-                    android:orientation="vertical"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="12dp">
+                    android:background="?attr/nxPanel"
+                    android:orientation="vertical">
 
                 <LinearLayout
                         android:id="@+id/row_dobby"
@@ -297,10 +291,8 @@
             <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/nx_group"
-                    android:orientation="vertical"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="12dp">
+                    android:background="?attr/nxPanel"
+                    android:orientation="vertical">
 
                 <LinearLayout
                         android:id="@+id/row_blackreflection"
@@ -365,20 +357,20 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
-                    android:background="@drawable/nx_group"
-                    android:orientation="vertical"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="12dp">
+                    android:background="?attr/nxPanel"
+                    android:orientation="vertical">
 
                 <LinearLayout
                         android:id="@+id/row_ai_note"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
-                        android:minHeight="56dp"
+                        android:minHeight="58dp"
                         android:orientation="horizontal"
-                        android:paddingTop="10dp"
-                        android:paddingBottom="10dp">
+                        android:paddingStart="18dp"
+                        android:paddingEnd="18dp"
+                        android:paddingTop="11dp"
+                        android:paddingBottom="11dp">
 
                     <ImageView
                             style="@style/DetailRowIcon"

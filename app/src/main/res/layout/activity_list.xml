@@ -4,7 +4,7 @@
         xmlns:tools="http://schemas.android.com/tools"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/background"
+        android:background="?attr/nxCanvas"
         android:orientation="vertical"
         tools:context=".view.list.ListActivity">
 
@@ -13,8 +13,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp">
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp">
 
         <include
                 android:id="@+id/list_bar"
@@ -25,20 +25,20 @@
         <LinearLayout
                 android:id="@+id/list_search_box"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="44dp"
                 android:layout_marginTop="4dp"
                 android:background="@drawable/pref_search_bg"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="14dp"
-                android:paddingEnd="6dp">
+                android:paddingEnd="2dp">
 
             <ImageView
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:contentDescription="@null"
                     android:src="@drawable/nx_search"
-                    app:tint="@color/secondary_text" />
+                    app:tint="?attr/nxSecondary" />
 
             <EditText
                     android:id="@+id/list_search"
@@ -54,9 +54,9 @@
                     android:maxLines="1"
                     android:padding="0dp"
                     android:singleLine="true"
-                    android:textColor="@color/primary_text"
-                    android:textColorHint="@color/secondary_text"
-                    android:textSize="15sp" />
+                    android:textColor="?attr/nxInk"
+                    android:textColorHint="?attr/nxSecondary"
+                    android:textSize="16sp" />
 
             <ImageButton
                     android:id="@+id/list_search_clear"
@@ -67,6 +67,7 @@
                     android:padding="10dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/pref_search_clear"
+                    android:tint="?attr/nxSecondary"
                     android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
@@ -81,9 +82,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
-                android:paddingStart="20dp"
+                android:paddingStart="16dp"
                 android:paddingTop="8dp"
-                android:paddingEnd="20dp"
+                android:paddingEnd="16dp"
                 android:paddingBottom="24dp" />
 
         <com.github.nukc.stateview.StateView
@@ -98,9 +99,9 @@
                 android:layout_height="match_parent"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingStart="20dp"
+                android:paddingStart="16dp"
                 android:paddingTop="56dp"
-                android:paddingEnd="20dp"
+                android:paddingEnd="16dp"
                 android:visibility="gone">
 
             <ImageView
@@ -108,7 +109,7 @@
                     android:layout_height="38dp"
                     android:contentDescription="@null"
                     android:src="@drawable/nx_search"
-                    app:tint="@color/secondary_text" />
+                    app:tint="?attr/nxSecondary" />
 
             <TextView
                     android:layout_width="wrap_content"
@@ -116,8 +117,9 @@
                     android:layout_marginTop="14dp"
                     android:gravity="center"
                     android:text="@string/list_search_empty_title"
-                    android:textColor="@color/primary_text"
-                    android:textSize="16sp" />
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="?attr/nxInk"
+                    android:textSize="17sp" />
 
             <TextView
                     android:layout_width="wrap_content"
@@ -125,8 +127,8 @@
                     android:layout_marginTop="6dp"
                     android:gravity="center"
                     android:text="@string/list_search_empty_hint"
-                    android:textColor="@color/secondary_text"
-                    android:textSize="13sp" />
+                    android:textColor="?attr/nxSecondary"
+                    android:textSize="15sp" />
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>

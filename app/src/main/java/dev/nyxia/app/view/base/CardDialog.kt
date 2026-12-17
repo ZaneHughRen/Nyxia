@@ -8,13 +8,13 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.Window
 import android.view.animation.PathInterpolator
-import androidx.core.content.ContextCompat
 import dev.nyxia.app.R
 
 internal fun Context.cardDialog(content: View, widthDp: Int, radiusDp: Int): Dialog {
     val density = resources.displayMetrics.density
     val maxWidth = (resources.configuration.screenWidthDp - 40).coerceAtLeast(1)
-    content.background = SmoothCardDrawable(ContextCompat.getColor(this, R.color.surface), radiusDp * density)
+    if (nativeStyle) content.setBackgroundResource(R.drawable.native_panel)
+    else content.background = SmoothCardDrawable(nxColor(R.attr.nxSurface), radiusDp * density)
     return Dialog(this).apply {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         setContentView(content)

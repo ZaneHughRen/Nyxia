@@ -19,7 +19,9 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import cbfg.rvadapter.RVAdapter
 import android.app.Dialog
 import android.content.res.ColorStateList
-import androidx.core.content.ContextCompat
+import dev.nyxia.app.view.base.nxColor
+import dev.nyxia.app.view.base.nativeStyle
+import dev.nyxia.app.view.base.nxTick
 import dev.nyxia.app.databinding.DialogAppActionBinding
 import dev.nyxia.app.view.base.SmoothCardDrawable
 import dev.nyxia.app.view.base.cardDialog
@@ -86,6 +88,25 @@ class AppsFragment : Fragment() {
     ): View {
         try {
             viewBinding.stateView.showEmpty()
+            val grid = viewBinding.recyclerView
+            if (requireContext().nativeStyle && grid.itemDecorationCount == 0) {
+                val inset = resources.getDimensionPixelSize(R.dimen.native_page)
+                val panel = requireNotNull(androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.native_panel))
+                grid.setPadding(inset, inset, inset, grid.paddingBottom)
+                grid.addItemDecoration(object : androidx.recyclerview.widget.RecyclerView.ItemDecoration() {
+                    override fun onDraw(canvas: android.graphics.Canvas, parent: androidx.recyclerview.widget.RecyclerView,
+                                        state: androidx.recyclerview.widget.RecyclerView.State) {
+                        if (parent.childCount == 0) return
+                        val first = parent.getChildAt(0)
+                        val last = parent.getChildAt(parent.childCount - 1)
+                        val top = if (parent.getChildAdapterPosition(first) == 0) first.top - inset else -2 * inset
+                        val bottom = if (parent.getChildAdapterPosition(last) == state.itemCount - 1) last.bottom + inset
+                            else parent.height + 2 * inset
+                        panel.setBounds(inset, top, parent.width - inset, bottom)
+                        panel.draw(canvas)
+                    }
+                })
+            }
 
             mAdapter =
                 RVAdapter<AppInfo>(requireContext(), AppsAdapter { info ->
@@ -119,7 +140,8 @@ class AppsFragment : Fragment() {
             val itemTouchHelper = ItemTouchHelper(touchCallBack)
             itemTouchHelper.attachToRecyclerView(viewBinding.recyclerView)
 
-            mAdapter.setItemClickListener { _, data, _ ->
+            mAdapter.setItemClickListener { view, data, _ ->
+                view?.nxTick()
                 launchApp(data)
             }
 
@@ -340,7 +362,7 @@ class AppsFragment : Fragment() {
                 sheet.gridSheetIcon.setImageDrawable(null)
             }
             sheet.root.background = SmoothCardDrawable(
-                ContextCompat.getColor(ctx, R.color.surface), 28f * resources.displayMetrics.density, topOnly = true
+                ctx.nxColor(R.attr.nxSurface), 28f * resources.displayMetrics.density, topOnly = true
             )
             sheet.gridSheetName.text = data.name.ifBlank { data.packageName }
             sheet.gridSheetPackage.text = data.packageName
@@ -364,22 +386,27 @@ class AppsFragment : Fragment() {
             }
 
             sheet.gridActionOpen.setOnClickListener {
+                it.nxTick()
                 dialog.dismiss()
                 launchApp(data)
             }
             sheet.gridActionPermissions.setOnClickListener {
+                it.nxTick()
                 dialog.dismiss()
                 openPermissions(data)
             }
             sheet.gridActionFreeze.setOnClickListener {
+                it.nxTick()
                 dialog.dismiss()
                 showFreezeOptions(data)
             }
             sheet.gridActionStop.setOnClickListener {
+                it.nxTick()
                 dialog.dismiss()
                 stopApk(data)
             }
             sheet.gridActionShortcut.setOnClickListener {
+                it.nxTick()
                 dialog.dismiss()
                 try {
                     ShortcutUtil.createShortcut(requireContext(), userID, data)
@@ -388,10 +415,12 @@ class AppsFragment : Fragment() {
                 }
             }
             sheet.gridActionClear.setOnClickListener {
+                it.nxTick()
                 dialog.dismiss()
                 clearApk(data)
             }
             sheet.gridActionRemove.setOnClickListener {
+                it.nxTick()
                 dialog.dismiss()
                 if (data.isXpModule) {
                     toast(R.string.uninstall_module_toast)
@@ -498,11 +527,12 @@ class AppsFragment : Fragment() {
         card.actionTitle.setText(title)
         card.actionMessage.text = getString(message, name)
         card.actionConfirm.setText(title)
-        if (title != R.string.app_stop) {
-            card.actionConfirm.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.nyxia_danger))
+        if (!ctx.nativeStyle && title != R.string.app_stop) {
+            card.actionConfirm.backgroundTintList = ColorStateList.valueOf(ctx.nxColor(R.attr.nxDanger))
         }
         card.actionCancel.setOnClickListener { dialog.cancel() }
         card.actionConfirm.setOnClickListener {
+            it.nxTick()
             it.isEnabled = false
             dialog.dismiss()
             try {

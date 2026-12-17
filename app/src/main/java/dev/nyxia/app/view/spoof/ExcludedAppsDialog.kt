@@ -12,6 +12,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import dev.nyxia.app.R
+import dev.nyxia.app.view.base.nativeStyle
+import dev.nyxia.app.view.base.nxColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -21,11 +23,14 @@ object ExcludedAppsDialog {
     fun show(activity: AppCompatActivity, userId: Int, selected: Set<String>, onConfirm: (Set<String>) -> Unit) {
         val chosen = selected.toMutableSet()
         val metrics = activity.resources.displayMetrics
+        val native = activity.nativeStyle
+        val ink = if (native) activity.nxColor(R.attr.nxInk) else ContextCompat.getColor(activity, R.color.primary_text)
+        val secondary = if (native) activity.nxColor(R.attr.nxSecondary) else ContextCompat.getColor(activity, R.color.secondary_text)
         val search = AppCompatEditText(activity).apply {
             setHint(R.string.spoof_exclusions_search_hint)
             setSingleLine()
-            setTextColor(ContextCompat.getColor(activity, R.color.primary_text))
-            setHintTextColor(ContextCompat.getColor(activity, R.color.secondary_text))
+            setTextColor(ink)
+            setHintTextColor(secondary)
         }
         val searchBox = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -36,12 +41,12 @@ object ExcludedAppsDialog {
             addView(search, LinearLayout.LayoutParams(0, (48 * metrics.density).toInt(), 1f))
         }
         val status = TextView(activity).apply {
-            setTextColor(ContextCompat.getColor(activity, R.color.secondary_text))
+            setTextColor(secondary)
             textSize = 13f
             setPadding(0, (8 * metrics.density).toInt(), 0, 0)
         }
         val list = ListView(activity).apply { choiceMode = ListView.CHOICE_MODE_MULTIPLE }
-        val textColor = ContextCompat.getColor(activity, R.color.primary_text)
+        val textColor = ink
         val adapter = object : ArrayAdapter<String>(activity, android.R.layout.simple_list_item_multiple_choice) {
             override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View {
                 val view = super.getView(position, convertView, parent)

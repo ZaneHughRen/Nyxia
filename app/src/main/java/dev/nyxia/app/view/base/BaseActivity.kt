@@ -10,6 +10,28 @@ import androidx.appcompat.widget.Toolbar
 
 
 open class BaseActivity : AppCompatActivity() {
+    var isNativeStyle = false
+        private set
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        isNativeStyle = nativeStyle
+        if (isNativeStyle) setTheme(dev.nyxia.app.R.style.Theme_Nyxia_Native)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun setContentView(view: View) {
+        if (isNativeStyle) {
+            view.background = NativeBackdrop(this, view.findViewById<View>(dev.nyxia.app.R.id.home_hero) != null)
+        }
+        super.setContentView(view)
+        if (isNativeStyle && view.findViewById<View>(dev.nyxia.app.R.id.home_hero) == null) {
+            view.alpha = 0f
+            view.translationY = 8f * resources.displayMetrics.density
+            view.animate().alpha(1f).translationY(0f).setDuration(300)
+                .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)).start()
+        }
+    }
+
     private var boostedRate = 0f
     private val releaseBoost = Runnable {
         val params = window.attributes
@@ -22,6 +44,10 @@ open class BaseActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (isNativeStyle != nativeStyle) {
+            recreate()
+            return
+        }
         if (Build.VERSION.SDK_INT >= 35) {
             // Let adaptive displays drop back to idle when the UI stops drawing.
             window.frameRateBoostOnTouchEnabled = true

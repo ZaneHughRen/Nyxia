@@ -1,39 +1,39 @@
 <resources>
-    <style name="Theme.BlackBox" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/nyxia_action</item>
+    <style name="Theme.BlackBox" parent="NyxiaTokens">
+        <item name="colorPrimary">?attr/nxAction</item>
         <item name="colorPrimaryVariant">@color/primary_dark</item>
-        <item name="colorOnPrimary">@color/nyxia_on_action</item>
-        <item name="colorSecondary">@color/nyxia_gold</item>
-        <item name="colorSecondaryVariant">@color/nyxia_gold</item>
-        <item name="colorOnSecondary">@color/nyxia_on_action</item>
-        <item name="colorControlActivated">@color/nyxia_gold</item>
+        <item name="colorOnPrimary">?attr/nxOnAction</item>
+        <item name="colorSecondary">?attr/nxTint</item>
+        <item name="colorSecondaryVariant">?attr/nxTint</item>
+        <item name="colorOnSecondary">?attr/nxOnAction</item>
+        <item name="colorControlActivated">?attr/nxTint</item>
         <item name="alertDialogTheme">@style/NyxiaAlertTheme</item>
-        <item name="colorAccent">@color/nyxia_gold</item>
-        <item name="android:colorBackground">@color/background</item>
-        <item name="colorSurface">@color/surface</item>
-        <item name="colorOnSurface">@color/on_surface</item>
-        <item name="android:textColorPrimary">@color/primary_text</item>
-        <item name="android:textColorSecondary">@color/secondary_text</item>
+        <item name="colorAccent">?attr/nxTint</item>
+        <item name="android:colorBackground">?attr/nxCanvas</item>
+        <item name="colorSurface">?attr/nxSurface</item>
+        <item name="colorOnSurface">?attr/nxInk</item>
+        <item name="android:textColorPrimary">?attr/nxInk</item>
+        <item name="android:textColorSecondary">?attr/nxSecondary</item>
         <item name="android:statusBarColor">@color/nyxia_status_bar</item>
         <item name="android:navigationBarColor">@color/nyxia_navigation_bar</item>
         <item name="android:windowLightStatusBar">@bool/nyxia_light_bars</item>
         <item name="android:windowLightNavigationBar">@bool/nyxia_light_bars</item>
-        <item name="android:windowBackground">@color/background</item>
-        <item name="actionMenuTextColor">@color/on_surface</item>
+        <item name="android:windowBackground">?attr/nxCanvas</item>
+        <item name="actionMenuTextColor">?attr/nxInk</item>
         <item name="homeAsUpIndicator">@drawable/nx_back</item>
     </style>
     <color name="nyxia_status_bar">@color/primary_dark</color>
     <color name="nyxia_navigation_bar">@color/primary_dark</color>
     <style name="ToolBarColorStyle" parent="ThemeOverlay.AppCompat.ActionBar">
-        <item name="actionMenuTextColor">@color/primary_text</item>
-        <item name="colorControlNormal">@color/primary_text</item>
+        <item name="actionMenuTextColor">?attr/nxInk</item>
+        <item name="colorControlNormal">?attr/nxInk</item>
     </style>
     <style name="NyxiaAlertTheme" parent="ThemeOverlay.AppCompat.Dialog.Alert">
         <item name="android:windowBackground">@drawable/nyxia_alert_bg</item>
         <item name="android:backgroundDimAmount">0.32</item>
-        <item name="android:textColorPrimary">@color/primary_text</item>
-        <item name="android:textColorSecondary">@color/secondary_text</item>
-        <item name="colorAccent">@color/nyxia_gold</item>
+        <item name="android:textColorPrimary">?attr/nxInk</item>
+        <item name="android:textColorSecondary">?attr/nxSecondary</item>
+        <item name="colorAccent">?attr/nxTint</item>
     </style>
     <style name="NyxiaTitle" parent="TextAppearance.MaterialComponents.Headline6">
         <item name="android:fontFamily">sans-serif-medium</item>

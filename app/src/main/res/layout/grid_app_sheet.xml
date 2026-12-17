@@ -44,7 +44,7 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:singleLine="true"
-                        android:textColor="@color/primary_text"
+                        android:textColor="?attr/nxInk"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -55,7 +55,7 @@
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:singleLine="true"
-                        android:textColor="@color/secondary_text"
+                        android:textColor="?attr/nxSecondary"
                         android:textSize="12sp" />
 
                 <TextView
@@ -67,7 +67,7 @@
                         android:drawablePadding="6dp"
                         android:gravity="center_vertical"
                         android:text="@string/apps_sheet_frozen"
-                        android:textColor="@color/nyxia_gold"
+                        android:textColor="?attr/nxTint"
                         android:textSize="11sp"
                         android:visibility="gone" />
             </LinearLayout>
@@ -113,7 +113,7 @@
                                 android:layout_height="20dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_go"
-                                app:tint="@color/primary_text" />
+                                app:tint="?attr/nxInk" />
 
                         <TextView
                                 android:layout_width="0dp"
@@ -121,7 +121,7 @@
                                 android:layout_marginStart="14dp"
                                 android:layout_weight="1"
                                 android:text="@string/apps_open"
-                                android:textColor="@color/primary_text"
+                                android:textColor="?attr/nxInk"
                                 android:textSize="15sp" />
 
                         <ImageView
@@ -129,7 +129,7 @@
                                 android:layout_height="18dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_go"
-                                app:tint="@color/secondary_text" />
+                                app:tint="?attr/nxSecondary" />
                     </LinearLayout>
 
                     <View
@@ -156,7 +156,7 @@
                                 android:layout_height="20dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_shield"
-                                app:tint="@color/primary_text" />
+                                app:tint="?attr/nxInk" />
 
                         <TextView
                                 android:layout_width="0dp"
@@ -164,7 +164,7 @@
                                 android:layout_marginStart="14dp"
                                 android:layout_weight="1"
                                 android:text="@string/app_permissions"
-                                android:textColor="@color/primary_text"
+                                android:textColor="?attr/nxInk"
                                 android:textSize="15sp" />
 
                         <ImageView
@@ -172,7 +172,7 @@
                                 android:layout_height="18dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_go"
-                                app:tint="@color/secondary_text" />
+                                app:tint="?attr/nxSecondary" />
                     </LinearLayout>
 
                     <View
@@ -200,7 +200,7 @@
                                 android:layout_height="20dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_snow"
-                                app:tint="@color/primary_text" />
+                                app:tint="?attr/nxInk" />
 
                         <TextView
                                 android:layout_width="0dp"
@@ -208,7 +208,7 @@
                                 android:layout_marginStart="14dp"
                                 android:layout_weight="1"
                                 android:text="@string/app_freeze_options"
-                                android:textColor="@color/primary_text"
+                                android:textColor="?attr/nxInk"
                                 android:textSize="15sp" />
 
                         <ImageView
@@ -216,7 +216,7 @@
                                 android:layout_height="18dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_go"
-                                app:tint="@color/secondary_text" />
+                                app:tint="?attr/nxSecondary" />
                     </LinearLayout>
 
                     <View
@@ -243,7 +243,7 @@
                                 android:layout_height="20dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_stop"
-                                app:tint="@color/primary_text" />
+                                app:tint="?attr/nxInk" />
 
                         <TextView
                                 android:layout_width="0dp"
@@ -251,7 +251,7 @@
                                 android:layout_marginStart="14dp"
                                 android:layout_weight="1"
                                 android:text="@string/app_stop"
-                                android:textColor="@color/primary_text"
+                                android:textColor="?attr/nxInk"
                                 android:textSize="15sp" />
 
                         <ImageView
@@ -259,7 +259,7 @@
                                 android:layout_height="18dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_go"
-                                app:tint="@color/secondary_text" />
+                                app:tint="?attr/nxSecondary" />
                     </LinearLayout>
 
                     <View
@@ -286,7 +286,7 @@
                                 android:layout_height="20dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_plus"
-                                app:tint="@color/primary_text" />
+                                app:tint="?attr/nxInk" />
 
                         <TextView
                                 android:layout_width="0dp"
@@ -294,7 +294,7 @@
                                 android:layout_marginStart="14dp"
                                 android:layout_weight="1"
                                 android:text="@string/app_shortcut"
-                                android:textColor="@color/primary_text"
+                                android:textColor="?attr/nxInk"
                                 android:textSize="15sp" />
 
                         <ImageView
@@ -302,7 +302,7 @@
                                 android:layout_height="18dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_go"
-                                app:tint="@color/secondary_text" />
+                                app:tint="?attr/nxSecondary" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -335,7 +335,7 @@
                                 android:layout_height="20dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_folder"
-                                app:tint="@color/nyxia_danger" />
+                                app:tint="?attr/nxDanger" />
 
                         <TextView
                                 android:layout_width="0dp"
@@ -343,7 +343,7 @@
                                 android:layout_marginStart="14dp"
                                 android:layout_weight="1"
                                 android:text="@string/app_clear"
-                                android:textColor="@color/nyxia_danger"
+                                android:textColor="?attr/nxDanger"
                                 android:textSize="15sp" />
 
                         <ImageView
@@ -351,7 +351,7 @@
                                 android:layout_height="18dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_go"
-                                app:tint="@color/nyxia_danger" />
+                                app:tint="?attr/nxDanger" />
                     </LinearLayout>
 
                     <View
@@ -378,7 +378,7 @@
                                 android:layout_height="20dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_trash"
-                                app:tint="@color/nyxia_danger" />
+                                app:tint="?attr/nxDanger" />
 
                         <TextView
                                 android:layout_width="0dp"
@@ -386,7 +386,7 @@
                                 android:layout_marginStart="14dp"
                                 android:layout_weight="1"
                                 android:text="@string/app_remove"
-                                android:textColor="@color/nyxia_danger"
+                                android:textColor="?attr/nxDanger"
                                 android:textSize="15sp" />
 
                         <ImageView
@@ -394,7 +394,7 @@
                                 android:layout_height="18dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/nx_go"
-                                app:tint="@color/nyxia_danger" />
+                                app:tint="?attr/nxDanger" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -410,7 +410,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="@string/cancel"
-                android:textColor="@color/primary_text"
+                android:textColor="?attr/nxInk"
                 android:textSize="15sp" />
     </LinearLayout>
 

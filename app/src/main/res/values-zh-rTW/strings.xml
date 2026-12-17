@@ -225,6 +225,10 @@
     <plurals name="detail_spoof_excluded_count">
         <item quantity="other">%1$d 個</item>
     </plurals>
+    <string name="app_style">介面風格</string>
+    <string name="style_classic">黑金經典</string>
+    <string name="style_native">Native</string>
+    <string name="style_changed">已切換介面風格</string>
     <string name="setting_group_appearance">外觀與執行</string>
     <string name="setting_group_privacy">隱私與安全</string>
     <string name="setting_group_services">服務與支援</string>

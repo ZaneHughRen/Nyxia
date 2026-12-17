@@ -10,16 +10,17 @@ import android.view.animation.PathInterpolator
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import dev.nyxia.app.R
+import dev.nyxia.app.view.base.nxColor
 
 /** The preference row owns touch, keyboard and accessibility actions. */
 class NyxiaSwitch(context: Context, attrs: AttributeSet) : View(context, attrs) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val trackOn = ContextCompat.getColor(context, R.color.nyxia_gold)
-    private val thumbOn = ContextCompat.getColor(context, R.color.nyxia_on_action)
+    private val trackOn = context.nxColor(R.attr.nxTint)
+    private val thumbOn = context.nxColor(R.attr.nxOnAction)
     private val thumbOff = ContextCompat.getColor(context, android.R.color.white)
     private val trackOff = ColorUtils.blendARGB(
-        ContextCompat.getColor(context, R.color.surface_variant),
-        ContextCompat.getColor(context, R.color.primary_text), 0.16f
+        context.nxColor(R.attr.nxWell),
+        context.nxColor(R.attr.nxInk), 0.16f
     )
     private var position = 0f
     private var target = 0f

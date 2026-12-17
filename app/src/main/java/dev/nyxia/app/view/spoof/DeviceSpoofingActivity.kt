@@ -3,6 +3,8 @@ package dev.nyxia.app.view.spoof
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.MotionEvent
+import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.core.view.WindowInsetsCompat
@@ -13,6 +15,7 @@ import dev.nyxia.app.databinding.ActivityDeviceSpoofingBinding
 import dev.nyxia.app.util.inflate
 import dev.nyxia.app.util.toast
 import dev.nyxia.app.view.base.BaseActivity
+import dev.nyxia.app.view.base.nxTick
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import top.niunaijun.blackbox.fake.device.DeviceSpoofProfile
 
@@ -65,6 +68,7 @@ class DeviceSpoofingActivity : BaseActivity() {
 
     private fun initActions() = with(viewBinding) {
         exclusionsButton.setOnClickListener {
+            if (isNativeStyle) it.nxTick()
             ExcludedAppsDialog.show(this@DeviceSpoofingActivity, currentUserID(), excluded, ::setExclusions)
         }
         wechatTablet.setOnCheckedChangeListener { _, enabled ->
@@ -73,6 +77,11 @@ class DeviceSpoofingActivity : BaseActivity() {
             }
         }
         wechatTabletRow.setOnClickListener { wechatTablet.toggle() }
+        if (isNativeStyle) {
+            listOf(presetButton, randomizeButton, acceptChangeButton, resetDefaultsButton).forEach {
+                attachPress(it)
+            }
+        }
         fun select(preset: Preset, randomizeId: Boolean = false) {
             deviceManufacturerEdit.setText(preset.manufacturer)
             deviceModelEdit.setText(preset.model)
@@ -86,6 +95,7 @@ class DeviceSpoofingActivity : BaseActivity() {
             }
         }
         randomizeButton.setOnClickListener {
+            if (isNativeStyle) it.nxTick()
             select(presets.filterNot { it.model == deviceModelEdit.text.toString() }.random(), randomizeId = true)
         }
         supportFragmentManager.setFragmentResultListener(DevicePresetSheet.RESULT, this@DeviceSpoofingActivity) { _, result ->
@@ -95,6 +105,7 @@ class DeviceSpoofingActivity : BaseActivity() {
         }
         presetButton.setOnClickListener {
             if (supportFragmentManager.findFragmentByTag(DevicePresetSheet.RESULT) != null) return@setOnClickListener
+            if (isNativeStyle) it.nxTick()
             WindowInsetsControllerCompat(window, root).hide(WindowInsetsCompat.Type.ime())
             currentFocus?.clearFocus()
             DevicePresetSheet().apply {
@@ -105,6 +116,7 @@ class DeviceSpoofingActivity : BaseActivity() {
             }.showNow(supportFragmentManager, DevicePresetSheet.RESULT)
         }
         acceptChangeButton.setOnClickListener {
+            if (isNativeStyle) it.nxTick()
             val manufacturer = deviceManufacturerEdit.text.toString().trim()
             val model = deviceModelEdit.text.toString().trim()
             val input = androidIdEdit.text.toString().trim()
@@ -123,12 +135,29 @@ class DeviceSpoofingActivity : BaseActivity() {
             }
         }
         resetDefaultsButton.setOnClickListener {
+            if (isNativeStyle) it.nxTick()
             AlertDialog.Builder(this@DeviceSpoofingActivity)
                 .setMessage(R.string.spoof_reset_confirm)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.device_spoofing_reset_to_default) { _, _ ->
                     persist(R.string.device_spoofing_reset) { DeviceSpoofManager.resetToDefaults(currentUserID()) }
                 }.show()
+        }
+    }
+
+    private fun attachPress(target: View) {
+        target.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.animate().cancel()
+                    v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90L).start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate().cancel()
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+                }
+            }
+            false
         }
     }
 

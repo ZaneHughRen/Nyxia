@@ -8,6 +8,9 @@ import android.util.AttributeSet
 import android.view.View
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import dev.nyxia.app.view.base.nxColor
+import dev.nyxia.app.view.base.nxTick
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.preference.Preference
@@ -20,6 +23,7 @@ class SettingPreference(context: Context, attrs: AttributeSet) : Preference(cont
     var switchChecked = false
         private set
     var onSwitchClick: (() -> Unit)? = null
+    private var boundView: View? = null
 
     init {
         val a = context.obtainStyledAttributes(attrs, R.styleable.SettingPreference)
@@ -38,6 +42,7 @@ class SettingPreference(context: Context, attrs: AttributeSet) : Preference(cont
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
         val row = holder.itemView
+        boundView = row
         row.findViewById<ImageView>(R.id.setting_icon).setImageResource(iconRes)
         row.findViewById<View>(R.id.setting_arrow).isVisible = !isSwitchRow
         row.findViewById<NyxiaSwitch>(R.id.setting_switch).apply {
@@ -52,9 +57,9 @@ class SettingPreference(context: Context, attrs: AttributeSet) : Preference(cont
         row.findViewById<View>(R.id.setting_divider).isVisible = bottom == 0f
         val card = GradientDrawable().apply {
             cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
-            setColor(ContextCompat.getColor(context, R.color.surface))
+            setColor(context.nxColor(R.attr.nxSurface))
         }
-        val ripple = ContextCompat.getColor(context, R.color.nyxia_gold) and 0xffffff or 0x24000000
+        val ripple = ColorUtils.setAlphaComponent(context.nxColor(R.attr.nxTint), 0x24)
         row.background = RippleDrawable(ColorStateList.valueOf(ripple), card, null)
     }
 
@@ -71,6 +76,7 @@ class SettingPreference(context: Context, attrs: AttributeSet) : Preference(cont
     }
 
     override fun onClick() {
-        onSwitchClick?.invoke()
+        boundView?.nxTick()
+        if (isSwitchRow) onSwitchClick?.invoke() else super.onClick()
     }
 }

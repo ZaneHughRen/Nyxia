@@ -1,3 +1,3 @@
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="?attr/colorControlHighlight">
-    <item><shape><solid android:color="@color/nyxia_action" /><corners android:radius="100dp" /></shape></item>
+    <item><shape><solid android:color="?attr/nxAction" /><corners android:radius="100dp" /></shape></item>
 </ripple>

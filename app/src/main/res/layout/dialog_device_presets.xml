@@ -26,11 +26,11 @@
             android:id="@+id/preset_back"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/home_ripple_round"
+            android:background="?attr/nxChrome"
             android:contentDescription="@string/list_back"
             android:src="@drawable/nx_back"
             android:visibility="invisible"
-            app:tint="@color/primary_text" />
+            app:tint="?attr/nxInk" />
 
         <TextView
             android:id="@+id/preset_title"
@@ -40,17 +40,17 @@
             android:accessibilityLiveRegion="polite"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:textColor="@color/primary_text"
+            android:textColor="?attr/nxInk"
             android:textSize="18sp" />
 
         <ImageButton
             android:id="@+id/preset_close"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/home_ripple_round"
+            android:background="?attr/nxChrome"
             android:contentDescription="@string/cancel"
             android:src="@drawable/nx_close"
-            app:tint="@color/secondary_text" />
+            app:tint="?attr/nxSecondary" />
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView

@@ -31,10 +31,10 @@
                 android:layout_height="22dp"
                 android:layout_gravity="bottom|end"
                 android:background="@drawable/grid_frozen_dot"
-                android:backgroundTint="@color/surface"
+                android:backgroundTint="?attr/nxSurface"
                 android:padding="4dp"
                 android:src="@drawable/nx_snow"
-                android:tint="@color/nyxia_gold"
+                android:tint="?attr/nxTint"
                 android:visibility="gone" />
 
         <com.othershe.cornerlabelview.CornerLabelView
@@ -43,11 +43,11 @@
                 android:layout_height="24dp"
                 android:layout_gravity="top|start"
                 android:visibility="invisible"
-                app:bg_color="@color/nyxia_gold"
+                app:bg_color="?attr/nxTint"
                 app:position="left_top"
                 app:side_length="22dp"
                 app:text="XP"
-                app:text_color="@color/nyxia_on_action"
+                app:text_color="?attr/nxOnAction"
                 app:text_size="8sp" />
     </FrameLayout>
 
@@ -61,7 +61,7 @@
             android:lines="1"
             android:paddingStart="2dp"
             android:paddingEnd="2dp"
-            android:textColor="@color/primary_text"
+            android:textColor="?attr/nxInk"
             android:textSize="12sp" />
 
 </LinearLayout>
