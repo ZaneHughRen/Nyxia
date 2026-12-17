@@ -239,6 +239,7 @@
     <string name="list_title_choose">添加应用</string>
     <string name="list_title_search">搜索应用</string>
     <string name="list_choose_apk">选择 APK 文件</string>
+    <string name="apk_picker_unavailable">找不到文件选择器，请启用系统文件管理器后重试。</string>
     <string name="list_section_installed">本机应用</string>
     <string name="list_empty_title">还没有可添加的应用</string>
     <string name="list_empty_search_title">没有找到本机应用</string>

@@ -255,6 +255,7 @@
     <string name="list_title_choose">Add App</string>
     <string name="list_title_search">Search Apps</string>
     <string name="list_choose_apk">Choose APK file</string>
+    <string name="apk_picker_unavailable">No file picker available. Enable the system Files app and try again.</string>
     <string name="list_section_installed">Installed on device</string>
     <string name="list_empty_title">No apps here</string>
     <string name="list_empty_search_title">No local apps found</string>

@@ -668,10 +668,14 @@ class MainActivity : LoadingActivity() {
                         it.data?.let { data ->
                             val userId = data.getIntExtra("userID", 0)
                             val source = data.getStringExtra("source")
+                            if (source.isNullOrBlank()) {
+                                toast(R.string.apk_install_import_empty)
+                                return@let
+                            }
                             val targetFragment = supportFragmentManager.fragments.filterIsInstance<AppsFragment>()
                                     .firstOrNull { f -> f.isAdded && f.userID == userId }
                             if (targetFragment != null) {
-                                targetFragment.installApk(source.orEmpty())
+                                targetFragment.installApk(source)
                             } else {
                                 Log.w(TAG, "No fragment found for userId=$userId; dropping install result")
                             }

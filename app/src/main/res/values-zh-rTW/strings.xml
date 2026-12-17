@@ -235,6 +235,7 @@
     <string name="list_title_choose">新增應用程式</string>
     <string name="list_title_search">搜尋應用程式</string>
     <string name="list_choose_apk">選擇 APK 檔案</string>
+    <string name="apk_picker_unavailable">找不到檔案選擇器，請啟用系統檔案管理員後再試。</string>
     <string name="list_section_installed">本機應用程式</string>
     <string name="list_empty_title">還沒有可新增的應用程式</string>
     <string name="list_empty_search_title">找不到本機應用程式</string>
