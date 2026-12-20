@@ -16,7 +16,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.RecyclerView
 import cbfg.rvadapter.RVAdapter
 import android.app.Dialog
 import android.content.res.ColorStateList
@@ -58,8 +57,6 @@ class AppsFragment : Fragment() {
     // Full ordered list from the ViewModel; the adapter shows a filtered view of it.
     private var allApps: List<AppInfo> = emptyList()
     private var query: String = ""
-    private var baseBottomPadding = 0
-    private var expandedViewportHeight = 0
     private var appSheet: BottomSheetDialog? = null
     private var actionDialog: Dialog? = null
 
@@ -119,8 +116,6 @@ class AppsFragment : Fragment() {
             }).bind(viewBinding.recyclerView)
 
             viewBinding.recyclerView.adapter = mAdapter
-            baseBottomPadding = grid.paddingBottom
-            grid.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateScrollRoom() }
             
             
             val layoutManager = GridLayoutManager(requireContext(), 4)
@@ -131,17 +126,6 @@ class AppsFragment : Fragment() {
             
             viewBinding.recyclerView.setItemViewCacheSize(20)
             viewBinding.recyclerView.setHasFixedSize(true)
-            viewBinding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    (activity as? MainActivity)?.onAppsScrolled(recyclerView.computeVerticalScrollOffset())
-                }
-
-                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                    if (newState == RecyclerView.SCROLL_STATE_IDLE) {
-                        (activity as? MainActivity)?.onAppsScrollIdle(recyclerView.computeVerticalScrollOffset())
-                    }
-                }
-            })
             
             
             val touchCallBack = AppsTouchCallBack { from, to ->
@@ -343,7 +327,6 @@ class AppsFragment : Fragment() {
                 }
             } catch (_: Exception) {
             }
-            updateScrollRoom()
 
             viewBinding.stateView.showContent()
             with(viewBinding.emptyLayout) {
@@ -361,41 +344,6 @@ class AppsFragment : Fragment() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error applying filter: ${e.message}")
-        }
-    }
-
-    /**
-     * Keeps enough bottom room for short lists so dragging up always reaches the header
-     * collapse range instead of being blocked by a non-scrollable grid.
-     */
-    private fun updateScrollRoom() {
-        val rv = viewBinding.recyclerView
-        rv.post {
-            if (!isAdded) return@post
-            val lm = rv.layoutManager as? GridLayoutManager ?: return@post
-            val count = rv.adapter?.itemCount ?: 0
-            val base = baseBottomPadding
-            if (rv.height > 0 && expandedViewportHeight == 0) expandedViewportHeight = rv.height
-            if (count == 0 || expandedViewportHeight == 0) {
-                if (rv.paddingBottom != base) {
-                    rv.setPadding(rv.paddingLeft, rv.paddingTop, rv.paddingRight, base)
-                }
-                return@post
-            }
-            val span = lm.spanCount.coerceAtLeast(1)
-            val rows = (count + span - 1) / span
-            val first = rv.getChildAt(0)
-            val rowHeight = if (first != null) lm.getDecoratedMeasuredHeight(first)
-                else resources.getDimensionPixelSize(R.dimen.native_row)
-            val contentHeight = rv.paddingTop + rows * rowHeight
-            val density = resources.displayMetrics.density
-            val collapse = (190f * density).toInt()
-            val collapsedGain = (if (requireContext().nativeStyle) 200f else 140f) * density
-            val needed = collapse + (expandedViewportHeight + collapsedGain).toInt() - contentHeight
-            val target = maxOf(base, needed)
-            if (rv.paddingBottom != target) {
-                rv.setPadding(rv.paddingLeft, rv.paddingTop, rv.paddingRight, target)
-            }
         }
     }
 

@@ -62,7 +62,13 @@ class HomeThemeTransition : ViewModel() {
         root.background?.draw(canvas)
         val hero = root.findViewById<MaterialCardView>(R.id.home_hero)
         if (hero.isShown && hero.radius > 0f) {
-            val bounds = RectF(hero.left.toFloat(), hero.top.toFloat(), hero.right.toFloat(), hero.bottom.toFloat())
+            val heroPos = IntArray(2)
+            val rootPos = IntArray(2)
+            hero.getLocationInWindow(heroPos)
+            root.getLocationInWindow(rootPos)
+            val left = (heroPos[0] - rootPos[0]).toFloat()
+            val top = (heroPos[1] - rootPos[1]).toFloat()
+            val bounds = RectF(left, top, left + hero.width, top + hero.height)
             canvas.clipPath(Path().apply {
                 fillType = Path.FillType.EVEN_ODD
                 addRect(0f, 0f, width.toFloat(), height.toFloat(), Path.Direction.CW)

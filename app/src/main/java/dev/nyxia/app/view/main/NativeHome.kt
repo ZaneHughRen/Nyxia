@@ -42,7 +42,8 @@ internal object NativeHome {
         val shadow = if (res.getBoolean(R.bool.nyxia_light_bars)) dp(4).toFloat() else 0f
         homeBar.setPadding(side, 0, side, 0)
         homeContext.elevation = if (taper) dp(3).toFloat() else shadow
-        if (taper) homeContext.setBackgroundResource(R.drawable.taper_pill)
+        homeContext.setBackgroundResource(if (taper) R.drawable.taper_pill else R.drawable.native_home_dock)
+        (homeContext.layoutParams as ConstraintLayout.LayoutParams).marginStart = side
         val glyphPad = (circle - res.getDimensionPixelSize(R.dimen.native_toolbar_glyph)) / 2
         listOf(homeTheme, homeSettings, homeSearch).forEach { button ->
             button.layoutParams = button.layoutParams.apply { width = circle; height = circle }
@@ -59,14 +60,17 @@ internal object NativeHome {
         homeHero.strokeWidth = 0
         homeHero.rippleColor = ColorStateList.valueOf(Color.TRANSPARENT)
         homeHero.setContentPadding(0, 0, 0, 0)
-        homeHero.layoutParams = (homeHero.layoutParams as ConstraintLayout.LayoutParams).apply {
-            height = ViewGroup.LayoutParams.WRAP_CONTENT
+        homeHeroSlot.layoutParams = (homeHeroSlot.layoutParams as ConstraintLayout.LayoutParams).apply {
+            height = dp(256)
             marginStart = side
             marginEnd = side
-            topMargin = dp(8)
         }
-        homeHero.layoutParams = (homeHero.layoutParams as ConstraintLayout.LayoutParams).apply {
+        homeHero.layoutParams = (homeHero.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
+            width = ViewGroup.LayoutParams.MATCH_PARENT
             height = dp(248)
+            topMargin = dp(8)
+            marginStart = 0
+            marginEnd = 0
         }
         homeSpaceMeta.setPadding(0, dp(12), 0, 0)
         homeSpaceMeta.removeView(homeSpaceCount)

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<dev.nyxia.app.view.base.StickyHeaderLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -18,49 +18,6 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
-        <LinearLayout
-            android:id="@+id/home_context"
-            android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/native_home_dock"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:visibility="gone">
-
-            <ImageView
-                android:id="@+id/home_context_icon"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:contentDescription="@null"
-                android:src="@drawable/nx_grid"
-                app:tint="?attr/nxTint" />
-
-            <TextView
-                android:id="@+id/home_context_name"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:maxWidth="160dp"
-                android:singleLine="true"
-                android:textColor="?attr/nxInk"
-                android:textSize="16sp" />
-
-            <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:layout_marginStart="3dp"
-                android:contentDescription="@null"
-                android:src="@drawable/nx_down"
-                app:tint="?attr/nxSecondary" />
-        </LinearLayout>
 
         <ImageView
             android:id="@+id/home_brand"
@@ -112,22 +69,28 @@
             app:tint="?attr/nxInk" />
     </LinearLayout>
 
+    <FrameLayout
+        android:id="@+id/home_hero_slot"
+        android:layout_width="0dp"
+        android:layout_height="180dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:clipChildren="true"
+        android:clipToPadding="false"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/home_bar">
+
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/home_hero"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="170dp"
-        android:layout_marginStart="20dp"
         android:layout_marginTop="10dp"
-        android:layout_marginEnd="20dp"
         android:clickable="true"
         android:focusable="true"
         app:cardBackgroundColor="#1B1A22"
         app:cardCornerRadius="24dp"
         app:cardElevation="6dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/home_bar"
-        app:layout_goneMarginTop="8dp"
         app:rippleColor="#22FFFFFF"
         app:strokeColor="#33FFFFFF"
         app:strokeWidth="1dp">
@@ -245,6 +208,52 @@
             </LinearLayout>
         </FrameLayout>
     </com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/home_context"
+        android:layout_width="wrap_content"
+        android:layout_height="64dp"
+        android:layout_marginStart="20dp"
+        android:alpha="0"
+        android:background="@drawable/home_capsule"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:id="@+id/home_context_icon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/nx_grid"
+            app:tint="?attr/nxTint" />
+
+        <TextView
+            android:id="@+id/home_context_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxWidth="160dp"
+            android:singleLine="true"
+            android:textColor="?attr/nxInk"
+            android:textSize="16sp" />
+
+        <ImageView
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_marginStart="3dp"
+            android:contentDescription="@null"
+            android:src="@drawable/nx_down"
+            app:tint="?attr/nxSecondary" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/home_dots"
@@ -254,7 +263,7 @@
         android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/home_hero" />
+        app:layout_constraintTop_toBottomOf="@id/home_hero_slot" />
 
     <LinearLayout
         android:id="@+id/home_section"
@@ -395,4 +404,4 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</dev.nyxia.app.view.base.StickyHeaderLayout>

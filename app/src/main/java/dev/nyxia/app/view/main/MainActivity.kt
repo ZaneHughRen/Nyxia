@@ -43,13 +43,17 @@ import dev.nyxia.app.util.toast
 import dev.nyxia.app.view.apps.AppsFragment
 import dev.nyxia.app.view.base.LoadingActivity
 import dev.nyxia.app.view.base.SmoothCardDrawable
+import dev.nyxia.app.view.base.StickyHeaderHost
+import dev.nyxia.app.view.base.StickyHeaderLayout
 import dev.nyxia.app.view.base.nxColor
 import dev.nyxia.app.view.base.nxTick
 import dev.nyxia.app.view.base.styledHome
 import dev.nyxia.app.view.list.ListActivity
 import dev.nyxia.app.view.setting.SettingActivity
+import kotlin.math.abs
+import kotlin.math.min
 
-class MainActivity : LoadingActivity() {
+class MainActivity : LoadingActivity(), StickyHeaderHost {
 
     private val viewBinding: ActivityMainBinding by inflate()
 
@@ -64,6 +68,7 @@ class MainActivity : LoadingActivity() {
     private val dotViews = mutableListOf<View>()
     private val dotWidthAnimators = mutableListOf<ValueAnimator>()
     private var homeCollapse = 0
+    private var expandedSlotHeight = 0
     private var homeCollapseAnimator: ValueAnimator? = null
 
     companion object {
@@ -88,6 +93,7 @@ class MainActivity : LoadingActivity() {
             }
 
             setContentView(viewBinding.root)
+            (viewBinding.root as? StickyHeaderLayout)?.stickyHost = this
             initViewPager()
             initFab()
             initFreezeFab()
@@ -96,6 +102,8 @@ class MainActivity : LoadingActivity() {
                 NativeHome.apply(viewBinding)
                 updateSpace()
             }
+            expandedSlotHeight = viewBinding.homeHeroSlot.layoutParams.height
+            applyHomeCollapse(0)
 
             
             checkStoragePermission()
@@ -343,18 +351,20 @@ class MainActivity : LoadingActivity() {
         homeDevice.setOnClickListener { it.nxTick(); DeviceSpoofingActivity.start(this@MainActivity, currentUser) }
         homeSectionTitle.setOnClickListener { it.nxTick(); showSpaces() }
         if (resources.configuration.screenHeightDp < 500) {
-            homeHero.visibility = View.GONE
+            homeHeroSlot.visibility = View.GONE
             homeDots.visibility = View.GONE
+            homeContext.visibility = View.GONE
         }
+        homeContext.contentDescription = getString(R.string.home_manage_spaces)
+        homeContext.setOnClickListener { it.nxTick(); showSpaces() }
         if (styledHome) {
-            homeContext.setOnClickListener { it.nxTick(); showSpaces() }
             homeSpaceNameRow.setOnClickListener { homeDevice.performClick() }
-            attachPressFeedback(homeContext)
         }
+        attachPressFeedback(homeContext)
         attachPressFeedback(homeTheme, 0.90f)
         attachPressFeedback(homeSettings, 0.90f)
         attachPressFeedback(homeSearch, 0.90f)
-        attachPressFeedback(homeHero, 0.985f)
+        attachHeroInteraction()
         attachPressFeedback(homeFreeze, 0.96f)
         attachPressFeedback(homeAdd, 0.96f)
         wireSearch()
@@ -585,9 +595,8 @@ class MainActivity : LoadingActivity() {
         currentUser = user
         val profile = DeviceSpoofManager.getProfile(user)
         val name = spaceName(user)
+        homeContextName.text = name
         if (styledHome) {
-            homeContextName.tag = name
-            if (homeCollapse <= (190f * density * 0.55f)) homeContextName.text = name
             homeSpaceIndex.text = getString(R.string.detail_space_number, index + 1)
             val preset = DeviceSpoofingActivity.presets.firstOrNull {
                 it.manufacturer.equals(profile.manufacturer, true) && it.model.equals(profile.model, true)
@@ -600,7 +609,7 @@ class MainActivity : LoadingActivity() {
         homeSpaceModel.text = profile.model
         val count = appCounts[user]
         NativeHome.setCount(homeSpaceCount, count, styledHome, styledHome && animationsEnabled())
-        homeSectionTitle.text = if (homeHero.visibility == View.GONE) spaceName(user) else getString(R.string.home_all_apps)
+        homeSectionTitle.text = if (homeHeroSlot.visibility == View.GONE) spaceName(user) else getString(R.string.home_all_apps)
         if (dotViews.size != fragmentList.size) buildDots()
         animateDots(index, animationsEnabled())
         if (spaceChanged) pulseHeroMeta()
@@ -674,56 +683,170 @@ class MainActivity : LoadingActivity() {
             .setDuration(280L).setInterpolator(DecelerateInterpolator()).start()
     }
 
-    internal fun onAppsScrolled(scrollOffset: Int) {
-        val max = (190f * density).toInt()
-        applyHomeCollapse(scrollOffset.coerceIn(0, max), max)
+    private val headerSlotHeight: Int
+        get() = if (expandedSlotHeight > 0) expandedSlotHeight
+            else ((if (styledHome) 256 else 180) * density).toInt()
+
+    private val headerDotsHeight: Int
+        get() = (34f * density).toInt()
+
+    private val homeCollapseRange: Int
+        get() = if (viewBinding.homeHeroSlot.visibility != View.VISIBLE) 0
+            else headerSlotHeight + headerDotsHeight
+
+    override fun consumeStickyScroll(dy: Int, target: View): Int {
+        val range = homeCollapseRange
+        if (range <= 0) return 0
+        val current = homeCollapse
+        val consumed = when {
+            dy > 0 && current < range -> min(dy, range - current)
+            dy < 0 && current > 0 && !target.canScrollVertically(-1) -> -min(-dy, current)
+            else -> 0
+        }
+        if (consumed != 0) {
+            homeCollapseAnimator?.cancel()
+            applyHomeCollapse(current + consumed)
+        }
+        return consumed
     }
 
-    internal fun onAppsScrollIdle(scrollOffset: Int) {
-        val max = (190f * density).toInt()
-        val target = if (scrollOffset > max * 0.28f) max else 0
+    override fun onStickyScrollStopped() {
+        snapHomeCollapse()
+    }
+
+    private fun snapHomeCollapse() {
+        val range = homeCollapseRange
+        if (range <= 0) return
+        val current = homeCollapse
+        if (current <= 0 || current >= range) return
+        val target = if (current >= range * 0.35f) range else 0
         homeCollapseAnimator?.cancel()
-        homeCollapseAnimator = ValueAnimator.ofInt(homeCollapse, target).apply {
-            duration = 260L
-            interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
-            addUpdateListener { applyHomeCollapse(it.animatedValue as Int, max) }
+        if (!animationsEnabled()) {
+            applyHomeCollapse(target)
+            return
+        }
+        homeCollapseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 380L
+            interpolator = PathInterpolator(0.32f, 0.72f, 0f, 1f)
+            addUpdateListener {
+                val fraction = it.animatedValue as Float
+                applyHomeCollapse((current + (target - current) * fraction).toInt())
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    if (target == range) settleCapsule()
+                }
+            })
             start()
         }
     }
 
-    private fun applyHomeCollapse(offset: Int, max: Int) {
-        val value = offset.coerceIn(0, max)
+    private fun settleCapsule() {
+        if (!animationsEnabled()) return
+        val capsule = viewBinding.homeContext
+        capsule.animate().cancel()
+        capsule.scaleX = 0.95f
+        capsule.scaleY = 0.95f
+        capsule.animate().scaleX(1f).scaleY(1f)
+            .setDuration(260L).setInterpolator(OvershootInterpolator(0.9f)).start()
+    }
+
+    private fun smoothStep(edge0: Float, edge1: Float, x: Float): Float {
+        val t = ((x - edge0) / (edge1 - edge0)).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
+
+    private fun applyHomeCollapse(offset: Int) {
+        val slotTotal = headerSlotHeight
+        val dotsTotal = headerDotsHeight
+        val range = homeCollapseRange
+        val value = if (range <= 0) 0 else offset.coerceIn(0, range)
         homeCollapse = value
-        val progress = value / max.toFloat().coerceAtLeast(1f)
-        val expandedHeight = (if (styledHome) 248 else 170) * density
-        val compactHeight = (if (styledHome) 94 else 82) * density
-        val heroParams = viewBinding.homeHero.layoutParams
-        heroParams.height = (expandedHeight - (expandedHeight - compactHeight) * progress).toInt()
-        viewBinding.homeHero.layoutParams = heroParams
-        viewBinding.homeHero.translationY = 0f
-        viewBinding.homeHero.scaleY = 1f
-        viewBinding.homeHero.alpha = 1f
+        val slotShrink = value.coerceAtMost(slotTotal)
+        val dotsShrink = (value - slotTotal).coerceIn(0, dotsTotal)
+
+        val slotParams = viewBinding.homeHeroSlot.layoutParams
+        val slotHeight = slotTotal - slotShrink
+        if (slotParams.height != slotHeight) {
+            slotParams.height = slotHeight
+            viewBinding.homeHeroSlot.layoutParams = slotParams
+        }
+        viewBinding.homeHero.translationY = -slotShrink.toFloat()
 
         val dotsParams = viewBinding.homeDots.layoutParams
-        dotsParams.height = (34f * density * (1f - progress)).toInt().coerceAtLeast(1)
-        viewBinding.homeDots.layoutParams = dotsParams
-        viewBinding.homeDots.alpha = 1f - progress
-        viewBinding.homeSection.translationY = 0f
-        val pagerParams = viewBinding.viewPager.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-        if (pagerParams.topMargin != 0) {
-            pagerParams.topMargin = 0
-            viewBinding.viewPager.layoutParams = pagerParams
+        val dotsHeight = dotsTotal - dotsShrink
+        if (dotsParams.height != dotsHeight) {
+            dotsParams.height = dotsHeight
+            viewBinding.homeDots.layoutParams = dotsParams
         }
+        viewBinding.homeDots.alpha = if (dotsTotal > 0) {
+            (1f - dotsShrink / dotsTotal.toFloat()).coerceIn(0f, 1f)
+        } else 0f
 
-        if (styledHome) {
-            viewBinding.homeContext.elevation = if (progress > 0.02f) 4f * density else 0f
-            val savedName = viewBinding.homeContextName.tag as? CharSequence
-            viewBinding.homeContextName.text = if (progress > 0.55f) {
-                getString(R.string.home_manage_spaces)
-            } else {
-                savedName ?: viewBinding.homeContextName.text
+        val progress = if (range > 0) value / range.toFloat() else 0f
+        val capsuleProgress = smoothStep(0.45f, 0.9f, progress)
+        val capsule = viewBinding.homeContext
+        if (capsule.visibility != View.GONE) {
+            val targetVisibility = if (capsuleProgress <= 0.001f) View.INVISIBLE else View.VISIBLE
+            if (capsule.visibility != targetVisibility) capsule.visibility = targetVisibility
+        }
+        capsule.alpha = capsuleProgress
+        val capsuleScale = 0.88f + 0.12f * capsuleProgress
+        capsule.scaleX = capsuleScale
+        capsule.scaleY = capsuleScale
+        capsule.translationY = (1f - capsuleProgress) * 8f * density
+        capsule.translationX = (1f - capsuleProgress) * -8f * density
+        capsule.elevation = if (capsuleProgress > 0.02f) 4f * density else 0f
+        if (!styledHome) {
+            val brandAlpha = 1f - capsuleProgress
+            viewBinding.homeBrand.alpha = brandAlpha
+            viewBinding.homeTitle.alpha = brandAlpha
+        }
+    }
+
+    private fun attachHeroInteraction() {
+        val target = viewBinding.homeHero
+        val pressedScale = 0.985f
+        var downY = 0f
+        var startCollapse = 0
+        var dragging = false
+        target.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downY = event.rawY
+                    startCollapse = homeCollapse
+                    dragging = false
+                    homeCollapseAnimator?.cancel()
+                    if (animationsEnabled()) {
+                        v.animate().cancel()
+                        v.animate().scaleX(pressedScale).scaleY(pressedScale)
+                            .alpha(if (styledHome) 0.7f else 1f)
+                            .setDuration(90L).setInterpolator(DecelerateInterpolator()).start()
+                    }
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dy = downY - event.rawY
+                    if (!dragging && abs(dy) > 8f * density) dragging = true
+                    if (dragging) {
+                        v.animate().cancel()
+                        v.scaleX = 1f
+                        v.scaleY = 1f
+                        v.alpha = 1f
+                        if (homeCollapseRange > 0) applyHomeCollapse((startCollapse + dy).toInt())
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate().cancel()
+                    v.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                        .setDuration(200L).setInterpolator(OvershootInterpolator(1.2f)).start()
+                    if (dragging) {
+                        snapHomeCollapse()
+                    } else if (event.actionMasked == MotionEvent.ACTION_UP) {
+                        v.performClick()
+                    }
+                }
             }
-            viewBinding.homeContext.contentDescription = getString(R.string.home_manage_spaces)
+            true
         }
     }
 
@@ -750,7 +873,7 @@ class MainActivity : LoadingActivity() {
             viewBinding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
                     homeCollapseAnimator?.cancel()
-                    applyHomeCollapse(0, (190f * density).toInt())
+                    applyHomeCollapse(0)
                     updateSpace()
                 }
             })
