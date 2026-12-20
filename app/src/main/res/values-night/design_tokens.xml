@@ -1,4 +1,17 @@
 <resources>
+    <color name="taper_sky_top">#14325C</color>
+    <color name="taper_sky_mid">#0F1F38</color>
+    <color name="taper_canvas">#0B0C10</color>
+    <color name="taper_surface">#1A1C22</color>
+    <color name="taper_ink">#F5F6F8</color>
+    <color name="taper_secondary">#9498A2</color>
+    <color name="taper_tertiary">#5F636D</color>
+    <color name="taper_hairline">#2A2D35</color>
+    <color name="taper_blue">#2E8FFF</color>
+    <color name="taper_tick">#4AA8F0</color>
+    <color name="taper_wash">#15263F</color>
+    <color name="taper_mint">#35C987</color>
+    <color name="taper_amber">#F0AD3D</color>
     <color name="native_canvas">#0B0B0D</color>
     <color name="native_well">#2A2A2E</color>
     <color name="native_hairline">#303034</color>

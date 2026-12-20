@@ -12,19 +12,24 @@ import androidx.appcompat.widget.Toolbar
 open class BaseActivity : AppCompatActivity() {
     var isNativeStyle = false
         private set
+    var isTaperStyle = false
+        private set
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         isNativeStyle = nativeStyle
+        isTaperStyle = taperStyle
         if (isNativeStyle) setTheme(dev.nyxia.app.R.style.Theme_Nyxia_Native)
+        else if (isTaperStyle) setTheme(dev.nyxia.app.R.style.Theme_Nyxia_Taper)
         super.onCreate(savedInstanceState)
     }
 
     override fun setContentView(view: View) {
-        if (isNativeStyle) {
-            view.background = NativeBackdrop(this, view.findViewById<View>(dev.nyxia.app.R.id.home_hero) != null)
+        if (isNativeStyle || isTaperStyle) {
+            view.background = if (isTaperStyle) TaperBackdrop(this)
+            else NativeBackdrop(this, view.findViewById<View>(dev.nyxia.app.R.id.home_hero) != null)
         }
         super.setContentView(view)
-        if (isNativeStyle && view.findViewById<View>(dev.nyxia.app.R.id.home_hero) == null) {
+        if ((isNativeStyle || isTaperStyle) && view.findViewById<View>(dev.nyxia.app.R.id.home_hero) == null) {
             view.alpha = 0f
             view.translationY = 8f * resources.displayMetrics.density
             view.animate().alpha(1f).translationY(0f)
@@ -45,7 +50,8 @@ open class BaseActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (isNativeStyle != nativeStyle) {
+        if ((isNativeStyle || isTaperStyle) != styledHome
+            || (isTaperStyle != taperStyle)) {
             recreate()
             return
         }

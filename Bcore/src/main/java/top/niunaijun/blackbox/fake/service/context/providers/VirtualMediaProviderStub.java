@@ -60,6 +60,11 @@ public class VirtualMediaProviderStub extends ClassInvocationStub implements BCo
                 if (arg instanceof Uri) {
                     source = (Uri) arg;
                     args[i] = BlackBoxMediaContract.toPrivateUri(source, BActivityThread.getUserId());
+                } else if ("call".equals(method.getName())
+                        && BlackBoxMediaContract.PUBLIC_AUTHORITY.equals(arg)) {
+                    // Android 16+ passes the URI authority as a separate String to
+                    // ContentProvider.call. The transport validates it before dispatch.
+                    args[i] = BlackBoxMediaContract.getPrivateAuthority();
                 }
             }
         }

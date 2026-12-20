@@ -21,8 +21,21 @@ import androidx.core.graphics.ColorUtils
 import androidx.preference.PreferenceManager
 import dev.nyxia.app.R
 
+val Context.nyxiaStyle: String
+    get() {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        return prefs.getString("ui_theme", null)
+            ?: if (prefs.getBoolean("native_style", false)) "native" else "classic"
+    }
+
 val Context.nativeStyle: Boolean
-    get() = PreferenceManager.getDefaultSharedPreferences(this).getBoolean("native_style", false)
+    get() = nyxiaStyle == "native"
+
+val Context.taperStyle: Boolean
+    get() = nyxiaStyle == "taper"
+
+val Context.styledHome: Boolean
+    get() = nativeStyle || taperStyle
 
 @ColorInt
 fun Context.nxColor(@AttrRes attr: Int): Int {

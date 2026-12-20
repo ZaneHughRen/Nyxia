@@ -251,6 +251,7 @@
     <string name="app_style">Appearance style</string>
     <string name="style_classic">Classic</string>
     <string name="style_native">Native</string>
+    <string name="style_taper">Taper Latch</string>
     <string name="style_changed">Appearance updated</string>
     <string name="setting_group_appearance">Appearance &amp; running</string>
     <string name="setting_group_privacy">Privacy &amp; security</string>

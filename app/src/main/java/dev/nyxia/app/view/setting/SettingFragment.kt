@@ -24,6 +24,7 @@ import dev.nyxia.app.app.AppFreezeManager
 import dev.nyxia.app.app.AppManager
 import dev.nyxia.app.util.toast
 import dev.nyxia.app.view.base.nativeStyle
+import dev.nyxia.app.view.base.nyxiaStyle
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
@@ -122,17 +123,30 @@ class SettingFragment : PreferenceFragmentCompat() {
         val pref = findPreference<SettingPreference>("app_style") ?: return
         pref.summary = styleName()
         pref.setOnPreferenceClickListener {
-            val native = requireContext().nativeStyle
+            val current = requireContext().nyxiaStyle
+            val labels = arrayOf(
+                getString(R.string.style_classic),
+                getString(R.string.style_native),
+                getString(R.string.style_taper)
+            )
             AlertDialog.Builder(requireContext())
                 .setTitle(R.string.app_style)
-                .setSingleChoiceItems(
-                    arrayOf(getString(R.string.style_classic), getString(R.string.style_native)),
-                    if (native) 1 else 0
-                ) { dialog, which ->
+                .setSingleChoiceItems(labels, when (current) {
+                    "native" -> 1
+                    "taper" -> 2
+                    else -> 0
+                }) { dialog, which ->
                     dialog.dismiss()
-                    if ((which == 1) != native) {
-                        PreferenceManager.getDefaultSharedPreferences(requireContext())
-                            .edit().putBoolean("native_style", which == 1).apply()
+                    val selected = when (which) {
+                        1 -> "native"
+                        2 -> "taper"
+                        else -> "classic"
+                    }
+                    if (selected != current) {
+                        PreferenceManager.getDefaultSharedPreferences(requireContext()).edit()
+                            .putString("ui_theme", selected)
+                            .putBoolean("native_style", selected == "native")
+                            .apply()
                         toast(R.string.style_changed)
                         requireActivity().recreate()
                     }
@@ -143,9 +157,11 @@ class SettingFragment : PreferenceFragmentCompat() {
         }
     }
 
-    private fun styleName() = getString(
-        if (requireContext().nativeStyle) R.string.style_native else R.string.style_classic
-    )
+    private fun styleName() = when (requireContext().nyxiaStyle) {
+        "native" -> getString(R.string.style_native)
+        "taper" -> getString(R.string.style_taper)
+        else -> getString(R.string.style_classic)
+    }
 
     private fun initAbout() {
         val about = findPreference<SettingPreference>("about_entry") ?: return

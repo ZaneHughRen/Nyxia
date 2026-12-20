@@ -40,7 +40,8 @@ public class BlackBoxMediaProvider extends ContentProvider {
         List<String> path = uri.getPathSegments();
         // A picker URI grants access to one selected item. Preserve its full
         // provider path so Android can enforce the original URI grant.
-        boolean picker = path.size() == 5 && "picker".equals(path.get(0)) && path.get(1).matches("[0-9]+")
+        boolean picker = path.size() == 5 && ("picker".equals(path.get(0))
+                || "picker_get_content".equals(path.get(0))) && path.get(1).matches("[0-9]+")
                 && path.get(2).matches("[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)+") && "media".equals(path.get(3))
                 && path.get(4).matches("[0-9]+");
         if (!picker) {
@@ -54,7 +55,7 @@ public class BlackBoxMediaProvider extends ContentProvider {
         int userId = BlackBoxMediaContract.getUserId(uri);
         try {
             String pkg = BlackBoxCore.getBActivityManager().getPackageForPid(Binder.getCallingPid(), userId);
-            if (picker && (!"com.xiaomi.shop".equals(pkg) || !AppPermissionStore.canPickShopImage(userId))) return null;
+            if (pkg == null || pkg.isEmpty()) return null;
             if (!picker && !AppPermissionStore.canReadDeviceMedia(pkg, userId)) return null;
         } catch (RemoteException e) {
             return null;

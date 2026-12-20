@@ -491,12 +491,16 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
     @Override
     public Application newApplication(ClassLoader cl, String className, Context context) throws InstantiationException, IllegalAccessException, ClassNotFoundException {
         fixVivoCameraIdentity();
-        Context safeContext = ensureNonNullApplicationContext(context);
+        // Keep the framework ContextImpl for normal application creation. An anonymous
+        // ContextWrapper makes getApplicationContext() fail casts in Aura and other SDKs.
+        // It is only used for the narrow attach-failure fallback below.
+        Context safeContext = context;
         ContextCompat.fix(safeContext);
         String packageName = resolvePackageName(safeContext);
 
         if (shouldUsePlainApplicationDirectly(packageName, className)) {
-            return createPlainApplication(cl, safeContext, context, packageName, className, "cached-failure-policy", null);
+            return createPlainApplication(cl, ensureNonNullApplicationContext(context), context,
+                    packageName, className, "cached-failure-policy", null);
         }
 
         try {
@@ -509,7 +513,8 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
                 if (!TextUtils.isEmpty(packageName)) {
                     sForcePlainApplicationPackages.add(packageName);
                 }
-                return createPlainApplication(cl, safeContext, context, packageName, className, "auto-detected-init-failure", t);
+                return createPlainApplication(cl, ensureNonNullApplicationContext(context), context,
+                        packageName, className, "auto-detected-init-failure", t);
             }
 
             if (t instanceof ClassNotFoundException) {
@@ -689,6 +694,18 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
     public void callActivityOnCreate(Activity activity, Bundle icicle) {
         checkActivity(activity);
         super.callActivityOnCreate(activity, icicle);
+    }
+
+    @Override
+    public void callActivityOnDestroy(Activity activity) {
+        try {
+            super.callActivityOnDestroy(activity);
+        } finally {
+            // Android 17 throws SuperNotCalledException when an embedded app forgets
+            // super.onDestroy(). The app has already released its callback here, so
+            // allow the virtual task to finish destroying instead of killing the process.
+            setFieldIfPresent(activity, "mCalled", true);
+        }
     }
 
     @Override

@@ -45,6 +45,7 @@ import dev.nyxia.app.view.base.LoadingActivity
 import dev.nyxia.app.view.base.SmoothCardDrawable
 import dev.nyxia.app.view.base.nxColor
 import dev.nyxia.app.view.base.nxTick
+import dev.nyxia.app.view.base.styledHome
 import dev.nyxia.app.view.list.ListActivity
 import dev.nyxia.app.view.setting.SettingActivity
 
@@ -89,7 +90,7 @@ class MainActivity : LoadingActivity() {
             initFab()
             initFreezeFab()
             initHeader()
-            if (isNativeStyle) {
+            if (styledHome) {
                 NativeHome.apply(viewBinding)
                 updateSpace()
             }
@@ -343,7 +344,7 @@ class MainActivity : LoadingActivity() {
             homeHero.visibility = View.GONE
             homeDots.visibility = View.GONE
         }
-        if (isNativeStyle) {
+        if (styledHome) {
             homeContext.setOnClickListener { it.nxTick(); showSpaces() }
             homeSpaceNameRow.setOnClickListener { homeDevice.performClick() }
             attachPressFeedback(homeContext)
@@ -455,13 +456,13 @@ class MainActivity : LoadingActivity() {
 
     /** Subtle press feedback: dip on touch down, ease back with a gentle overshoot on release. */
     private fun attachPressFeedback(target: View, pressedScale: Float = 0.96f) {
-        val scale = if (isNativeStyle) 0.97f else pressedScale
+        val scale = if (styledHome) 0.97f else pressedScale
         target.setOnTouchListener { v, event ->
             if (animationsEnabled()) {
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
                         v.animate().cancel()
-                        v.animate().scaleX(scale).scaleY(scale).alpha(if (isNativeStyle) 0.7f else 1f)
+                        v.animate().scaleX(scale).scaleY(scale).alpha(if (styledHome) 0.7f else 1f)
                             .setDuration(90L).setInterpolator(DecelerateInterpolator()).start()
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -491,7 +492,7 @@ class MainActivity : LoadingActivity() {
             val sheet = DialogSpaceSheetBinding.inflate(layoutInflater)
 
             sheet.root.background = SmoothCardDrawable(
-                nxColor(R.attr.nxSurface), if (isNativeStyle) resources.getDimension(R.dimen.native_hero) else 26f * density, true
+                nxColor(R.attr.nxSurface), if (styledHome) resources.getDimension(R.dimen.native_hero) else 26f * density, true
             )
 
             val dialog = BottomSheetDialog(this, R.style.ThemeOverlay_Nyxia_GridSheet).apply {
@@ -521,15 +522,15 @@ class MainActivity : LoadingActivity() {
                     else label
                 }
                 row.spaceRowCheck.visibility = if (active) View.VISIBLE else View.GONE
-                if (isNativeStyle) {
+                if (styledHome) {
                     row.root.minimumHeight = resources.getDimensionPixelSize(if (isNew) R.dimen.native_row else R.dimen.native_two_line)
                     row.spaceRowName.textSize = 17f
                     row.spaceRowName.typeface = if (active) android.graphics.Typeface.create("sans-serif-medium", 0) else android.graphics.Typeface.DEFAULT
                     row.spaceRowSub.textSize = 15f
                     if (active) row.spaceRowSub.setTextColor(gold)
                 }
-                row.spaceRowName.setTextColor(if (active && !isNativeStyle) gold else ink)
-                val iconColor = if (active) gold else if (isNativeStyle) nxColor(R.attr.nxSecondary) else ink
+                row.spaceRowName.setTextColor(if (active && !styledHome) gold else ink)
+                val iconColor = if (active) gold else if (styledHome) nxColor(R.attr.nxSecondary) else ink
                 row.spaceRowIcon.imageTintList = ColorStateList.valueOf(iconColor)
                 row.root.setOnClickListener {
                     it.nxTick()
@@ -572,7 +573,7 @@ class MainActivity : LoadingActivity() {
 
     fun updateAppCount(userId: Int, count: Int) {
         appCounts[userId] = count
-        if (userId == currentUser) NativeHome.setCount(viewBinding.homeSpaceCount, count, isNativeStyle, isNativeStyle && animationsEnabled())
+        if (userId == currentUser) NativeHome.setCount(viewBinding.homeSpaceCount, count, styledHome, styledHome && animationsEnabled())
     }
 
     private fun updateSpace() = with(viewBinding) {
@@ -582,7 +583,7 @@ class MainActivity : LoadingActivity() {
         currentUser = user
         val profile = DeviceSpoofManager.getProfile(user)
         val name = spaceName(user)
-        if (isNativeStyle) {
+        if (styledHome) {
             homeContextName.text = name
             homeSpaceIndex.text = getString(R.string.detail_space_number, index + 1)
             val preset = DeviceSpoofingActivity.presets.firstOrNull {
@@ -595,7 +596,7 @@ class MainActivity : LoadingActivity() {
         }
         homeSpaceModel.text = profile.model
         val count = appCounts[user]
-        NativeHome.setCount(homeSpaceCount, count, isNativeStyle, isNativeStyle && animationsEnabled())
+        NativeHome.setCount(homeSpaceCount, count, styledHome, styledHome && animationsEnabled())
         homeSectionTitle.text = if (homeHero.visibility == View.GONE) spaceName(user) else getString(R.string.home_all_apps)
         if (dotViews.size != fragmentList.size) buildDots()
         animateDots(index, animationsEnabled())
@@ -609,7 +610,7 @@ class MainActivity : LoadingActivity() {
         cancelDotAnimators()
         val gap = (3 * density).toInt()
         val size = (6 * density).toInt()
-        val color = nxColor(if (isNativeStyle) R.attr.nxTint else R.attr.nxInk)
+        val color = nxColor(if (styledHome) R.attr.nxTint else R.attr.nxInk)
         fragmentList.indices.forEach {
             val dot = View(this@MainActivity)
             dot.background = GradientDrawable().apply {

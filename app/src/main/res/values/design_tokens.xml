@@ -24,6 +24,19 @@
     <attr name="nxChrome" format="reference" />
     <attr name="nxBar" format="color" />
     <attr name="nxTileRadius" format="dimension" />
+    <color name="taper_sky_top">#9EC6F8</color>
+    <color name="taper_sky_mid">#D3E4F8</color>
+    <color name="taper_canvas">#F1F2F5</color>
+    <color name="taper_surface">#FFFFFF</color>
+    <color name="taper_ink">#0A0B0F</color>
+    <color name="taper_secondary">#70747E</color>
+    <color name="taper_tertiary">#A9ADB6</color>
+    <color name="taper_hairline">#DFE1E6</color>
+    <color name="taper_blue">#0A7AFF</color>
+    <color name="taper_tick">#1C8FE6</color>
+    <color name="taper_wash">#E4EFFD</color>
+    <color name="taper_mint">#22B573</color>
+    <color name="taper_amber">#E89A1C</color>
     <color name="native_canvas">#F6F6F4</color>
     <color name="native_well">#ECECE9</color>
     <color name="native_hairline">#DCDCD8</color>
@@ -91,6 +104,34 @@
         <item name="nxTileRadius">16dp</item>
         <item name="nxChrome">@drawable/home_ripple_round</item>
         <item name="nxBar">@color/background</item>
+    </style>
+    <style name="Theme.Nyxia.Taper" parent="Theme.BlackBox">
+        <item name="nxSheetGroup">@drawable/taper_panel</item>
+        <item name="nxSheetRow">54dp</item>
+        <item name="nxSheetText">16sp</item>
+        <item name="nxSheetDivider">1dp</item>
+        <item name="nxSheetInset">60dp</item>
+        <item name="nxSheetIcon">@color/taper_blue</item>
+        <item name="nxHandle">@color/taper_tertiary</item>
+        <item name="nxHandleHeight">4dp</item>
+        <item name="nxCanvas">@color/taper_canvas</item>
+        <item name="nxSurface">@color/taper_surface</item>
+        <item name="nxGlass">@color/taper_surface</item>
+        <item name="nxWell">@color/taper_wash</item>
+        <item name="nxHairline">@color/taper_hairline</item>
+        <item name="nxInk">@color/taper_ink</item>
+        <item name="nxSecondary">@color/taper_secondary</item>
+        <item name="nxTint">@color/taper_blue</item>
+        <item name="nxAction">@color/taper_blue</item>
+        <item name="nxOnAction">@color/taper_surface</item>
+        <item name="nxDanger">@color/taper_amber</item>
+        <item name="nxPanel">@drawable/taper_panel</item>
+        <item name="nxPanelRadius">18dp</item>
+        <item name="nxTileRadius">9dp</item>
+        <item name="nxChrome">@drawable/taper_circle</item>
+        <item name="nxBar">@android:color/transparent</item>
+        <item name="android:statusBarColor">@color/taper_sky_top</item>
+        <item name="android:navigationBarColor">@color/taper_canvas</item>
     </style>
     <style name="Theme.Nyxia.Native" parent="Theme.BlackBox">
         <item name="nxSheetGroup">@drawable/native_panel</item>

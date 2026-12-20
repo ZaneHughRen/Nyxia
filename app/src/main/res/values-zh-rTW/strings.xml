@@ -231,6 +231,7 @@
     <string name="app_style">介面風格</string>
     <string name="style_classic">黑金經典</string>
     <string name="style_native">Native</string>
+    <string name="style_taper">Taper Latch</string>
     <string name="style_changed">已切換介面風格</string>
     <string name="setting_group_appearance">外觀與執行</string>
     <string name="setting_group_privacy">隱私與安全</string>

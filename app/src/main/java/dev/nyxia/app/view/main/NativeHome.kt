@@ -19,6 +19,7 @@ import androidx.core.widget.TextViewCompat
 import dev.nyxia.app.R
 import dev.nyxia.app.databinding.ActivityMainBinding
 import dev.nyxia.app.view.base.nxColor
+import dev.nyxia.app.view.base.taperStyle
 
 internal object NativeHome {
     fun apply(b: ActivityMainBinding) = with(b) {
@@ -35,15 +36,17 @@ internal object NativeHome {
         homeTitle.visibility = View.GONE
         homeBarSpacer.visibility = View.VISIBLE
         homeContext.visibility = View.VISIBLE
+        val taper = context.taperStyle
         homeContextName.maxWidth = dp((res.configuration.screenWidthDp - 216).coerceIn(68, 200))
         val side = res.getDimensionPixelSize(if (res.configuration.screenWidthDp <= 375) R.dimen.native_page else R.dimen.native_margin)
         val shadow = if (res.getBoolean(R.bool.nyxia_light_bars)) dp(4).toFloat() else 0f
         homeBar.setPadding(side, 0, side, 0)
-        homeContext.elevation = shadow
+        homeContext.elevation = if (taper) dp(3).toFloat() else shadow
+        if (taper) homeContext.setBackgroundResource(R.drawable.taper_pill)
         val glyphPad = (circle - res.getDimensionPixelSize(R.dimen.native_toolbar_glyph)) / 2
         listOf(homeTheme, homeSettings, homeSearch).forEach { button ->
             button.layoutParams = button.layoutParams.apply { width = circle; height = circle }
-            button.setBackgroundResource(R.drawable.native_circle)
+            button.setBackgroundResource(if (taper) R.drawable.taper_circle else R.drawable.native_circle)
             button.setPadding(glyphPad, glyphPad, glyphPad, glyphPad)
             button.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             button.elevation = shadow
@@ -62,7 +65,10 @@ internal object NativeHome {
             marginEnd = side
             topMargin = dp(8)
         }
-        homeSpaceMeta.setPadding(0, dp(20), 0, 0)
+        homeHero.layoutParams = (homeHero.layoutParams as ConstraintLayout.LayoutParams).apply {
+            height = dp(248)
+        }
+        homeSpaceMeta.setPadding(0, dp(12), 0, 0)
         homeSpaceMeta.removeView(homeSpaceCount)
         homeSpaceMeta.addView(homeSpaceCount, 1)
         homeSpaceIndex.apply {
@@ -72,7 +78,7 @@ internal object NativeHome {
             setTextColor(secondary)
         }
         homeSpaceCount.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(R.dimen.native_figure))
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(50).toFloat())
             includeFontPadding = false
             letterSpacing = -0.02f
             typeface = medium
@@ -81,7 +87,7 @@ internal object NativeHome {
             (layoutParams as LinearLayout.LayoutParams).topMargin = dp(2)
         }
         homeSpaceName.apply {
-            textSize = 20f
+            textSize = 18f
             maxWidth = (res.displayMetrics.widthPixels - 2 * side).coerceAtLeast(dp(100))
             typeface = medium
             setTextColor(ink)
@@ -103,7 +109,7 @@ internal object NativeHome {
         homeDeviceGo.imageTintList = muted
         homeSectionTitle.textSize = 20f
         homeSectionTitle.typeface = medium
-        homeQuery.setBackgroundResource(R.drawable.native_home_dock)
+        homeQuery.setBackgroundResource(if (taper) R.drawable.taper_pill else R.drawable.native_home_dock)
         homeQuery.setHintTextColor(secondary)
         val dockSize = res.getDimensionPixelSize(R.dimen.native_dock)
         homeDock.background = null
@@ -118,7 +124,7 @@ internal object NativeHome {
             marginStart = dp(20)
             marginEnd = dp(20)
         }
-        homeFreeze.setBackgroundResource(R.drawable.native_home_dock)
+        homeFreeze.setBackgroundResource(if (taper) R.drawable.taper_pill else R.drawable.native_home_dock)
         homeFreeze.elevation = shadow
         homeFreeze.gravity = Gravity.CENTER
         homeFreeze.layoutParams = LinearLayout.LayoutParams(0, dockSize, 1f)
@@ -130,7 +136,7 @@ internal object NativeHome {
             if (android.os.Build.VERSION.SDK_INT >= 26) tooltipText = text
             text = ""
             layoutParams = LinearLayout.LayoutParams(dockSize, dockSize).apply { marginStart = dp(10) }
-            setBackgroundResource(R.drawable.native_home_primary)
+            setBackgroundResource(if (taper) R.drawable.taper_action else R.drawable.native_home_primary)
             elevation = 0f
             clipToOutline = true
             compoundDrawablePadding = 0
