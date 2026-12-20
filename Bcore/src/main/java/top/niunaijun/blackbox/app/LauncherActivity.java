@@ -24,14 +24,13 @@ public class LauncherActivity extends Activity {
     public static final String KEY_INTENT = "launch_intent";
     public static final String KEY_PKG = "launch_pkg";
     public static final String KEY_USER_ID = "launch_user_id";
-    private boolean isRunning = false;
 
     public static void launch(Intent intent, int userId) {
         try {
             Intent splash = new Intent();
             splash.setClass(BlackBoxCore.getContext(), LauncherActivity.class);
             
-            splash.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            splash.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_HISTORY);
             splash.putExtra(LauncherActivity.KEY_INTENT, intent);
             splash.putExtra(LauncherActivity.KEY_PKG, intent.getPackage());
             splash.putExtra(LauncherActivity.KEY_USER_ID, userId);
@@ -201,17 +200,4 @@ public class LauncherActivity extends Activity {
         }, "AppLaunchThread").start();
     }
 
-    @Override
-    protected void onPause() {
-        super.onPause();
-        isRunning = true;
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (isRunning) {
-            finish();
-        }
-    }
 }

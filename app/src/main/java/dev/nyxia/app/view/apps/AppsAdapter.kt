@@ -8,13 +8,13 @@ import android.graphics.drawable.Drawable
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import cbfg.rvadapter.RVHolder
 import cbfg.rvadapter.RVHolderFactory
 import dev.nyxia.app.R
 import dev.nyxia.app.bean.AppInfo
 import dev.nyxia.app.databinding.ItemAppBinding
+import dev.nyxia.app.view.base.SquircleIconDrawable
 
 class AppsAdapter(
     private val isFrozen: ((AppInfo) -> Boolean)? = null
@@ -44,13 +44,6 @@ class AppsAdapter(
         init {
             try {
                 binding.icon.scaleType = ImageView.ScaleType.CENTER_CROP
-                binding.icon.clipToOutline = true
-                binding.icon.outlineProvider = object : ViewOutlineProvider() {
-                    override fun getOutline(view: View, outline: android.graphics.Outline) {
-                        val radius = view.width * 0.22f
-                        outline.setRoundRect(0, 0, view.width, view.height, radius)
-                    }
-                }
             } catch (e: Exception) {
                 Log.e(TAG, "Error initializing ViewHolder: ${e.message}")
             }
@@ -81,15 +74,18 @@ class AppsAdapter(
             try {
                 if (icon != null) {
                     val optimizedIcon = optimizeIcon(icon)
-                    binding.icon.setImageDrawable(optimizedIcon)
-                    currentIcon = optimizedIcon
+                    val roundedIcon = if (optimizedIcon is SquircleIconDrawable) optimizedIcon
+                        else SquircleIconDrawable(optimizedIcon)
+                    binding.icon.setImageDrawable(roundedIcon)
+                    currentIcon = roundedIcon
                 } else {
-                    binding.icon.setImageDrawable(createDefaultIcon())
-                    currentIcon = null
+                    val fallback = SquircleIconDrawable(createDefaultIcon())
+                    binding.icon.setImageDrawable(fallback)
+                    currentIcon = fallback
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to set icon for $packageName: ${e.message}")
-                binding.icon.setImageDrawable(createDefaultIcon())
+                binding.icon.setImageDrawable(SquircleIconDrawable(createDefaultIcon()))
                 currentIcon = null
             }
         }
@@ -126,7 +122,7 @@ class AppsAdapter(
 
         private fun setSafeDefaults() {
             try {
-                binding.icon.setImageDrawable(createDefaultIcon())
+                binding.icon.setImageDrawable(SquircleIconDrawable(createDefaultIcon()))
                 binding.name.text = binding.name.context.getString(R.string.unknown_app)
                 binding.cornerLabel.visibility = View.INVISIBLE
                 binding.iconBadge.visibility = View.GONE
@@ -141,7 +137,7 @@ class AppsAdapter(
 
         override fun setContent(item: AppInfo, isSelected: Boolean, payload: Any?) {
             try {
-                binding.icon.setImageDrawable(ColorDrawable(DEFAULT_ICON_COLOR))
+                binding.icon.setImageDrawable(SquircleIconDrawable(ColorDrawable(DEFAULT_ICON_COLOR)))
                 binding.name.text = item.name ?: binding.name.context.getString(R.string.unknown_app)
                 binding.cornerLabel.visibility = View.INVISIBLE
                 binding.iconBadge.visibility = View.GONE

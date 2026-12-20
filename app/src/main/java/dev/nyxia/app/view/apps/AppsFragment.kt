@@ -25,6 +25,7 @@ import dev.nyxia.app.view.base.nativeStyle
 import dev.nyxia.app.view.base.nxTick
 import dev.nyxia.app.databinding.DialogAppActionBinding
 import dev.nyxia.app.view.base.SmoothCardDrawable
+import dev.nyxia.app.view.base.SquircleIconDrawable
 import dev.nyxia.app.view.base.cardDialog
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import top.niunaijun.blackbox.BlackBoxCore
@@ -373,7 +374,7 @@ class AppsFragment : Fragment() {
             val sheet = GridAppSheetBinding.inflate(LayoutInflater.from(ctx))
 
             try {
-                sheet.gridSheetIcon.setImageDrawable(data.icon)
+                sheet.gridSheetIcon.setImageDrawable(data.icon?.let { SquircleIconDrawable(it) })
             } catch (_: Exception) {
                 sheet.gridSheetIcon.setImageDrawable(null)
             }
@@ -538,7 +539,7 @@ class AppsFragment : Fragment() {
         val card = DialogAppActionBinding.inflate(layoutInflater)
         val dialog = ctx.cardDialog(card.root, 340, 28)
         val name = info.name.ifBlank { info.packageName }
-        if (info.icon != null) card.actionIcon.setImageDrawable(info.icon)
+        if (info.icon != null) card.actionIcon.setImageDrawable(SquircleIconDrawable(info.icon))
         else card.actionIcon.setImageResource(R.drawable.nyxia_mark)
         card.actionTitle.setText(title)
         card.actionMessage.text = getString(message, name)

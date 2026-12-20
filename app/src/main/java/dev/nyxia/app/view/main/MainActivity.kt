@@ -675,18 +675,16 @@ class MainActivity : LoadingActivity() {
     }
 
     internal fun onAppsScrolled(scrollOffset: Int) {
-        if (!styledHome) return
         val max = (190f * density).toInt()
         applyHomeCollapse(scrollOffset.coerceIn(0, max), max)
     }
 
     internal fun onAppsScrollIdle(scrollOffset: Int) {
-        if (!styledHome) return
         val max = (190f * density).toInt()
         val target = if (scrollOffset > max * 0.28f) max else 0
         homeCollapseAnimator?.cancel()
         homeCollapseAnimator = ValueAnimator.ofInt(homeCollapse, target).apply {
-            duration = 230L
+            duration = 260L
             interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
             addUpdateListener { applyHomeCollapse(it.animatedValue as Int, max) }
             start()
@@ -697,27 +695,36 @@ class MainActivity : LoadingActivity() {
         val value = offset.coerceIn(0, max)
         homeCollapse = value
         val progress = value / max.toFloat().coerceAtLeast(1f)
-        val y = value.toFloat()
-        viewBinding.homeBar.translationY = -y * 0.24f
-        viewBinding.homeContext.translationY = y * 0.24f
-        viewBinding.homeHero.translationY = -y
-        viewBinding.homeHero.scaleY = 1f - progress * 0.22f
-        viewBinding.homeHero.alpha = 1f - progress * 0.08f
-        viewBinding.homeDots.translationY = -y
-        viewBinding.homeSection.translationY = -y
-        val params = viewBinding.viewPager.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-        if (params.topMargin != -value) {
-            params.topMargin = -value
-            viewBinding.viewPager.layoutParams = params
+        val expandedHeight = (if (styledHome) 248 else 170) * density
+        val compactHeight = (if (styledHome) 94 else 82) * density
+        val heroParams = viewBinding.homeHero.layoutParams
+        heroParams.height = (expandedHeight - (expandedHeight - compactHeight) * progress).toInt()
+        viewBinding.homeHero.layoutParams = heroParams
+        viewBinding.homeHero.translationY = 0f
+        viewBinding.homeHero.scaleY = 1f
+        viewBinding.homeHero.alpha = 1f
+
+        val dotsParams = viewBinding.homeDots.layoutParams
+        dotsParams.height = (34f * density * (1f - progress)).toInt().coerceAtLeast(1)
+        viewBinding.homeDots.layoutParams = dotsParams
+        viewBinding.homeDots.alpha = 1f - progress
+        viewBinding.homeSection.translationY = 0f
+        val pagerParams = viewBinding.viewPager.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+        if (pagerParams.topMargin != 0) {
+            pagerParams.topMargin = 0
+            viewBinding.viewPager.layoutParams = pagerParams
         }
-        viewBinding.homeContext.elevation = if (progress > 0.02f) 4f * density else 0f
-        val savedName = viewBinding.homeContextName.tag as? CharSequence
-        viewBinding.homeContextName.text = if (progress > 0.55f) {
-            getString(R.string.home_manage_spaces)
-        } else {
-            savedName ?: viewBinding.homeContextName.text
+
+        if (styledHome) {
+            viewBinding.homeContext.elevation = if (progress > 0.02f) 4f * density else 0f
+            val savedName = viewBinding.homeContextName.tag as? CharSequence
+            viewBinding.homeContextName.text = if (progress > 0.55f) {
+                getString(R.string.home_manage_spaces)
+            } else {
+                savedName ?: viewBinding.homeContextName.text
+            }
+            viewBinding.homeContext.contentDescription = getString(R.string.home_manage_spaces)
         }
-        viewBinding.homeContext.contentDescription = getString(R.string.home_manage_spaces)
     }
 
     private fun initViewPager() {
@@ -742,10 +749,8 @@ class MainActivity : LoadingActivity() {
             }
             viewBinding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
-                    if (styledHome) {
-                        homeCollapseAnimator?.cancel()
-                        applyHomeCollapse(0, (190f * density).toInt())
-                    }
+                    homeCollapseAnimator?.cancel()
+                    applyHomeCollapse(0, (190f * density).toInt())
                     updateSpace()
                 }
             })

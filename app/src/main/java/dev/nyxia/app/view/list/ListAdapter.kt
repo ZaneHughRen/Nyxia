@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import dev.nyxia.app.R
 import dev.nyxia.app.bean.InstalledAppBean
 import dev.nyxia.app.view.base.nativeStyle
+import dev.nyxia.app.view.base.SquircleIconDrawable
 import dev.nyxia.app.view.base.nativeRowBackground
 import dev.nyxia.app.view.base.nxTick
 
@@ -193,7 +194,7 @@ class ListAdapter(
         }
 
         fun bind(bean: InstalledAppBean) {
-            icon.setImageDrawable(bean.icon)
+            icon.setImageDrawable(bean.icon?.let { SquircleIconDrawable(it) })
             name.text = bean.name
             packageName.text = bean.packageName
             packageName.visibility = if (packageName.text.isEmpty()) View.GONE else View.VISIBLE

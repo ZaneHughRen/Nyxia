@@ -1329,6 +1329,26 @@ public class BActivityThread extends IBActivityThread.Stub {
                 newIntent = intent;
             }
             Object mainThread = BlackBoxCore.mainThread();
+            Activity currentActivity = getActivityByToken(token);
+            ComponentName targetComponent = newIntent.getComponent();
+            if (currentActivity != null && targetComponent != null
+                    && !targetComponent.getClassName().equals(currentActivity.getClass().getName())) {
+                // Android 17 can leave the framework new-intent reflection methods unavailable.
+                // A trampoline activity must not receive an intent meant for a different class.
+                Slog.w(TAG, "handleNewIntent target mismatch: target=" + targetComponent
+                        + " actual=" + currentActivity.getClass().getName()
+                        + ", relaunching target activity");
+                Intent relaunch = new Intent(newIntent);
+                relaunch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                        | Intent.FLAG_ACTIVITY_NEW_DOCUMENT);
+                try {
+                    currentActivity.startActivity(relaunch);
+                } catch (Throwable t) {
+                    Slog.e(TAG, "Failed to relaunch mismatched target activity", t);
+                }
+                return;
+            }
             if (BRActivityThread.get(BlackBoxCore.mainThread())._check_performNewIntents(null, null) != null) {
                 BRActivityThread.get(mainThread).performNewIntents(
                         token,

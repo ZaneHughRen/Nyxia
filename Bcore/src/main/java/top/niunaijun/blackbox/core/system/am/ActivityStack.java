@@ -120,6 +120,7 @@ public class ActivityStack {
         int launchModeFlags = 0;
         boolean singleTop = containsFlag(intent, Intent.FLAG_ACTIVITY_SINGLE_TOP) || activityInfo.launchMode == ActivityInfo.LAUNCH_SINGLE_TOP;
         boolean newTask = containsFlag(intent, Intent.FLAG_ACTIVITY_NEW_TASK);
+        boolean multipleTask = containsFlag(intent, Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
         boolean clearTop = containsFlag(intent, Intent.FLAG_ACTIVITY_CLEAR_TOP);
         boolean clearTask = containsFlag(intent, Intent.FLAG_ACTIVITY_CLEAR_TASK);
 
@@ -128,13 +129,17 @@ public class ActivityStack {
             case ActivityInfo.LAUNCH_SINGLE_TOP:
             case ActivityInfo.LAUNCH_MULTIPLE:
             case ActivityInfo.LAUNCH_SINGLE_TASK:
-                taskRecord = findTaskRecordByTaskAffinityLocked(userId, taskAffinity);
-                if (taskRecord == null && !newTask) {
-                    taskRecord = sourceTask;
+                if (!multipleTask) {
+                    taskRecord = findTaskRecordByTaskAffinityLocked(userId, taskAffinity);
+                    if (taskRecord == null && !newTask) {
+                        taskRecord = sourceTask;
+                    }
                 }
                 break;
             case ActivityInfo.LAUNCH_SINGLE_INSTANCE:
-                taskRecord = findTaskRecordByTaskAffinityLocked(userId, taskAffinity);
+                if (!multipleTask) {
+                    taskRecord = findTaskRecordByTaskAffinityLocked(userId, taskAffinity);
+                }
                 break;
         }
 
