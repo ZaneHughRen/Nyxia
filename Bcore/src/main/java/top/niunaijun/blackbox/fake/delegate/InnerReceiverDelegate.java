@@ -56,11 +56,22 @@ public class InnerReceiverDelegate extends IIntentReceiver.Stub {
 
     @Override
     public void performReceive(Intent intent, int resultCode, String data, Bundle extras, boolean ordered, boolean sticky, int sendingUser) throws RemoteException {
-        intent.setExtrasClassLoader(BlackBoxCore.getApplication().getClassLoader());
+        ClassLoader loader = null;
+        try {
+            if (BlackBoxCore.getApplication() != null) {
+                loader = BlackBoxCore.getApplication().getClassLoader();
+            }
+            if (loader == null && BlackBoxCore.getContext() != null) {
+                loader = BlackBoxCore.getContext().getClassLoader();
+            }
+        } catch (Throwable ignored) {
+        }
+        if (loader == null) loader = InnerReceiverDelegate.class.getClassLoader();
+        if (intent != null) intent.setExtrasClassLoader(loader);
         ProxyBroadcastRecord proxyBroadcastRecord = ProxyBroadcastRecord.create(intent);
         Intent perIntent;
         if (proxyBroadcastRecord.mIntent != null) {
-            proxyBroadcastRecord.mIntent.setExtrasClassLoader(BlackBoxCore.getApplication().getClassLoader());
+            proxyBroadcastRecord.mIntent.setExtrasClassLoader(loader);
             perIntent = proxyBroadcastRecord.mIntent;
         } else {
             perIntent = intent;

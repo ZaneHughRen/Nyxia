@@ -335,6 +335,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String packageName = (String) args[0];
             int flags = MethodParameterUtils.toInt(args[1]);
+            flags = trimBinderHeavyPackageInfoFlags(packageName, flags);
 
             // Samsung Health SaSDK should not detect the host Samsung Account package unless the
             // explicit per-app fallback toggle is enabled.
@@ -377,6 +378,25 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                 return method.invoke(who, args);
             }
             return null;
+        }
+
+        private int trimBinderHeavyPackageInfoFlags(String packageName, int flags) {
+            if (!"com.jingdong.app.mall".equals(packageName)
+                    && !"com.sankuai.meituan".equals(packageName)) {
+                return flags;
+            }
+            // These packages contain hundreds of components. Returning every component and
+            // metadata entry from getPackageInfo over Binder can exceed Android 17's transaction
+            // buffer before WebView has even started. Component queries remain available through
+            // their dedicated PackageManager methods.
+            final int GET_ACTIVITIES = 0x00000001;
+            final int GET_RECEIVERS = 0x00000002;
+            final int GET_SERVICES = 0x00000004;
+            final int GET_PROVIDERS = 0x00000008;
+            final int GET_INSTRUMENTATION = 0x00000010;
+            final int GET_META_DATA = 0x00000080;
+            return flags & ~(GET_ACTIVITIES | GET_RECEIVERS | GET_SERVICES
+                    | GET_PROVIDERS | GET_INSTRUMENTATION | GET_META_DATA);
         }
 
         private boolean shouldAttachSigningInfo(int flags) {
