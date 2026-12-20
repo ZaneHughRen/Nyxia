@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.RecyclerView
 import cbfg.rvadapter.RVAdapter
 import android.app.Dialog
 import android.content.res.ColorStateList
@@ -125,6 +126,17 @@ class AppsFragment : Fragment() {
             
             viewBinding.recyclerView.setItemViewCacheSize(20)
             viewBinding.recyclerView.setHasFixedSize(true)
+            viewBinding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    (activity as? MainActivity)?.onAppsScrolled(recyclerView.computeVerticalScrollOffset())
+                }
+
+                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                    if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                        (activity as? MainActivity)?.onAppsScrollIdle(recyclerView.computeVerticalScrollOffset())
+                    }
+                }
+            })
             
             
             val touchCallBack = AppsTouchCallBack { from, to ->

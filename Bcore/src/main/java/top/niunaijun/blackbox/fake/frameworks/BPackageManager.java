@@ -101,19 +101,16 @@ public class BPackageManager extends BlackManager<IBPackageManagerService> {
         }
         
         Intent intentToResolve = new Intent(Intent.ACTION_MAIN);
-        intentToResolve.addCategory(Intent.CATEGORY_INFO);
+        intentToResolve.addCategory(Intent.CATEGORY_LAUNCHER);
         intentToResolve.setPackage(packageName);
         List<ResolveInfo> ris = queryIntentActivities(intentToResolve,
                 0,
                 intentToResolve.resolveTypeIfNeeded(BlackBoxCore.getContext().getContentResolver()),
                 userId);
 
-        
         if (ris == null || ris.size() <= 0) {
-            
-            intentToResolve.removeCategory(Intent.CATEGORY_INFO);
-            intentToResolve.addCategory(Intent.CATEGORY_LAUNCHER);
-            intentToResolve.setPackage(packageName);
+            intentToResolve.removeCategory(Intent.CATEGORY_LAUNCHER);
+            intentToResolve.addCategory(Intent.CATEGORY_INFO);
             ris = queryIntentActivities(intentToResolve,
                     0,
                     intentToResolve.resolveTypeIfNeeded(BlackBoxCore.getContext().getContentResolver()),
@@ -122,10 +119,21 @@ public class BPackageManager extends BlackManager<IBPackageManagerService> {
         if (ris == null || ris.size() <= 0) {
             return null;
         }
+
+        ResolveInfo selected = ris.get(0);
+        for (ResolveInfo candidate : ris) {
+            String processName = candidate.activityInfo.processName;
+            if (processName == null || packageName.equals(processName)) {
+                selected = candidate;
+                break;
+            }
+        }
+        Log.d(TAG, "Launch activity " + packageName + "/" + selected.activityInfo.name
+                + " process=" + selected.activityInfo.processName + " candidates=" + ris.size());
         Intent intent = new Intent(intentToResolve);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        intent.setClassName(ris.get(0).activityInfo.packageName,
-                ris.get(0).activityInfo.name);
+        intent.setClassName(selected.activityInfo.packageName,
+                selected.activityInfo.name);
         return intent;
     }
     

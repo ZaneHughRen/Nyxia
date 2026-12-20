@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import cbfg.rvadapter.RVHolder
 import cbfg.rvadapter.RVHolderFactory
@@ -43,6 +44,13 @@ class AppsAdapter(
         init {
             try {
                 binding.icon.scaleType = ImageView.ScaleType.CENTER_CROP
+                binding.icon.clipToOutline = true
+                binding.icon.outlineProvider = object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: android.graphics.Outline) {
+                        val radius = view.width * 0.22f
+                        outline.setRoundRect(0, 0, view.width, view.height, radius)
+                    }
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Error initializing ViewHolder: ${e.message}")
             }

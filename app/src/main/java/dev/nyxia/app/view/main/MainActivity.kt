@@ -63,6 +63,8 @@ class MainActivity : LoadingActivity() {
     private val density: Float get() = resources.displayMetrics.density
     private val dotViews = mutableListOf<View>()
     private val dotWidthAnimators = mutableListOf<ValueAnimator>()
+    private var homeCollapse = 0
+    private var homeCollapseAnimator: ValueAnimator? = null
 
     companion object {
         private const val TAG = "MainActivity"
@@ -584,7 +586,8 @@ class MainActivity : LoadingActivity() {
         val profile = DeviceSpoofManager.getProfile(user)
         val name = spaceName(user)
         if (styledHome) {
-            homeContextName.text = name
+            homeContextName.tag = name
+            if (homeCollapse <= (190f * density * 0.55f)) homeContextName.text = name
             homeSpaceIndex.text = getString(R.string.detail_space_number, index + 1)
             val preset = DeviceSpoofingActivity.presets.firstOrNull {
                 it.manufacturer.equals(profile.manufacturer, true) && it.model.equals(profile.model, true)
@@ -671,6 +674,52 @@ class MainActivity : LoadingActivity() {
             .setDuration(280L).setInterpolator(DecelerateInterpolator()).start()
     }
 
+    internal fun onAppsScrolled(scrollOffset: Int) {
+        if (!styledHome) return
+        val max = (190f * density).toInt()
+        applyHomeCollapse(scrollOffset.coerceIn(0, max), max)
+    }
+
+    internal fun onAppsScrollIdle(scrollOffset: Int) {
+        if (!styledHome) return
+        val max = (190f * density).toInt()
+        val target = if (scrollOffset > max * 0.28f) max else 0
+        homeCollapseAnimator?.cancel()
+        homeCollapseAnimator = ValueAnimator.ofInt(homeCollapse, target).apply {
+            duration = 230L
+            interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+            addUpdateListener { applyHomeCollapse(it.animatedValue as Int, max) }
+            start()
+        }
+    }
+
+    private fun applyHomeCollapse(offset: Int, max: Int) {
+        val value = offset.coerceIn(0, max)
+        homeCollapse = value
+        val progress = value / max.toFloat().coerceAtLeast(1f)
+        val y = value.toFloat()
+        viewBinding.homeBar.translationY = -y * 0.24f
+        viewBinding.homeContext.translationY = y * 0.24f
+        viewBinding.homeHero.translationY = -y
+        viewBinding.homeHero.scaleY = 1f - progress * 0.22f
+        viewBinding.homeHero.alpha = 1f - progress * 0.08f
+        viewBinding.homeDots.translationY = -y
+        viewBinding.homeSection.translationY = -y
+        val params = viewBinding.viewPager.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+        if (params.topMargin != -value) {
+            params.topMargin = -value
+            viewBinding.viewPager.layoutParams = params
+        }
+        viewBinding.homeContext.elevation = if (progress > 0.02f) 4f * density else 0f
+        val savedName = viewBinding.homeContextName.tag as? CharSequence
+        viewBinding.homeContextName.text = if (progress > 0.55f) {
+            getString(R.string.home_manage_spaces)
+        } else {
+            savedName ?: viewBinding.homeContextName.text
+        }
+        viewBinding.homeContext.contentDescription = getString(R.string.home_manage_spaces)
+    }
+
     private fun initViewPager() {
         try {
             val userList = BlackBoxCore.get().users
@@ -692,7 +741,13 @@ class MainActivity : LoadingActivity() {
                 page.translationX = -position * 22f
             }
             viewBinding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-                override fun onPageSelected(position: Int) { updateSpace() }
+                override fun onPageSelected(position: Int) {
+                    if (styledHome) {
+                        homeCollapseAnimator?.cancel()
+                        applyHomeCollapse(0, (190f * density).toInt())
+                    }
+                    updateSpace()
+                }
             })
         } catch (e: Exception) {
             Log.e(TAG, "Error in initViewPager", e)

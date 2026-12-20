@@ -7,6 +7,8 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 
 
 open class BaseActivity : AppCompatActivity() {
@@ -24,15 +26,23 @@ open class BaseActivity : AppCompatActivity() {
     }
 
     override fun setContentView(view: View) {
+        val hasHomeHero = view.findViewById<View>(dev.nyxia.app.R.id.home_hero) != null
         if (isNativeStyle || isTaperStyle) {
             view.background = if (isTaperStyle) TaperBackdrop(this)
-            else NativeBackdrop(this, view.findViewById<View>(dev.nyxia.app.R.id.home_hero) != null)
+            else NativeBackdrop(this, hasHomeHero)
+            if (isNativeStyle && !hasHomeHero) {
+                val canvas = ContextCompat.getColor(this, dev.nyxia.app.R.color.native_canvas)
+                val mist = ContextCompat.getColor(this, dev.nyxia.app.R.color.native_mist)
+                window.statusBarColor = ColorUtils.compositeColors(
+                    ColorUtils.setAlphaComponent(mist, 230), canvas
+                )
+            }
         }
         super.setContentView(view)
-        if ((isNativeStyle || isTaperStyle) && view.findViewById<View>(dev.nyxia.app.R.id.home_hero) == null) {
-            view.alpha = 0f
+        if ((isNativeStyle || isTaperStyle) && !hasHomeHero) {
+            view.alpha = 1f
             view.translationY = 8f * resources.displayMetrics.density
-            view.animate().alpha(1f).translationY(0f)
+            view.animate().translationY(0f)
                 .setDuration(resources.getInteger(dev.nyxia.app.R.integer.native_panel_duration).toLong())
                 .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)).start()
         }

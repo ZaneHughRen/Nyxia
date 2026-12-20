@@ -8,6 +8,7 @@
     <string name="home_search_title">搜索应用</string>
     <string name="home_search_hint">搜索名称或包名</string>
     <string name="home_search_pick_space">选择空间</string>
+    <string name="home_manage_spaces">管理空间</string>
     <string name="home_space_new">新建空间</string>
     <plurals name="home_space_apps">
         <item quantity="other">%1$d 个应用</item>

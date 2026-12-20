@@ -8,6 +8,7 @@
     <string name="home_search_title">Search apps</string>
     <string name="home_search_hint">Search name or package</string>
     <string name="home_search_pick_space">Choose a space</string>
+    <string name="home_manage_spaces">Manage spaces</string>
     <string name="home_space_index" translatable="false">SPACE %1$02d</string>
     <string name="home_space_new">New space</string>
     <plurals name="home_space_apps">
