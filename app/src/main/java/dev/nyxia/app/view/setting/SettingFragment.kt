@@ -256,8 +256,7 @@ class SettingFragment : PreferenceFragmentCompat() {
                             val sharedLogs = File(context.cacheDir, "shared_logs")
                             val removedExports = sharedLogs.listFiles().orEmpty()
                                 .filter { it.name.startsWith("nyxia_log_") && it.extension == "txt" }
-                                .map { it.delete() }
-                                .all { it }
+                                .all { it.delete() }
                             LogHistory.clear(context.cacheDir) && removedExports
                         }
                         pref.isEnabled = true

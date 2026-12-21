@@ -59,11 +59,6 @@ class AppsFragment : Fragment() {
     private var query: String = ""
     private var appSheet: BottomSheetDialog? = null
     private var actionDialog: Dialog? = null
-    private val serviceAvailableCallback = Runnable {
-        if (!isAdded || view == null) return@Runnable
-        Log.d(TAG, "Services became available, refreshing app list")
-        viewModel.getInstalledAppsWithRetry(userID)
-    }
 
     companion object {
         private const val TAG = "AppsFragment"
@@ -186,12 +181,16 @@ class AppsFragment : Fragment() {
             
             
             try {
-                // The callback runs immediately once core services are ready; it also covers a late start.
-                BlackBoxCore.get().addServiceAvailableCallback(serviceAvailableCallback)
+                BlackBoxCore.get().addServiceAvailableCallback {
+                    Log.d(TAG, "Services became available, refreshing app list")
+                    
+                    viewModel.getInstalledAppsWithRetry(userID)
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Error registering service available callback: ${e.message}")
-                viewModel.getInstalledAppsWithRetry(userID)
             }
+            
+            viewModel.getInstalledAppsWithRetry(userID)
         } catch (e: Exception) {
             Log.e(TAG, "Error in onStart: ${e.message}")
         }
@@ -449,11 +448,6 @@ class AppsFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        try {
-            BlackBoxCore.get().removeServiceAvailableCallback(serviceAvailableCallback)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error removing service callback: ${e.message}")
-        }
         dismissAppSheet()
         actionDialog?.dismiss()
         actionDialog = null
@@ -463,6 +457,7 @@ class AppsFragment : Fragment() {
     private fun initData() {
         try {
             viewBinding.stateView.showLoading()
+            viewModel.getInstalledApps(userID)
             viewModel.appsLiveData.observe(viewLifecycleOwner) {
                 try {
                     if (it != null) {
@@ -520,7 +515,6 @@ class AppsFragment : Fragment() {
     override fun onStop() {
         try {
             super.onStop()
-            BlackBoxCore.get().removeServiceAvailableCallback(serviceAvailableCallback)
             viewModel.resultLiveData.value = null
             viewModel.launchLiveData.value = null
         } catch (e: Exception) {

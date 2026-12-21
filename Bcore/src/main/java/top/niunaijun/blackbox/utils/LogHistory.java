@@ -22,12 +22,8 @@ public final class LogHistory {
         int count;
         while ((count = input.read(buffer)) != -1) {
             synchronized (LogHistory.class) {
-                if (current.length() + count > LIMIT) {
-                    // Rotation is best-effort: a failed rename must not stop log capture.
-                    if (!current.renameTo(previous)) {
-                        previous.delete();
-                        if (!current.renameTo(previous)) current.delete();
-                    }
+                if (current.length() + count > LIMIT && !current.renameTo(previous)) {
+                    throw new IOException("Cannot rotate log history");
                 }
                 // clear() can delete the active file between chunks.
                 try (FileOutputStream out = new FileOutputStream(current, true)) {
@@ -39,9 +35,9 @@ public final class LogHistory {
 
     public synchronized static boolean clear(File cache) {
         LogHistory history = new LogHistory(cache);
-        boolean currentRemoved = !history.current.exists() || history.current.delete();
-        boolean previousRemoved = !history.previous.exists() || history.previous.delete();
-        return currentRemoved && previousRemoved;
+        return !history.current.exists() || history.current.delete()
+                ? (!history.previous.exists() || history.previous.delete())
+                : false;
     }
 
     public synchronized static long copyTo(File cache, OutputStream output) throws IOException {

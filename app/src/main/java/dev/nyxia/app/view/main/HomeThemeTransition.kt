@@ -51,7 +51,7 @@ class HomeThemeTransition : ViewModel() {
                         ready()
                     }
                 }, root.handler)
-            } catch (_: Exception) {
+            } catch (_: IllegalArgumentException) {
                 ready()
             }
             return
@@ -82,13 +82,7 @@ class HomeThemeTransition : ViewModel() {
     }
 
     fun reveal(root: View, button: View, window: Window, dark: Boolean) {
-        val bitmap = frame
-        if (bitmap == null) {
-            button.alpha = 1f
-            button.rotation = 0f
-            button.isClickable = true
-            return
-        }
+        val bitmap = frame ?: return
         frame = null
         val status = window.statusBarColor
         val navigation = window.navigationBarColor

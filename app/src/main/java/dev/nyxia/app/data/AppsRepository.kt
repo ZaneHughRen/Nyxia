@@ -161,7 +161,7 @@ class AppsRepository {
         }
     }
 
-    fun getVmInstallList(userId: Int, appsLiveData: MutableLiveData<List<AppInfo>>): Boolean {
+    fun getVmInstallList(userId: Int, appsLiveData: MutableLiveData<List<AppInfo>>) {
         try {
             
             if (MemoryManager.isMemoryCritical()) {
@@ -217,7 +217,7 @@ class AppsRepository {
                         "getVmInstallList: applicationList is null for userId=$userId after $maxRetries attempts"
                 )
                 appsLiveData.postValue(emptyList())
-                return false
+                return
             }
 
             
@@ -347,7 +347,6 @@ class AppsRepository {
                     )
                 }
             }
-            return true
         } catch (e: Exception) {
             Log.e(TAG, "Error in getVmInstallList: ${e.message}")
             try {
@@ -355,7 +354,6 @@ class AppsRepository {
             } catch (e2: Exception) {
                 Log.e(TAG, "getVmInstallList: Error posting empty list: ${e2.message}")
             }
-            return false
         }
     }
 

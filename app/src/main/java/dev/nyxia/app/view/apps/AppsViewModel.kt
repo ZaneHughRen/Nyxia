@@ -1,16 +1,10 @@
 package dev.nyxia.app.view.apps
 
-import android.util.Log
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.viewModelScope
 import dev.nyxia.app.bean.AppInfo
 import dev.nyxia.app.data.AppsRepository
 import dev.nyxia.app.view.base.BaseViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import android.util.Log
 
 
 class AppsViewModel(private val repo: AppsRepository) : BaseViewModel() {
@@ -23,26 +17,36 @@ class AppsViewModel(private val repo: AppsRepository) : BaseViewModel() {
 
     
     val updateSortLiveData = MutableLiveData<Boolean>()
-    private var loadJob: Job? = null
 
     fun getInstalledApps(userId: Int) {
-        getInstalledAppsWithRetry(userId, maxRetries = 0)
+        launchOnUI {
+            repo.getVmInstallList(userId, appsLiveData)
+        }
     }
-
+    
+    
     fun getInstalledAppsWithRetry(userId: Int, maxRetries: Int = 3) {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
-            for (attempt in 0..maxRetries) {
-                val loaded = withContext(Dispatchers.IO) {
-                    runCatching { repo.getVmInstallList(userId, appsLiveData) }.getOrDefault(false)
-                }
-                if (loaded) return@launch
-                if (attempt < maxRetries) {
-                    Log.d("AppsViewModel", "No apps loaded, retrying... (${attempt + 1}/$maxRetries)")
-                    delay(1000L)
+        var retryCount = 0
+        
+        fun attemptLoad() {
+            launchOnUI {
+                repo.getVmInstallList(userId, appsLiveData)
+                
+                
+                val currentApps = appsLiveData.value
+                if ((currentApps == null || currentApps.isEmpty()) && retryCount < maxRetries) {
+                    retryCount++
+                    Log.d("AppsViewModel", "No apps loaded, retrying... (${retryCount}/${maxRetries})")
+                    
+                    
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        attemptLoad()
+                    }, 1000) 
                 }
             }
         }
+        
+        attemptLoad()
     }
 
     fun install(source: String, userID: Int) {
