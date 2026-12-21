@@ -8,18 +8,20 @@ It is an Apache-2.0 fork of [Blacks-BlackBox](https://github.com/Black00Z/Blacks
 
 ## Features
 
-- Modern Android compatibility: Android 14+ / Android 16 hardening via additional system-service hooks (Credential Manager, IME, telephony registry)
+- Broad Android compatibility: Android 5.0–17, with extra hardening on Android 11–17 via system-service hooks (Credential Manager, IME, telephony registry)
 - Work-profile / multi-user support
-- Freeze and auto-freeze running apps
+- Three interface styles: Classic graphite-gold, Native glass and Taper Latch, with light/dark mode and smooth theme transitions
+- Per-space home screen with a shared collapsible header, rounded app icons and a frosted-glass add button
+- Freeze and auto-freeze running apps, with the master switch and per-app exclusions in Settings
 - Device spoofing (model, manufacturer, Android ID)
 - In-sandbox gallery with media sharing to virtualized apps
 - Split-APK (`.apks`) install support
 - Per-app permission toggles and clipboard isolation
-- Optional VPN network mode, Flag Secure unlock, dark mode
+- Optional VPN network mode, Flag Secure unlock, and log export or clearing
 
 ## Requirements
 
-- Android 8.0+ (minSdk 21), arm64-v8a or armeabi-v7a device
+- Android 5.0+ (minSdk 21), arm64-v8a device
 - JDK 21 to build
 
 ## Build
@@ -36,7 +38,7 @@ Gradle 8.13 / AGP 8.13.2 are used via the wrapper. APKs are emitted per-ABI as `
 | Module | Purpose |
 |---|---|
 | `app` | Host launcher UI and settings |
-| `Bcore` | Virtualization engine (frozen; prebuilt `libblackbox.so`) |
+| `Bcore` | Virtualization engine (Java hooks plus prebuilt `libblackbox.so`) |
 | `black-reflection` | Reflection helpers |
 | `compiler` | Build-time code generation |
 

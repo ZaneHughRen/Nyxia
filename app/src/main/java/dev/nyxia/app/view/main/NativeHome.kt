@@ -35,7 +35,6 @@ internal object NativeHome {
         homeBrand.visibility = View.GONE
         homeTitle.visibility = View.GONE
         homeBarSpacer.visibility = View.VISIBLE
-        homeContext.visibility = View.VISIBLE
         val taper = context.taperStyle
         homeContextName.maxWidth = dp((res.configuration.screenWidthDp - 216).coerceIn(68, 200))
         val side = res.getDimensionPixelSize(if (res.configuration.screenWidthDp <= 375) R.dimen.native_page else R.dimen.native_margin)
@@ -128,10 +127,14 @@ internal object NativeHome {
         }
     }
 
+    private class CountState(var target: Int? = null, var shown: Int = 0, var animator: ValueAnimator? = null)
+
     fun setCount(view: TextView, count: Int?, native: Boolean, animate: Boolean) {
-        if (view.tag == count && count != null) return
-        val previous = view.tag as? Int
-        view.tag = count
+        val state = view.tag as? CountState ?: CountState().also { view.tag = it }
+        if (count != null && state.target == count) return
+        state.target = count
+        state.animator?.cancel()
+        state.animator = null
         fun display(value: Int) {
             val text = view.resources.getQuantityString(R.plurals.home_space_apps, value, value)
             val unit = text.indexOfLast { it.isDigit() } + 1
@@ -140,20 +143,25 @@ internal object NativeHome {
                 setSpan(ForegroundColorSpan(view.context.nxColor(R.attr.nxSecondary)), unit, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
-        (view.getTag(R.id.home_space_count) as? ValueAnimator)?.cancel()
-        view.setTag(R.id.home_space_count, null)
-        if (count == null) view.text = ""
-        else if (native && animate && count > 0 && view.isAttachedToWindow) {
-            val animator = ValueAnimator.ofInt(previous ?: 0, count).apply {
+        if (count == null) {
+            state.shown = 0
+            view.text = ""
+        } else if (native && animate && count > 0 && view.isAttachedToWindow) {
+            val animator = ValueAnimator.ofInt(state.shown, count).apply {
                 duration = view.resources.getInteger(R.integer.native_count_duration).toLong()
-                var shown = -1
                 addUpdateListener {
                     val next = it.animatedValue as Int
-                    if (next != shown) { display(next); shown = next }
+                    if (next != state.shown) {
+                        state.shown = next
+                        display(next)
+                    }
                 }
             }
-            view.setTag(R.id.home_space_count, animator)
+            state.animator = animator
             animator.start()
-        } else display(count)
+        } else {
+            state.shown = count
+            display(count)
+        }
     }
 }

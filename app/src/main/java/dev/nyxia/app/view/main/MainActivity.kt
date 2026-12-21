@@ -345,6 +345,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             fun changeMode() {
                 transition.searchQuery = homeQuery.text.toString().takeIf { searchOpen }
                 preferences.edit { putBoolean("dark_mode", enabled) }
+                homeTheme.setImageResource(if (enabled) R.drawable.nx_sun else R.drawable.nx_moon)
                 AppCompatDelegate.setDefaultNightMode(if (enabled) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO)
             }
             if (animationsEnabled()) transition.capture(root, window, ::changeMode) else changeMode()
@@ -900,14 +901,26 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
     fun scanUser() {
         try {
             val userList = BlackBoxCore.get().users
+            val existing = fragmentList.filter { fragment ->
+                userList.any { it.id == fragment.userID }
+            }.associateBy { it.userID }
+            val nextNewId = (userList.maxOfOrNull { it.id } ?: -1) + 1
+            val placeholder = fragmentList.lastOrNull()?.takeIf {
+                it.userID == nextNewId && userList.none { user -> user.id == nextNewId }
+            } ?: AppsFragment.newInstance(nextNewId)
+            val desired = userList.map { user ->
+                existing[user.id] ?: AppsFragment.newInstance(user.id)
+            } + placeholder
 
-            if (fragmentList.size == userList.size) {
-                fragmentList.add(AppsFragment.newInstance((userList.maxOfOrNull { it.id } ?: -1) + 1))
-            } else if (fragmentList.size > userList.size + 1) {
-                fragmentList.removeLast()
+            if (desired != fragmentList) {
+                val target = desired.indexOfFirst { it.userID == currentUser }.coerceAtLeast(0)
+                fragmentList.clear()
+                fragmentList.addAll(desired)
+                mViewPagerAdapter.notifyDataSetChanged()
+                if (viewBinding.viewPager.currentItem != target) {
+                    viewBinding.viewPager.setCurrentItem(target, false)
+                }
             }
-
-            mViewPagerAdapter.notifyDataSetChanged()
             updateSpace()
         } catch (e: Exception) {
             Log.e(TAG, "Error in scanUser: ${e.message}")

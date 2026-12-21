@@ -152,7 +152,7 @@
     <string name="auto_freeze_master_disabled">Automatic freezing is turned off</string>
 
     <string name="host_signing_fallback_title">Fallback for Some Apps</string>
-    <string name="host_signing_fallback_summary">Allows the host to communicate with Nyxia</string>
+    <string name="host_signing_fallback_summary">Use Nyxia\'s real certificate for some apps that verify signatures</string>
     <string name="host_signing_fallback_dialog_title">Fallback for Some Apps</string>
     <string name="host_signing_fallback_dialog_message">Enabling this may attach real host signing/certificate data for certain package checks to improve compatibility on newer Android versions. This can reduce sandbox privacy by exposing host signature information to apps requesting it. Enable only if an app fails to start or shows Google/Meta certificate errors.</string>
     <string name="enable">Enable</string>
