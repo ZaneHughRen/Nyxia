@@ -368,6 +368,7 @@ public class ActivityStack {
                 typedArray.recycle();
             }
         }
+        IntentSanitizer.prepareClassLoaderForIpc(intent, activityInfo.applicationInfo);
         IntentSanitizer.sanitizeClassExtrasForIpc(intent);
         ProxyActivityRecord.saveStub(shadow, intent, target.mActivityInfo, target.mActivityRecord, target.mUserId);
         return shadow;

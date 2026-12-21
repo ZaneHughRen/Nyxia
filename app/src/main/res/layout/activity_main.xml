@@ -344,45 +344,6 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <LinearLayout
-            android:id="@+id/home_freeze"
-            android:layout_width="wrap_content"
-            android:layout_height="50dp"
-            android:background="@drawable/home_dock_item"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingEnd="11dp">
-
-            <ImageView
-                android:id="@+id/home_freeze_icon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:contentDescription="@null"
-                android:src="@drawable/nx_snow"
-                app:tint="?attr/nxTint" />
-
-            <TextView
-                android:id="@+id/home_freeze_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="7dp"
-                android:singleLine="true"
-                android:text="@string/home_auto_freeze"
-                android:textColor="?attr/nxTint"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <View
-                android:id="@+id/home_freeze_dot"
-                android:layout_width="6dp"
-                android:layout_height="6dp"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/home_count_bg" />
-        </LinearLayout>
-
         <TextView
             android:id="@+id/home_add"
             android:layout_width="wrap_content"

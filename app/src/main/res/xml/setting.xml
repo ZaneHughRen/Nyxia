@@ -28,6 +28,15 @@
                 app:iconSpaceReserved="false" />
 
         <dev.nyxia.app.view.setting.SettingPreference
+                app:key="auto_freeze"
+                app:title="@string/auto_freeze_setting_title"
+                app:summary="@string/auto_freeze_setting_summary"
+                app:setting_icon="@drawable/nx_snow"
+                app:setting_switch="true"
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+
+        <dev.nyxia.app.view.setting.SettingPreference
                 app:key="daemon_enable"
                 app:title="@string/daemon_enable"
                 app:setting_icon="@drawable/nx_grid"
@@ -95,6 +104,13 @@
                 app:title="@string/send_logs_title"
                 app:summary="@string/send_logs_summary"
                 app:setting_icon="@drawable/nx_folder"
+                app:iconSpaceReserved="false" />
+
+        <dev.nyxia.app.view.setting.SettingPreference
+                app:key="clear_logs"
+                app:title="@string/clear_logs_title"
+                app:summary="@string/clear_logs_summary"
+                app:setting_icon="@drawable/nx_trash"
                 app:iconSpaceReserved="false" />
 
     </dev.nyxia.app.view.setting.SettingCategory>

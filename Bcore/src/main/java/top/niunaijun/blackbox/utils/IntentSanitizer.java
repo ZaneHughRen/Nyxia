@@ -1,7 +1,10 @@
 package top.niunaijun.blackbox.utils;
 
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
+
+import dalvik.system.PathClassLoader;
 
 import java.util.ArrayList;
 
@@ -10,6 +13,38 @@ public final class IntentSanitizer {
     private static final String CLASS_MARKER_PREFIX = "_B_|_class_extra_|";
 
     private IntentSanitizer() {
+    }
+
+    public static void prepareClassLoaderForIpc(Intent intent, ApplicationInfo applicationInfo) {
+        if (intent == null || applicationInfo == null) {
+            return;
+        }
+        StringBuilder dexPath = new StringBuilder();
+        appendDexPath(dexPath, applicationInfo.sourceDir);
+        if (applicationInfo.splitSourceDirs != null) {
+            for (String split : applicationInfo.splitSourceDirs) {
+                appendDexPath(dexPath, split);
+            }
+        }
+        if (dexPath.length() == 0) {
+            return;
+        }
+        try {
+            intent.setExtrasClassLoader(new PathClassLoader(
+                    dexPath.toString(), ClassLoader.getSystemClassLoader()));
+        } catch (Throwable e) {
+            Slog.w(TAG, "Unable to prepare target extras classloader: " + e.getMessage());
+        }
+    }
+
+    private static void appendDexPath(StringBuilder path, String value) {
+        if (value == null || value.length() == 0) {
+            return;
+        }
+        if (path.length() > 0) {
+            path.append(java.io.File.pathSeparator);
+        }
+        path.append(value);
     }
 
     public static void sanitizeClassExtrasForIpc(Intent intent) {

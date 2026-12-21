@@ -18,13 +18,13 @@ public final class LogHistory {
     }
 
     public void record(InputStream input) throws IOException {
-        byte[] buffer = new byte[8192];
-        FileOutputStream out = new FileOutputStream(current, true);
-        try {
-            long size = current.length();
-            int count;
-            while ((count = input.read(buffer)) != -1) {
-                synchronized (LogHistory.class) {
+        synchronized (LogHistory.class) {
+            byte[] buffer = new byte[8192];
+            FileOutputStream out = new FileOutputStream(current, true);
+            try {
+                long size = current.length();
+                int count;
+                while ((count = input.read(buffer)) != -1) {
                     if (size + count > LIMIT) {
                         out.close();
                         if (!current.renameTo(previous)) throw new IOException("Cannot rotate log history");
@@ -34,10 +34,17 @@ public final class LogHistory {
                     out.write(buffer, 0, count);
                     size += count;
                 }
+            } finally {
+                out.close();
             }
-        } finally {
-            out.close();
         }
+    }
+
+    public synchronized static boolean clear(File cache) {
+        LogHistory history = new LogHistory(cache);
+        return !history.current.exists() || history.current.delete()
+                ? (!history.previous.exists() || history.previous.delete())
+                : false;
     }
 
     public synchronized static long copyTo(File cache, OutputStream output) throws IOException {

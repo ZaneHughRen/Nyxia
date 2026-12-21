@@ -138,6 +138,8 @@
     <string name="dark_mode_summary">Use a dark theme for the host UI</string>
     <string name="freeze_app_instantly_title">Freeze App instantly</string>
     <string name="freeze_app_instantly_summary">Adds a small freeze button to running apps.</string>
+    <string name="auto_freeze_setting_title">Auto-freeze when leaving Nyxia</string>
+    <string name="auto_freeze_setting_summary">Automatically stop running apps after you leave them</string>
     <string name="freeze_app_instantly_dialog_title">Freeze App instantly</string>
     <string name="freeze_app_instantly_dialog_message">This adds a dedicated freeze button to apps while they are running, so you can stop and freeze them instantly whenever you want. Think of it as an Instagram Kill Button. End the doomscrolling.</string>
 
@@ -167,6 +169,12 @@
 
     <string name="send_logs_title">Send Logs</string>
     <string name="send_logs_summary">Create a debug log and share it with any app</string>
+    <string name="clear_logs_title">Clear Logs</string>
+    <string name="clear_logs_summary">Delete saved debug logs from this device</string>
+    <string name="clear_logs_message">This removes saved internal logs and exported log files.</string>
+    <string name="clear_logs_confirm">Clear</string>
+    <string name="clear_logs_done">Saved logs cleared</string>
+    <string name="clear_logs_failed">Some logs could not be cleared</string>
 
     <string name="about_title">About</string>
     <string name="about_owner_title">Zane (ZaneHughRen) - Nyxia</string>

@@ -128,13 +128,6 @@ internal object NativeHome {
             marginStart = dp(20)
             marginEnd = dp(20)
         }
-        homeFreeze.setBackgroundResource(if (taper) R.drawable.taper_pill else R.drawable.native_home_dock)
-        homeFreeze.elevation = shadow
-        homeFreeze.gravity = Gravity.CENTER
-        homeFreeze.layoutParams = LinearLayout.LayoutParams(0, dockSize, 1f)
-        homeFreezeLabel.typeface = medium
-        homeFreezeLabel.ellipsize = android.text.TextUtils.TruncateAt.END
-        homeFreezeLabel.maxWidth = (res.displayMetrics.widthPixels - dp(200)).coerceAtLeast(dp(86))
         homeAdd.apply {
             contentDescription = text
             if (android.os.Build.VERSION.SDK_INT >= 26) tooltipText = text
@@ -148,7 +141,6 @@ internal object NativeHome {
             setPaddingRelative(inset, 0, inset, 0)
             TextViewCompat.setCompoundDrawableTintList(this, ColorStateList.valueOf(context.nxColor(R.attr.nxOnAction)))
         }
-        homeFreezeDot.backgroundTintList = ColorStateList.valueOf(context.nxColor(R.attr.nxTint))
     }
 
     fun setCount(view: TextView, count: Int?, native: Boolean, animate: Boolean) {

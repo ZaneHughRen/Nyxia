@@ -33,7 +33,6 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import top.niunaijun.blackbox.BlackBoxCore
 import dev.nyxia.app.R
 import dev.nyxia.app.app.App
-import dev.nyxia.app.app.AppFreezeManager
 import dev.nyxia.app.app.AppManager
 import dev.nyxia.app.databinding.ActivityMainBinding
 import dev.nyxia.app.databinding.DialogSpaceSheetBinding
@@ -68,6 +67,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
     private val dotViews = mutableListOf<View>()
     private val dotWidthAnimators = mutableListOf<ValueAnimator>()
     private var homeCollapse = 0
+    private val homeCollapseByUser = mutableMapOf<Int, Int>()
     private var expandedSlotHeight = 0
     private var homeCollapseAnimator: ValueAnimator? = null
 
@@ -96,7 +96,6 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             (viewBinding.root as? StickyHeaderLayout)?.stickyHost = this
             initViewPager()
             initFab()
-            initFreezeFab()
             initHeader()
             if (styledHome) {
                 NativeHome.apply(viewBinding)
@@ -126,7 +125,6 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
     override fun onResume() {
         super.onResume()
         try {
-            updateFreezeFabState()
             updateSpace()
         } catch (e: Exception) {
             Log.e(TAG, "Error refreshing freeze FAB state: ${e.message}")
@@ -365,7 +363,6 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
         attachPressFeedback(homeSettings, 0.90f)
         attachPressFeedback(homeSearch, 0.90f)
         attachHeroInteraction()
-        attachPressFeedback(homeFreeze, 0.96f)
         attachPressFeedback(homeAdd, 0.96f)
         wireSearch()
         transition.searchQuery?.let { query ->
@@ -762,6 +759,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
         val range = homeCollapseRange
         val value = if (range <= 0) 0 else offset.coerceIn(0, range)
         homeCollapse = value
+        homeCollapseByUser[currentUser] = value
         val slotShrink = value.coerceAtMost(slotTotal)
         val dotsShrink = (value - slotTotal).coerceIn(0, dotsTotal)
 
@@ -872,9 +870,10 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             }
             viewBinding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
+                    homeCollapseByUser[currentUser] = homeCollapse
                     homeCollapseAnimator?.cancel()
-                    applyHomeCollapse(0)
                     updateSpace()
+                    applyHomeCollapse(homeCollapseByUser[currentUser] ?: 0)
                 }
             })
         } catch (e: Exception) {
@@ -898,46 +897,6 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
         } catch (e: Exception) {
             Log.e(TAG, "Error in initFab: ${e.message}")
         }
-    }
-
-    private fun initFreezeFab() {
-        try {
-            updateFreezeFabState()
-            viewBinding.homeFreeze.setOnClickListener {
-                it.nxTick()
-                try {
-                    if (AppFreezeManager.isGlobalAutoFreezeEnabled()) {
-                        AppFreezeManager.setGlobalAutoFreezeEnabled(false)
-                        updateFreezeFabState()
-                        toast(R.string.auto_freeze_master_disabled)
-                    } else {
-                        AlertDialog.Builder(this)
-                                .setTitle(R.string.auto_freeze_toggle_title)
-                                .setMessage(R.string.auto_freeze_toggle_message)
-                                .setPositiveButton(R.string.enable) { _, _ ->
-                                    AppFreezeManager.setGlobalAutoFreezeEnabled(true)
-                                    updateFreezeFabState()
-                                    toast(R.string.auto_freeze_master_enabled)
-                                }
-                                .setNegativeButton(R.string.cancel, null)
-                                .show()
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error toggling auto-freeze: ${e.message}")
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in initFreezeFab: ${e.message}")
-        }
-    }
-
-    private fun updateFreezeFabState() {
-        val enabled = AppFreezeManager.isGlobalAutoFreezeEnabled()
-        val color = nxColor(if (enabled) R.attr.nxTint else R.attr.nxSecondary)
-        viewBinding.homeFreezeIcon.imageTintList = ColorStateList.valueOf(color)
-        viewBinding.homeFreezeLabel.setTextColor(color)
-        viewBinding.homeFreezeDot.visibility = if (enabled) View.VISIBLE else View.GONE
-        viewBinding.homeFreeze.contentDescription = getString(if (enabled) R.string.auto_freeze_toggle_on else R.string.auto_freeze_toggle_off)
     }
 
     fun scanUser() {

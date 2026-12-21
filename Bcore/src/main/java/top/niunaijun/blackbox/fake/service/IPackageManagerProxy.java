@@ -228,7 +228,8 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         }
 
         private Object createFakeInstallSourceInfo() {
-            // Privacy-first: never leak host installer / store identity. Return an object with null fields.
+            // Keep the virtual PackageManager APIs internally consistent for apps that verify
+            // their install channel. The host package identity is never returned here.
             try {
                 Class<?> cls = Class.forName("android.content.pm.InstallSourceInfo");
                 Constructor<?>[] ctors = cls.getDeclaredConstructors();
@@ -243,13 +244,12 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                         for (int i = 0; i < types.length; i++) {
                             Class<?> t = types[i];
                             if (t == String.class) {
-                                params[i] = null;
+                                params[i] = "com.android.vending";
                             } else if (t == int.class || t == Integer.class) {
-                                params[i] = 0;
+                                params[i] = 1;
                             } else if (t == boolean.class || t == Boolean.class) {
                                 params[i] = false;
                             } else {
-                                // SigningInfo / other parcelables: null
                                 params[i] = null;
                             }
                         }

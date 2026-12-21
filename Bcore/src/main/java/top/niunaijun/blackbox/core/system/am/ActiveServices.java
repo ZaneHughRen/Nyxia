@@ -37,10 +37,10 @@ public class ActiveServices {
     private final Map<IBinder, RunningServiceRecord> mRunningTokens = new HashMap<>();
     private final Map<IBinder, ConnectedServiceRecord> mConnectedServices = new HashMap<>();
 
-    public void startService(Intent intent, String resolvedType, boolean requireForeground, int userId) {
+    public ComponentName startService(Intent intent, String resolvedType, boolean requireForeground, int userId) {
         ResolveInfo resolveInfo = resolveService(intent, resolvedType, userId);
         if (resolveInfo == null)
-            return;
+            return null;
 
         ServiceInfo serviceInfo = resolveInfo.serviceInfo;
         ProcessRecord processRecord = BProcessManagerService.get().startProcessLocked(serviceInfo.packageName, serviceInfo.processName, userId, -1, Binder.getCallingPid());
@@ -58,10 +58,11 @@ public class ActiveServices {
                 try {
                     BlackBoxCore.getContext().startService(stubServiceIntent);
                 } catch (Throwable e) {
-                    e.printStackTrace();
+                    Log.w(TAG, "Unable to dispatch stub service " + serviceInfo.name, e);
                 }
             }
         }).start();
+        return new ComponentName(serviceInfo.packageName, serviceInfo.name);
     }
 
     public int stopService(Intent intent, String resolvedType, int userId) {

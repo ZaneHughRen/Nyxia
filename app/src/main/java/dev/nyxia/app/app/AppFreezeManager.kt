@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.core.env.ExternalActivityGuard
 
@@ -19,6 +20,9 @@ object AppFreezeManager {
     private val handler = Handler(Looper.getMainLooper())
     private val startedActivityCounts = ConcurrentHashMap<String, Int>()
     private val pendingStops = ConcurrentHashMap<String, Runnable>()
+    private val freezeExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "Nyxia-AutoFreeze").apply { isDaemon = true }
+    }
 
     @Suppress("DEPRECATION")
     private fun prefs() =
@@ -127,11 +131,16 @@ object AppFreezeManager {
                 return@Runnable
             }
             pendingStops.remove(key)
-            try {
-                Log.i(TAG, "Auto-freezing package after exit: $packageName userId=$userId")
-                BlackBoxCore.get().stopPackage(packageName, userId)
-            } catch (e: Exception) {
-                Log.e(TAG, "Auto-freeze failed for $packageName userId=$userId: ${e.message}")
+            freezeExecutor.execute {
+                if (!shouldAutoFreeze(packageName, userId) || (startedActivityCounts[key] ?: 0) > 0) {
+                    return@execute
+                }
+                try {
+                    Log.i(TAG, "Auto-freezing package after exit: $packageName userId=$userId")
+                    BlackBoxCore.get().stopPackage(packageName, userId)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Auto-freeze failed for $packageName userId=$userId: ${e.message}")
+                }
             }
         }
         pendingStops[key] = runnable

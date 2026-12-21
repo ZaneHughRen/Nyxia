@@ -9,7 +9,7 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import android.util.TypedValue
-import dev.nyxia.app.view.base.nativeStyle
+import dev.nyxia.app.view.base.styledHome
 import dev.nyxia.app.view.base.nativeRowBackground
 import androidx.core.graphics.ColorUtils
 import dev.nyxia.app.view.base.nxColor
@@ -55,7 +55,7 @@ class SettingPreference(context: Context, attrs: AttributeSet) : Preference(cont
         row.findViewById<View>(R.id.setting_row).alpha = if (isEnabled) 1f else 0.55f
         val group = requireNotNull(parent)
         val res = context.resources
-        val native = context.nativeStyle
+        val native = context.styledHome
         if (native) {
             val inner = row.findViewById<View>(R.id.setting_row)
             val side = res.getDimensionPixelSize(R.dimen.native_inset)

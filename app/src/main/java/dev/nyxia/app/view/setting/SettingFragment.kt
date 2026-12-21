@@ -23,8 +23,9 @@ import dev.nyxia.app.R
 import dev.nyxia.app.app.AppFreezeManager
 import dev.nyxia.app.app.AppManager
 import dev.nyxia.app.util.toast
-import dev.nyxia.app.view.base.nativeStyle
+import dev.nyxia.app.view.base.styledHome
 import dev.nyxia.app.view.base.nyxiaStyle
+import top.niunaijun.blackbox.utils.LogHistory
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
@@ -51,7 +52,7 @@ class SettingFragment : PreferenceFragmentCompat() {
             setPadding(inset, 0, inset, inset * 2)
             clipToPadding = false
             itemAnimator = null
-            if (savedInstanceState == null && !context.nativeStyle) {
+            if (savedInstanceState == null && !context.styledHome) {
                 alpha = 0f
                 translationY = inset * 0.6f
                 animate().alpha(1f).translationY(0f).setDuration(220)
@@ -78,6 +79,11 @@ class SettingFragment : PreferenceFragmentCompat() {
         bindSwitch("freeze_app_instantly", AppFreezeManager.isInstantFreezeButtonEnabled(),
             R.string.freeze_app_instantly_dialog_title, R.string.freeze_app_instantly_dialog_message) {
             AppFreezeManager.setInstantFreezeButtonEnabled(it)
+        }
+        bindSwitch("auto_freeze", AppFreezeManager.isGlobalAutoFreezeEnabled(),
+            R.string.auto_freeze_toggle_title, R.string.auto_freeze_toggle_message) {
+            AppFreezeManager.setGlobalAutoFreezeEnabled(it)
+            toast(if (it) R.string.auto_freeze_master_enabled else R.string.auto_freeze_master_disabled)
         }
         bindSwitch("host_signing_fallback", defaults.getBoolean("host_signing_fallback", false),
             R.string.host_signing_fallback_dialog_title, R.string.host_signing_fallback_dialog_message, true) {
@@ -115,6 +121,7 @@ class SettingFragment : PreferenceFragmentCompat() {
         }
         initStyle()
         initSendLogs()
+        initClearLogs()
         initAbout()
     }
 
@@ -232,6 +239,32 @@ class SettingFragment : PreferenceFragmentCompat() {
                         }.show()
                 }
             }
+            true
+        }
+    }
+
+    private fun initClearLogs() {
+        findPreference<Preference>("clear_logs")?.setOnPreferenceClickListener { pref ->
+            AlertDialog.Builder(requireContext())
+                .setTitle(R.string.clear_logs_title)
+                .setMessage(R.string.clear_logs_message)
+                .setPositiveButton(R.string.clear_logs_confirm) { _, _ ->
+                    pref.isEnabled = false
+                    val context = requireContext().applicationContext
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val cleared = withContext(Dispatchers.IO) {
+                            val sharedLogs = File(context.cacheDir, "shared_logs")
+                            val removedExports = sharedLogs.listFiles().orEmpty()
+                                .filter { it.name.startsWith("nyxia_log_") && it.extension == "txt" }
+                                .all { it.delete() }
+                            LogHistory.clear(context.cacheDir) && removedExports
+                        }
+                        pref.isEnabled = true
+                        toast(if (cleared) R.string.clear_logs_done else R.string.clear_logs_failed)
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
             true
         }
     }

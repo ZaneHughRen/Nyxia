@@ -4,7 +4,7 @@ import android.content.Context
 import android.util.AttributeSet
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceViewHolder
-import dev.nyxia.app.view.base.nativeStyle
+import dev.nyxia.app.view.base.styledHome
 import dev.nyxia.app.R
 
 class SettingCategory(context: Context, attrs: AttributeSet) : PreferenceCategory(context, attrs) {
@@ -14,7 +14,7 @@ class SettingCategory(context: Context, attrs: AttributeSet) : PreferenceCategor
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
-        if (context.nativeStyle) {
+        if (context.styledHome) {
             val title = holder.itemView as android.widget.TextView
             val inset = context.resources.getDimensionPixelSize(R.dimen.native_inset)
             title.setPaddingRelative(inset, title.paddingTop, inset, title.paddingBottom)
