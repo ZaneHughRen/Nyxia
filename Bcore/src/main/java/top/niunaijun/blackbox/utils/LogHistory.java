@@ -18,24 +18,17 @@ public final class LogHistory {
     }
 
     public void record(InputStream input) throws IOException {
-        synchronized (LogHistory.class) {
-            byte[] buffer = new byte[8192];
-            FileOutputStream out = new FileOutputStream(current, true);
-            try {
-                long size = current.length();
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    if (size + count > LIMIT) {
-                        out.close();
-                        if (!current.renameTo(previous)) throw new IOException("Cannot rotate log history");
-                        out = new FileOutputStream(current);
-                        size = 0;
-                    }
-                    out.write(buffer, 0, count);
-                    size += count;
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            synchronized (LogHistory.class) {
+                if (current.length() + count > LIMIT && !current.renameTo(previous)) {
+                    throw new IOException("Cannot rotate log history");
                 }
-            } finally {
-                out.close();
+                // clear() can delete the active file between chunks.
+                try (FileOutputStream out = new FileOutputStream(current, true)) {
+                    out.write(buffer, 0, count);
+                }
             }
         }
     }

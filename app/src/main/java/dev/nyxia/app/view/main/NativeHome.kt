@@ -116,26 +116,11 @@ internal object NativeHome {
         homeQuery.setBackgroundResource(if (taper) R.drawable.taper_pill else R.drawable.native_home_dock)
         homeQuery.setHintTextColor(secondary)
         val dockSize = res.getDimensionPixelSize(R.dimen.native_dock)
-        homeDock.background = null
-        homeDock.elevation = 0f
-        homeDock.clipChildren = false
-        homeDock.clipToPadding = false
-        homeDock.setPadding(0, 0, 0, 0)
-        homeDock.layoutParams = (homeDock.layoutParams as ConstraintLayout.LayoutParams).apply {
-            bottomMargin = dp(20)
-            width = 0
-            matchConstraintMaxWidth = dp(368)
-            marginStart = dp(20)
-            marginEnd = dp(20)
-        }
         homeAdd.apply {
             contentDescription = text
             if (android.os.Build.VERSION.SDK_INT >= 26) tooltipText = text
             text = ""
-            layoutParams = LinearLayout.LayoutParams(dockSize, dockSize).apply { marginStart = dp(10) }
-            setBackgroundResource(if (taper) R.drawable.taper_action else R.drawable.native_home_primary)
-            elevation = 0f
-            clipToOutline = true
+            layoutParams = layoutParams.apply { width = dockSize; height = dockSize }
             compoundDrawablePadding = 0
             val inset = (dockSize - (compoundDrawablesRelative[0]?.intrinsicWidth ?: dp(24))) / 2
             setPaddingRelative(inset, 0, inset, 0)

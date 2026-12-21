@@ -54,7 +54,10 @@ class StickyHeaderLayout @JvmOverloads constructor(
 
     override fun onStopNestedScroll(target: View, type: Int) {
         parentHelper.onStopNestedScroll(target, type)
-        stickyHost?.onStickyScrollStopped()
+        // A fling can start before the touch scroll ends. Settle only after both finish.
+        if (parentHelper.nestedScrollAxes and ViewCompat.SCROLL_AXIS_VERTICAL == 0) {
+            stickyHost?.onStickyScrollStopped()
+        }
     }
 
     override fun onNestedFling(target: View, velocityX: Float, velocityY: Float, consumed: Boolean): Boolean = false

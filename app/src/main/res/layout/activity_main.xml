@@ -330,39 +330,27 @@
         app:layout_constraintTop_toBottomOf="@id/home_section"
         app:layout_constraintBottom_toBottomOf="parent" />
 
-    <LinearLayout
-        android:id="@+id/home_dock"
+    <TextView
+        android:id="@+id/home_add"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_height="56dp"
+        android:layout_marginRight="20dp"
         android:layout_marginBottom="26dp"
-        android:background="@drawable/home_bg_dock"
-        android:elevation="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="6dp"
+        android:elevation="6dp"
+        android:clickable="true"
+        android:drawableStart="@drawable/nx_plus"
+        android:drawablePadding="7dp"
+        android:drawableTint="?attr/nxOnAction"
+        android:focusable="true"
+        android:gravity="center"
+        android:paddingStart="18dp"
+        android:paddingEnd="20dp"
+        android:singleLine="true"
+        android:text="@string/home_add_app"
+        android:textColor="?attr/nxOnAction"
+        android:textSize="15sp"
+        android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
-        <TextView
-            android:id="@+id/home_add"
-            android:layout_width="wrap_content"
-            android:layout_height="50dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/home_bg_action"
-            android:clickable="true"
-            android:drawableStart="@drawable/nx_plus"
-            android:drawablePadding="7dp"
-            android:drawableTint="?attr/nxOnAction"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingStart="18dp"
-            android:paddingEnd="20dp"
-            android:singleLine="true"
-            android:text="@string/home_add_app"
-            android:textColor="?attr/nxOnAction"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+        app:layout_constraintRight_toRightOf="parent" />
 
 </dev.nyxia.app.view.base.StickyHeaderLayout>

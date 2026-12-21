@@ -66,10 +66,12 @@ open class BaseActivity : AppCompatActivity() {
             return
         }
         if (Build.VERSION.SDK_INT >= 35) {
-            // Let adaptive displays drop back to idle when the UI stops drawing.
-            window.frameRateBoostOnTouchEnabled = true
+            val params = window.attributes
+            val boost = params.preferredDisplayModeId == 0 && params.preferredRefreshRate == 0f &&
+                getSystemService(PowerManager::class.java)?.isPowerSaveMode == false
+            window.frameRateBoostOnTouchEnabled = boost
             findViewById<View>(android.R.id.content)?.requestedFrameRate =
-                View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
+                if (boost) View.REQUESTED_FRAME_RATE_CATEGORY_HIGH else View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT
         }
     }
 
@@ -96,10 +98,13 @@ open class BaseActivity : AppCompatActivity() {
         if ((getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode) return
         val display = window.decorView.display ?: return
         val current = display.mode
-        val peak = display.supportedModes.asSequence()
-            .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
-            .maxOfOrNull { it.refreshRate } ?: return
-        if (peak < 70f) return
+        var peak = current.refreshRate
+        for (mode in display.supportedModes) {
+            if (mode.physicalWidth == current.physicalWidth && mode.physicalHeight == current.physicalHeight) {
+                peak = maxOf(peak, mode.refreshRate)
+            }
+        }
+        if (peak < 70f || peak <= display.refreshRate) return
         boostedRate = peak
         params.preferredRefreshRate = peak
         window.attributes = params

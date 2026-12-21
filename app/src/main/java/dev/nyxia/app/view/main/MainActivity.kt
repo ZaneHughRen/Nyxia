@@ -67,7 +67,8 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
     private val dotViews = mutableListOf<View>()
     private val dotWidthAnimators = mutableListOf<ValueAnimator>()
     private var homeCollapse = 0
-    private val homeCollapseByUser = mutableMapOf<Int, Int>()
+    private val headerCollapsed get() = homeCollapseRange > 0 && homeCollapse >= homeCollapseRange * 0.35f
+    private val styledHeader get() = isNativeStyle || isTaperStyle
     private var expandedSlotHeight = 0
     private var homeCollapseAnimator: ValueAnimator? = null
 
@@ -102,7 +103,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
                 updateSpace()
             }
             expandedSlotHeight = viewBinding.homeHeroSlot.layoutParams.height
-            applyHomeCollapse(0)
+            applyHomeCollapse(if (savedInstanceState?.getBoolean("headerCollapsed") == true) homeCollapseRange else 0)
 
             
             checkStoragePermission()
@@ -120,6 +121,11 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             
             showErrorDialog(getString(R.string.init_failed, e.message.orEmpty()))
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("headerCollapsed", headerCollapsed)
     }
 
     override fun onResume() {
@@ -716,36 +722,31 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
         if (range <= 0) return
         val current = homeCollapse
         if (current <= 0 || current >= range) return
-        val target = if (current >= range * 0.35f) range else 0
-        homeCollapseAnimator?.cancel()
+        if (homeCollapseAnimator?.isRunning == true) return
+        val target = if (headerCollapsed) range else 0
         if (!animationsEnabled()) {
             applyHomeCollapse(target)
             return
         }
-        homeCollapseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+        homeCollapseAnimator = ValueAnimator.ofInt(current, target).apply {
             duration = 380L
             interpolator = PathInterpolator(0.32f, 0.72f, 0f, 1f)
             addUpdateListener {
-                val fraction = it.animatedValue as Float
-                applyHomeCollapse((current + (target - current) * fraction).toInt())
+                val offset = it.animatedValue as Int
+                if (offset != homeCollapse) applyHomeCollapse(offset)
             }
             addListener(object : android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: android.animation.Animator) {
-                    if (target == range) settleCapsule()
+                    if (target != range || homeCollapse != range) return
+                    val capsule = viewBinding.homeContext
+                    capsule.scaleX = 0.95f
+                    capsule.scaleY = 0.95f
+                    capsule.animate().scaleX(1f).scaleY(1f)
+                        .setDuration(260L).setInterpolator(OvershootInterpolator(0.9f)).start()
                 }
             })
             start()
         }
-    }
-
-    private fun settleCapsule() {
-        if (!animationsEnabled()) return
-        val capsule = viewBinding.homeContext
-        capsule.animate().cancel()
-        capsule.scaleX = 0.95f
-        capsule.scaleY = 0.95f
-        capsule.animate().scaleX(1f).scaleY(1f)
-            .setDuration(260L).setInterpolator(OvershootInterpolator(0.9f)).start()
     }
 
     private fun smoothStep(edge0: Float, edge1: Float, x: Float): Float {
@@ -758,8 +759,8 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
         val dotsTotal = headerDotsHeight
         val range = homeCollapseRange
         val value = if (range <= 0) 0 else offset.coerceIn(0, range)
+        if (homeCollapse == range && value < range) viewBinding.homeContext.animate().cancel()
         homeCollapse = value
-        homeCollapseByUser[currentUser] = value
         val slotShrink = value.coerceAtMost(slotTotal)
         val dotsShrink = (value - slotTotal).coerceIn(0, dotsTotal)
 
@@ -795,7 +796,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
         capsule.translationY = (1f - capsuleProgress) * 8f * density
         capsule.translationX = (1f - capsuleProgress) * -8f * density
         capsule.elevation = if (capsuleProgress > 0.02f) 4f * density else 0f
-        if (!styledHome) {
+        if (!styledHeader) {
             val brandAlpha = 1f - capsuleProgress
             viewBinding.homeBrand.alpha = brandAlpha
             viewBinding.homeTitle.alpha = brandAlpha
@@ -837,9 +838,8 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
                     v.animate().cancel()
                     v.animate().scaleX(1f).scaleY(1f).alpha(1f)
                         .setDuration(200L).setInterpolator(OvershootInterpolator(1.2f)).start()
-                    if (dragging) {
-                        snapHomeCollapse()
-                    } else if (event.actionMasked == MotionEvent.ACTION_UP) {
+                    snapHomeCollapse()
+                    if (!dragging && event.actionMasked == MotionEvent.ACTION_UP) {
                         v.performClick()
                     }
                 }
@@ -870,10 +870,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             }
             viewBinding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
-                    homeCollapseByUser[currentUser] = homeCollapse
-                    homeCollapseAnimator?.cancel()
                     updateSpace()
-                    applyHomeCollapse(homeCollapseByUser[currentUser] ?: 0)
                 }
             })
         } catch (e: Exception) {
@@ -883,6 +880,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
 
     private fun initFab() {
         try {
+            viewBinding.homeAdd.styleHomeAdd(viewBinding.viewPager)
             viewBinding.homeAdd.setOnClickListener {
                 it.nxTick()
                 try {
