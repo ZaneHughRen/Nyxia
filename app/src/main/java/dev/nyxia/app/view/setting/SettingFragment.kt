@@ -308,6 +308,15 @@ class SettingFragment : PreferenceFragmentCompat() {
                     appendLine("Nyxia: ${context.packageManager.getPackageInfo(context.packageName, 0).versionName}")
                     val camera = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA)
                     appendLine("Host camera permission at export: ${camera == android.content.pm.PackageManager.PERMISSION_GRANTED}")
+                    runCatching {
+                        fun granted(name: String) = androidx.core.content.ContextCompat.checkSelfPermission(context, name) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        val legacy = "write=${granted(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)}, read=${granted(android.Manifest.permission.READ_EXTERNAL_STORAGE)}"
+                        val manager = if (Build.VERSION.SDK_INT >= 30) android.os.Environment.isExternalStorageManager().toString() else "unsupported"
+                        val media = if (Build.VERSION.SDK_INT >= 33) {
+                            "image=${granted(android.Manifest.permission.READ_MEDIA_IMAGES)}, video=${granted(android.Manifest.permission.READ_MEDIA_VIDEO)}, audio=${granted(android.Manifest.permission.READ_MEDIA_AUDIO)}"
+                        } else "unsupported"
+                        appendLine("Host storage permission at export: legacy($legacy), allFilesAccess=$manager, media($media)")
+                    }.onFailure { appendLine("Host storage permission at export: unavailable (${it.javaClass.simpleName})") }
                     if (Build.VERSION.SDK_INT >= 26) {
                         val provider = android.webkit.WebView.getCurrentWebViewPackage()
                         appendLine("WebView: ${provider?.packageName} ${provider?.versionName}")

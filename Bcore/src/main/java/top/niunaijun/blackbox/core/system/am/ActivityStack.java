@@ -38,7 +38,6 @@ import top.niunaijun.blackbox.proxy.ProxyActivity;
 import top.niunaijun.blackbox.proxy.ProxyManifest;
 import top.niunaijun.blackbox.proxy.record.ProxyActivityRecord;
 import top.niunaijun.blackbox.utils.ComponentUtils;
-import top.niunaijun.blackbox.utils.IntentSanitizer;
 import top.niunaijun.blackbox.utils.Slog;
 import top.niunaijun.blackbox.utils.compat.ActivityManagerCompat;
 
@@ -368,8 +367,7 @@ public class ActivityStack {
                 typedArray.recycle();
             }
         }
-        IntentSanitizer.prepareClassLoaderForIpc(intent, activityInfo.applicationInfo);
-        IntentSanitizer.sanitizeClassExtrasForIpc(intent);
+        // Keep extras parcelled. Only the guest process can load its runtime Parcelable classes.
         ProxyActivityRecord.saveStub(shadow, intent, target.mActivityInfo, target.mActivityRecord, target.mUserId);
         return shadow;
     }

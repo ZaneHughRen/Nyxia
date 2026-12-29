@@ -945,12 +945,6 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             if (GuestPermission.isSelfCheck(args)) {
                 return GuestPermission.check(who, method, args, 2);
             }
-            if (Manifest.permission.WRITE_EXTERNAL_STORAGE.equals(args[0])
-                    && (int) args[1] == android.os.Process.myPid() && (int) args[2] == BActivityThread.getBUid()
-                    && "com.xiaomi.shop".equals(BActivityThread.getAppPackageName())) {
-                return AppPermissionStore.canPickShopImage(BActivityThread.getUserId())
-                        ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
-            }
             if (AppPermissionStore.isVisualRead((String) args[0])
                     && (int) args[1] == android.os.Process.myPid()
                     && (int) args[2] == BActivityThread.getBUid()) {

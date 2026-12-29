@@ -148,6 +148,13 @@ public class BActivityThread extends IBActivityThread.Stub {
         return currentActivityThread().mInitialApplication;
     }
 
+    public static void prepareActivityIntent(Intent intent) {
+        Application application = getApplication();
+        if (intent != null && application != null) {
+            intent.setExtrasClassLoader(application.getClassLoader());
+        }
+    }
+
     public static int getAppPid() {
         return getAppConfig() == null ? -1 : getAppConfig().bpid;
     }
@@ -1308,6 +1315,11 @@ public class BActivityThread extends IBActivityThread.Stub {
             }
             Object mainThread = BlackBoxCore.mainThread();
             Activity currentActivity = getActivityByToken(token);
+            if (currentActivity != null) {
+                newIntent.setExtrasClassLoader(currentActivity.getClassLoader());
+            } else {
+                prepareActivityIntent(newIntent);
+            }
             ComponentName targetComponent = newIntent.getComponent();
             if (currentActivity != null && targetComponent != null
                     && !targetComponent.getClassName().equals(currentActivity.getClass().getName())) {

@@ -15,6 +15,8 @@ import top.niunaijun.blackbox.entity.pm.AppPermissionStore;
 final class GuestPermission {
     private static boolean needsHostCheck(Object permission) {
         return Manifest.permission.CAMERA.equals(permission)
+                || Manifest.permission.WRITE_EXTERNAL_STORAGE.equals(permission)
+                || Manifest.permission.READ_EXTERNAL_STORAGE.equals(permission)
                 || Manifest.permission.INTERNET.equals(permission)
                 || Manifest.permission.ACCESS_NETWORK_STATE.equals(permission);
     }
@@ -41,12 +43,28 @@ final class GuestPermission {
 
     static Object check(Object who, Method method, Object[] args, int identityIndex) throws Throwable {
         boolean camera = Manifest.permission.CAMERA.equals(args[0]);
+        boolean write = Manifest.permission.WRITE_EXTERNAL_STORAGE.equals(args[0]);
+        boolean read = Manifest.permission.READ_EXTERNAL_STORAGE.equals(args[0]);
+        String pkg = BActivityThread.getAppPackageName();
+        if (write && "com.xiaomi.shop".equals(pkg)) {
+            return AppPermissionStore.canPickShopImage(BActivityThread.getUserId())
+                    ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
+        }
+        if (read && !AppPermissionStore.canReadDeviceMedia(pkg, BActivityThread.getUserId())) {
+            // The private gallery remains readable without exposing device media.
+            return PackageManager.PERMISSION_GRANTED;
+        }
         if (!BActivityThread.declaresPermission((String) args[0])) {
+            if (read || write) android.util.Log.w("NyxiaStorage", "Not declared: " + args[0] + " by " + pkg);
             if (camera) android.util.Log.w("NyxiaCamera", "Camera not declared by " + BActivityThread.getAppPackageName());
             return PackageManager.PERMISSION_DENIED;
         }
         if (camera && !AppPermissionStore.isAllowed(BActivityThread.getAppPackageName(), AppPermissionStore.CAMERA)) {
             android.util.Log.w("NyxiaCamera", "Disabled for " + BActivityThread.getAppPackageName());
+            return PackageManager.PERMISSION_DENIED;
+        }
+        if (write && !AppPermissionStore.isAllowed(pkg, AppPermissionStore.STORAGE_WRITE)) {
+            android.util.Log.w("NyxiaStorage", "Write disabled for " + pkg);
             return PackageManager.PERMISSION_DENIED;
         }
         if (args[identityIndex] instanceof String) {
@@ -56,6 +74,9 @@ final class GuestPermission {
             args[identityIndex] = BlackBoxCore.getHostUid();
         }
         Object result = invoke(who, method, args);
+        if ((read || write) && !Integer.valueOf(PackageManager.PERMISSION_GRANTED).equals(result)) {
+            android.util.Log.w("NyxiaStorage", "Host denied " + args[0] + " for " + pkg + " via " + method.getName());
+        }
         if (camera && !Integer.valueOf(PackageManager.PERMISSION_GRANTED).equals(result)) {
             android.util.Log.w("NyxiaCamera", "Host permission denied for " + BActivityThread.getAppPackageName());
         }

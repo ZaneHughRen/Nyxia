@@ -213,7 +213,6 @@ public class ActivityManagerCommonProxy {
             }
 
 
-            intent.setExtrasClassLoader(who.getClass().getClassLoader());
             intent.setComponent(new ComponentName(resolveInfo.activityInfo.packageName, resolveInfo.activityInfo.name));
             BlackBoxCore.getBActivityManager().startActivityAms(BActivityThread.getUserId(),
                     StartActivityCompat.getIntent(args),
@@ -857,9 +856,6 @@ public class ActivityManagerCommonProxy {
                 return method.invoke(who, args);
             }
 
-            for (Intent intent : intents) {
-                intent.setExtrasClassLoader(who.getClass().getClassLoader());
-            }
             return BlackBoxCore.getBActivityManager().startActivities(BActivityThread.getUserId(),
                     intents, resolvedTypes, resultTo, options);
         }
