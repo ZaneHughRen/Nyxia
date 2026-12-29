@@ -28,6 +28,7 @@ import android.os.IInterface;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.StrictMode;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Log;
 import android.webkit.WebView;
@@ -317,41 +318,12 @@ public class BActivityThread extends IBActivityThread.Stub {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             final ConditionVariable conditionVariable = new ConditionVariable();
             BlackBoxCore.get().getHandler().post(() -> {
-                
-                Object bindData = createBindApplicationData(packageName, processName);
                 handleBindApplication(packageName, processName);
                 conditionVariable.open();
             });
             conditionVariable.block();
         } else {
-            
-            Object bindData = createBindApplicationData(packageName, processName);
             handleBindApplication(packageName, processName);
-        }
-    }
-    
-    
-    private Object createBindApplicationData(String packageName, String processName) {
-        try {
-            
-            PackageInfo packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(packageName, PackageManager.GET_PROVIDERS, getUserId());
-            ApplicationInfo applicationInfo = packageInfo.applicationInfo;
-            
-            
-            
-            return new Object() {
-                public ApplicationInfo getInfo() { return applicationInfo; }
-                public List<ProviderInfo> getProviders() { 
-                    return packageInfo.providers != null ? Arrays.asList(packageInfo.providers) : new ArrayList<>();
-                }
-            };
-        } catch (Exception e) {
-            Slog.e(TAG, "Error creating bind application data", e);
-            
-            return new Object() {
-                public ApplicationInfo getInfo() { return null; }
-                public List<ProviderInfo> getProviders() { return new ArrayList<>(); }
-            };
         }
     }
 
@@ -489,25 +461,12 @@ public class BActivityThread extends IBActivityThread.Stub {
         Application application;
         try {
             onBeforeCreateApplication(packageName, processName, packageContext);
-            
-            
-            try {
-                application = BRLoadedApk.get(loadedApk).makeApplication(false, null);
-            } catch (Exception makeAppException) {
-                Slog.e(TAG, "Failed to makeApplication, trying fallback approach", makeAppException);
-                application = null;
-            }
-            
-            
+            long createStart = SystemClock.uptimeMillis();
+            application = makeGuestApplication(loadedApk, false);
             if (application == null) {
-                Slog.w(TAG, "makeApplication returned null, attempting fallback creation");
-                
-                
-                try {
-                    application = BRLoadedApk.get(loadedApk).makeApplication(true, null);
-                } catch (Exception e) {
-                    Slog.e(TAG, "Fallback makeApplication also failed", e);
-                }
+                Slog.w(TAG, "Application creation failed: pkg=" + packageName
+                        + ", declared=" + applicationInfo.className + ", trying fallback");
+                application = makeGuestApplication(loadedApk, true);
                 
                 
                 if (application == null) {
@@ -531,6 +490,9 @@ public class BActivityThread extends IBActivityThread.Stub {
                 throw new RuntimeException("Unable to create application - all creation methods failed");
             }
             
+            Slog.i(TAG, "Application created: pkg=" + packageName + ", declared=" + applicationInfo.className
+                    + ", actual=" + application.getClass().getName()
+                    + ", createMs=" + (SystemClock.uptimeMillis() - createStart));
             mInitialApplication = application;
             BRActivityThread.get(BlackBoxCore.mainThread())._set_mInitialApplication(mInitialApplication);
             ContextCompat.fix((Context) BRActivityThread.get(BlackBoxCore.mainThread()).getSystemContext());
@@ -545,6 +507,22 @@ public class BActivityThread extends IBActivityThread.Stub {
         } catch (Exception e) {
             Slog.e(TAG, "Critical error in handleBindApplication", e);
             throw new RuntimeException("Unable to makeApplication", e);
+        }
+    }
+
+    private static Application makeGuestApplication(Object loadedApk, boolean fallback) {
+        try {
+            return BRLoadedApk.getWithException(loadedApk).makeApplication(fallback, null);
+        } catch (Exception e) {
+            // The reflection proxy wraps target failures. Avoid logging guest exception messages.
+            Throwable cause = e;
+            for (int i = 0; i < 8 && cause.getCause() != null; i++) {
+                cause = cause.getCause();
+            }
+            StackTraceElement[] frames = cause.getStackTrace();
+            Slog.e(TAG, "makeApplication fallback=" + fallback + ", cause=" + cause.getClass().getName()
+                    + (frames.length == 0 ? "" : " at " + frames[0]));
+            return null;
         }
     }
 

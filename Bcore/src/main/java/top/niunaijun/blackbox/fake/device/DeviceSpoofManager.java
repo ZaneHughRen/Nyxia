@@ -129,6 +129,7 @@ public final class DeviceSpoofManager {
         try {
             if (packageName == null) return;
             if (getExcludedApps(userId).contains(packageName)) {
+                if (WECHAT.equals(packageName)) Slog.i(TAG, "WeChat layout: excluded, user=" + userId);
                 // The bundled native library starts with a Pixel profile even
                 // when Java Build has not been changed. Restore the OS values.
                 NativeCore.setDeviceSpoof(property(Build.MANUFACTURER), property(Build.BRAND),
@@ -138,6 +139,9 @@ public final class DeviceSpoofManager {
             }
             DeviceSpoofProfile profile = getProfile(userId);
             tabletLayout = WECHAT.equals(packageName) && isTabletEnabled(userId);
+            if (WECHAT.equals(packageName)) {
+                Slog.i(TAG, "WeChat layout: tablet=" + tabletLayout + ", user=" + userId);
+            }
             if (tabletLayout) {
                 profile = new DeviceSpoofProfile("samsung", "samsung", "SM-X710", "gts9wifi", "gts9wifixx",
                         "samsung/gts9wifixx/gts9wifi:14/UP1A.231005.007/X710XXU1BWK6:user/release-keys",

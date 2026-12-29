@@ -1099,6 +1099,7 @@ public class BlackBoxCore extends ClientConfiguration {
     }
 
     public boolean launchApk(String packageName, int userId) {
+        Slog.i(TAG, "Launch requested: pkg=" + packageName + ", user=" + userId);
         onBeforeMainLaunchApk(packageName, userId);
         
         
@@ -1120,6 +1121,7 @@ public class BlackBoxCore extends ClientConfiguration {
 
         Intent launchIntentForPackage = getBPackageManager().getLaunchIntentForPackage(packageName, userId);
         if (launchIntentForPackage == null) {
+            Slog.w(TAG, "No launch activity: pkg=" + packageName + ", user=" + userId);
             return false;
         }
         startActivity(launchIntentForPackage, userId);

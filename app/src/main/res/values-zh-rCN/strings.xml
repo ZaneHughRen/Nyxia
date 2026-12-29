@@ -162,8 +162,8 @@
     <string name="device_spoofing_accept_change">保存更改</string>
     <string name="device_spoofing_reset_to_default">恢复默认值</string>
     <string name="device_presets">机型预设</string>
-    <string name="device_spoofing_saved">已更新当前用户空间的设备信息</string>
-    <string name="device_spoofing_reset">已恢复匿匣默认的设备信息</string>
+    <string name="device_spoofing_saved">已保存。请在当前空间停止受影响的应用，再重新打开。</string>
+    <string name="device_spoofing_reset">已恢复默认值。请在当前空间停止受影响的应用，再重新打开。</string>
     <string name="device_preset_loaded">已载入机型，保留当前 Android ID。请点击“保存更改”。</string>
     <string name="device_spoofing_invalid_android_id">Android ID 必须由 16 个十六进制字符组成</string>
     <string name="device_spoofing_fill_required">请填写设备厂商和型号</string>

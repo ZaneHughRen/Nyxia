@@ -46,6 +46,7 @@ import top.niunaijun.blackbox.entity.pm.InstallOption;
 import top.niunaijun.blackbox.entity.pm.InstallResult;
 import top.niunaijun.blackbox.entity.pm.InstalledPackage;
 import top.niunaijun.blackbox.utils.AbiUtils;
+import top.niunaijun.blackbox.utils.ApkArchive;
 import top.niunaijun.blackbox.utils.BzFileUtils;
 import top.niunaijun.blackbox.utils.Slog;
 import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
@@ -713,7 +714,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 return result.installError("install source is null");
             }
 
-            if (isApksBundle(stagedFile)) {
+            if (ApkArchive.isApksBundle(stagedFile)) {
                 extractedDir = new File(BEnvironment.getCacheDir(), "apks_" + UUID.randomUUID());
                 BzFileUtils.mkdirs(extractedDir);
 
@@ -814,7 +815,8 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             onPackageInstalled(bPackageSettings.pkg.packageName, userId);
             return result;
         } catch (Throwable t) {
-            t.printStackTrace();
+            Slog.e(TAG, "Installation failed for user " + userId, t);
+            return result.installError("APK: " + t.getClass().getSimpleName());
         } finally {
             if (stagedFile != null && option.isFlag(InstallOption.FLAG_URI_FILE)) {
                 BzFileUtils.deleteDir(stagedFile);
@@ -824,7 +826,6 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             }
             Slog.d(TAG, "install finish: " + (System.currentTimeMillis() - l) + "ms");
         }
-        return result;
     }
 
     private String resolveDisplayName(Uri uri) {
@@ -854,33 +855,6 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 cursor.close();
             }
         }
-    }
-
-    private static boolean isApksBundle(File file) {
-        if (file == null) return false;
-        String name = file.getName();
-        if (name != null && name.toLowerCase().endsWith(".apks")) {
-            return true;
-        }
-        // Fallback: some document providers strip/rename extensions. Detect by zip content.
-        try (ZipFile zipFile = new ZipFile(file)) {
-            Enumeration<? extends ZipEntry> entries = zipFile.entries();
-            int apkCount = 0;
-            while (entries.hasMoreElements()) {
-                ZipEntry e = entries.nextElement();
-                if (e == null || e.isDirectory()) continue;
-                String n = e.getName();
-                if (n != null && n.toLowerCase().endsWith(".apk")) {
-                    apkCount++;
-                    if (apkCount >= 2) {
-                        return true;
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-            // not zip
-        }
-        return false;
     }
 
     private static List<File> extractApksBundle(File apksFile, File outDir) throws Exception {
