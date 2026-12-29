@@ -178,6 +178,50 @@
                     </LinearLayout>
 
                     <View
+                            android:layout_width="match_parent"
+                            android:layout_height="?attr/nxSheetDivider"
+                            android:layout_marginStart="?attr/nxSheetInset"
+                            android:background="@drawable/grid_sheet_divider" />
+
+                    <LinearLayout
+                            android:id="@+id/gridActionFiles"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="?attr/nxSheetRow"
+                            android:background="@drawable/grid_sheet_action_bg"
+                            android:foreground="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp">
+
+                        <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/nx_folder"
+                                app:tint="?attr/nxSheetIcon" />
+
+                        <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
+                                android:text="@string/space_files_app_menu"
+                                android:textColor="?attr/nxInk"
+                                android:textSize="?attr/nxSheetText" />
+
+                        <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/nx_go"
+                                app:tint="?attr/nxSecondary" />
+                    </LinearLayout>
+
+                    <View
                             android:id="@+id/gridDividerFreeze"
                             android:layout_width="match_parent"
                             android:layout_height="?attr/nxSheetDivider"

@@ -22,6 +22,7 @@ import android.content.res.ColorStateList
 import dev.nyxia.app.view.base.nxColor
 import dev.nyxia.app.view.base.nativeStyle
 import dev.nyxia.app.view.base.nxTick
+import dev.nyxia.app.view.files.SpaceFilesActivity
 import dev.nyxia.app.databinding.DialogAppActionBinding
 import dev.nyxia.app.view.base.SmoothCardDrawable
 import dev.nyxia.app.view.base.SquircleIconDrawable
@@ -399,6 +400,11 @@ class AppsFragment : Fragment() {
                 it.nxTick()
                 dialog.dismiss()
                 openPermissions(data)
+            }
+            sheet.gridActionFiles.setOnClickListener {
+                it.nxTick()
+                dialog.dismiss()
+                SpaceFilesActivity.start(requireContext(), userID, data.packageName, data.name)
             }
             sheet.gridActionFreeze.setOnClickListener {
                 it.nxTick()

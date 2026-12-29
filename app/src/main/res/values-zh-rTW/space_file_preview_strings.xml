@@ -1,0 +1,9 @@
+<resources>
+    <string name="space_file_preview_title">預覽</string>
+    <string name="space_file_preview_open">用其他應用程式開啟</string>
+    <string name="space_file_preview_share">分享</string>
+    <string name="space_file_preview_back">返回</string>
+    <string name="space_file_preview_no_handler">沒有可開啟此檔案的應用程式</string>
+    <string name="space_file_preview_failed">無法載入此檔案</string>
+    <string name="space_file_preview_truncated">檔案較大，僅顯示前 512 KB</string>
+</resources>

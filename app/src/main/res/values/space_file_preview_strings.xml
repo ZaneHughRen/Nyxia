@@ -1,0 +1,9 @@
+<resources>
+    <string name="space_file_preview_title">Preview</string>
+    <string name="space_file_preview_open">Open with</string>
+    <string name="space_file_preview_share">Share</string>
+    <string name="space_file_preview_back">Back</string>
+    <string name="space_file_preview_no_handler">No app can open this file</string>
+    <string name="space_file_preview_failed">This file could not be loaded</string>
+    <string name="space_file_preview_truncated">This file is large, so only the first 512 KB are shown</string>
+</resources>

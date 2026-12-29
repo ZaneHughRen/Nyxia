@@ -21,6 +21,7 @@ import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.widget.doAfterTextChanged
 import androidx.preference.PreferenceManager
+import dev.nyxia.app.view.files.SpaceFilesActivity
 import dev.nyxia.app.view.spoof.DeviceSpoofingActivity
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import androidx.activity.result.contract.ActivityResultContracts
@@ -565,6 +566,11 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
                 it.nxTick()
                 dialog.dismiss()
                 DeviceSpoofingActivity.start(this, currentUser)
+            }
+            sheet.spaceActionFiles.setOnClickListener {
+                it.nxTick()
+                dialog.dismiss()
+                SpaceFilesActivity.start(this, currentUser)
             }
             sheet.spaceSheetCancel.setOnClickListener { dialog.dismiss() }
 

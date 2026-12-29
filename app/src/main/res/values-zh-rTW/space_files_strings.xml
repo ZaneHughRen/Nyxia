@@ -1,0 +1,30 @@
+<resources>
+    <string name="space_files_menu">空間檔案</string>
+    <string name="space_files_app_menu">應用程式檔案</string>
+    <string name="space_files_title">應用程式檔案 · %1$s</string>
+    <string name="space_files_hint">依路徑比對，可能不完整。點此查看整個空間</string>
+    <string name="space_files_share_limit">每次最多分享 %1$d 個檔案</string>
+    <string name="space_files_search">搜尋檔名或路徑</string>
+    <string-array name="space_files_categories">
+        <item>全部</item><item>下載</item><item>圖片</item><item>影片</item>
+        <item>音訊</item><item>文件</item><item>壓縮檔</item><item>安裝檔</item>
+    </string-array>
+    <string-array name="space_files_orders">
+        <item>最近</item><item>名稱</item><item>大小</item>
+    </string-array>
+    <string name="space_files_folders">資料夾</string>
+    <string name="space_files_select">選取</string>
+    <string name="space_files_select_all">全選</string>
+    <string name="space_files_cancel">取消</string>
+    <string name="space_files_selected">已選取 %1$d 項</string>
+    <string name="space_files_import">匯入</string>
+    <string name="space_files_export">匯出</string>
+    <string name="space_files_share">分享</string>
+    <string name="space_files_delete">刪除</string>
+    <string name="space_files_confirm">確定從此空間永久刪除選取的 %1$d 個檔案？</string>
+    <string name="space_files_single">每次只能匯出一個檔案</string>
+    <string name="space_files_empty">找不到檔案</string>
+    <string name="space_files_failed">操作失敗</string>
+    <string name="space_files_exported">已匯出檔案</string>
+    <string name="space_files_result">成功 %1$d 個，失敗 %2$d 個</string>
+</resources>

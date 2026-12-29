@@ -1,0 +1,9 @@
+<resources>
+    <string name="space_file_preview_title">预览</string>
+    <string name="space_file_preview_open">用其他应用打开</string>
+    <string name="space_file_preview_share">分享</string>
+    <string name="space_file_preview_back">返回</string>
+    <string name="space_file_preview_no_handler">没有能打开此文件的应用</string>
+    <string name="space_file_preview_failed">无法加载此文件</string>
+    <string name="space_file_preview_truncated">文件较大，仅显示前 512 KB</string>
+</resources>

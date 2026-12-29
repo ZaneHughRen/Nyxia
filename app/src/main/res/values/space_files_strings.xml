@@ -1,0 +1,44 @@
+<resources>
+    <style name="SpaceFilesControl">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:textColor">?attr/nxTint</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
+    <style name="SpaceFilesControl.Action">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+    <string name="space_files_menu">Space files</string>
+    <string name="space_files_app_menu">App files</string>
+    <string name="space_files_title">App files · %1$s</string>
+    <string name="space_files_hint">Path matches may be incomplete. Tap to view this space.</string>
+    <string name="space_files_share_limit">Share up to %1$d files at a time</string>
+    <string name="space_files_search">Search by name or path</string>
+    <string-array name="space_files_categories">
+        <item>All</item><item>Downloads</item><item>Images</item><item>Videos</item>
+        <item>Audio</item><item>Documents</item><item>Archives</item><item>APKs</item>
+    </string-array>
+    <string-array name="space_files_orders">
+        <item>Recent</item><item>Name</item><item>Size</item>
+    </string-array>
+    <string name="space_files_folders">Folders</string>
+    <string name="space_files_select">Select</string>
+    <string name="space_files_select_all">Select all</string>
+    <string name="space_files_cancel">Cancel</string>
+    <string name="space_files_selected">%1$d selected</string>
+    <string name="space_files_import">Import</string>
+    <string name="space_files_export">Export</string>
+    <string name="space_files_share">Share</string>
+    <string name="space_files_delete">Delete</string>
+    <string name="space_files_confirm">Permanently delete the selected files (%1$d) from this space?</string>
+    <string name="space_files_single">Export one file at a time</string>
+    <string name="space_files_empty">No files found</string>
+    <string name="space_files_failed">Could not complete this action</string>
+    <string name="space_files_exported">File exported</string>
+    <string name="space_files_result">Succeeded %1$d · Failed %2$d</string>
+</resources>

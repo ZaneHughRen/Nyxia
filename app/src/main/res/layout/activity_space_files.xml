@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/nxCanvas"
+    android:orientation="vertical">
+
+    <include layout="@layout/view_toolbar" />
+
+    <TextView
+        android:id="@+id/files_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:minHeight="48dp"
+        android:gravity="center_vertical"
+        android:background="?attr/selectableItemBackground"
+        android:text="@string/space_files_hint"
+        android:textColor="?attr/nxTint"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <EditText
+        android:id="@+id/files_search"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginHorizontal="16dp"
+        android:background="?attr/nxSheetGroup"
+        android:drawablePadding="10dp"
+        android:hint="@string/space_files_search"
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:paddingHorizontal="14dp"
+        android:singleLine="true"
+        android:textColor="?attr/nxInk"
+        android:textColorHint="?attr/nxSecondary"
+        android:textSize="15sp"
+        app:drawableStartCompat="@drawable/nx_search"
+        app:drawableTint="?attr/nxSecondary" />
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none">
+        <LinearLayout
+            android:id="@+id/files_categories"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp" />
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp">
+
+        <TextView
+            android:id="@+id/files_folder"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:drawablePadding="6dp"
+            android:ellipsize="start"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="8dp"
+            android:singleLine="true"
+            android:textColor="?attr/nxInk"
+            app:drawableStartCompat="@drawable/nx_folder"
+            app:drawableTint="?attr/nxTint" />
+
+        <TextView
+            android:id="@+id/files_sort"
+            style="@style/SpaceFilesControl" />
+        <TextView
+            android:id="@+id/files_all"
+            style="@style/SpaceFilesControl"
+            android:text="@string/space_files_select_all"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/files_select"
+            style="@style/SpaceFilesControl"
+            android:text="@string/space_files_select" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginHorizontal="12dp"
+        android:layout_weight="1"
+        android:background="?attr/nxSheetGroup"
+        android:clipToOutline="true">
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/files_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scrollbars="vertical" />
+        <TextView
+            android:id="@+id/files_empty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="16dp"
+            android:text="@string/space_files_empty"
+            android:textColor="?attr/nxSecondary"
+            android:visibility="gone" />
+        <ProgressBar
+            android:id="@+id/files_loading"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_gravity="center"
+            android:indeterminateTint="?attr/nxTint" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="?attr/nxPanel"
+        android:orientation="horizontal"
+        android:paddingVertical="4dp">
+        <TextView
+            android:id="@+id/files_import"
+            style="@style/SpaceFilesControl.Action"
+            android:text="@string/space_files_import" />
+        <TextView
+            android:id="@+id/files_export"
+            style="@style/SpaceFilesControl.Action"
+            android:text="@string/space_files_export" />
+        <TextView
+            android:id="@+id/files_share"
+            style="@style/SpaceFilesControl.Action"
+            android:text="@string/space_files_share" />
+        <TextView
+            android:id="@+id/files_delete"
+            style="@style/SpaceFilesControl.Action"
+            android:text="@string/space_files_delete" />
+    </LinearLayout>
+</LinearLayout>
