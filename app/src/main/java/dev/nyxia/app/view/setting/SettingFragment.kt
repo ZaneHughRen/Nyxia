@@ -23,6 +23,8 @@ import dev.nyxia.app.R
 import dev.nyxia.app.app.AppFreezeManager
 import dev.nyxia.app.app.AppManager
 import dev.nyxia.app.util.toast
+import dev.nyxia.app.view.base.NyxiaMotion
+import dev.nyxia.app.view.base.animationsEnabled
 import dev.nyxia.app.view.base.styledHome
 import dev.nyxia.app.view.base.nyxiaStyle
 import top.niunaijun.blackbox.utils.LogHistory
@@ -52,11 +54,11 @@ class SettingFragment : PreferenceFragmentCompat() {
             setPadding(inset, 0, inset, inset * 2)
             clipToPadding = false
             itemAnimator = null
-            if (savedInstanceState == null && !context.styledHome) {
+            if (savedInstanceState == null && !context.styledHome && context.animationsEnabled()) {
                 alpha = 0f
-                translationY = inset * 0.6f
+                translationY = inset * 0.5f
                 animate().alpha(1f).translationY(0f).setDuration(220)
-                    .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                    .setInterpolator(NyxiaMotion.settle).start()
             }
         }
     }

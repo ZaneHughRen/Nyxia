@@ -92,6 +92,8 @@ class HomeThemeTransition : ViewModel() {
         window.statusBarColor = oldStatus
         window.navigationBarColor = oldNavigation
         root.doOnPreDraw {
+            button.alpha = 0f
+            button.rotation = angle
             previous.setBounds(0, 0, root.width, root.height)
             root.overlay.add(previous)
             val fade = ValueAnimator.ofFloat(0f, 1f).apply {

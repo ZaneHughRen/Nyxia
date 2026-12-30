@@ -23,11 +23,13 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import dev.nyxia.app.R
 import dev.nyxia.app.app.AppManager
 import dev.nyxia.app.view.base.BaseActivity
+import dev.nyxia.app.view.base.animationsEnabled
 import dev.nyxia.app.view.base.nxColor
 import top.niunaijun.blackbox.files.SpaceFileStore
 import top.niunaijun.blackbox.files.SpaceFileStore.Category
@@ -39,6 +41,8 @@ import java.util.concurrent.Executors
 
 class SpaceFilesActivity : BaseActivity() {
     companion object {
+        private const val MAX_ANIMATED_ROWS = 400
+
         fun start(context: Context, userId: Int, appPackage: String? = null, appLabel: String? = null) {
             context.startActivity(Intent(context, SpaceFilesActivity::class.java).apply {
                 putExtra("userID", userId)
@@ -69,6 +73,7 @@ class SpaceFilesActivity : BaseActivity() {
     private var exporting: String? = null
     private var generation = 0
     private var loading = false
+    private var sorting = false
     private var busy = false
 
     private val openFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -150,6 +155,7 @@ class SpaceFilesActivity : BaseActivity() {
         }
         list = findViewById<RecyclerView>(R.id.files_list).apply {
             layoutManager = LinearLayoutManager(this@SpaceFilesActivity)
+            itemAnimator?.moveDuration = 220L
             adapter = rows
         }
         findViewById<View>(R.id.files_folder).setOnClickListener {
@@ -159,7 +165,7 @@ class SpaceFilesActivity : BaseActivity() {
         findViewById<View>(R.id.files_sort).setOnClickListener {
             val orders = SortOrder.values()
             order = orders[(order.ordinal + 1) % orders.size]
-            refresh()
+            refresh(animateSort = true)
         }
         findViewById<View>(R.id.files_select).setOnClickListener { setSelection(!selecting) }
         findViewById<View>(R.id.files_all).setOnClickListener {
@@ -196,14 +202,18 @@ class SpaceFilesActivity : BaseActivity() {
         refresh()
     }
 
-    private fun refresh() {
+    private fun refresh(animateSort: Boolean = false) {
         val request = ++generation
         val dir = directory
         val sort = order
         val group = category
         val pkg = appPackage
         loading = true
-        list.isVisible = false
+        sorting = animateSort && list.isVisible && visible.isNotEmpty()
+        if (!sorting) {
+            settleAnimations()
+            list.isVisible = false
+        }
         updateControls()
         executor.execute {
             val result = runCatching {
@@ -221,20 +231,49 @@ class SpaceFilesActivity : BaseActivity() {
             onMain {
                 if (request != generation) return@onMain
                 loading = false
+                val smooth = sorting
+                sorting = false
                 list.isVisible = true
-                entries = result.getOrElse { failed(); emptyList() }
-                filter()
+                if (result.isSuccess) {
+                    entries = result.getOrThrow()
+                    filter(animate = smooth)
+                } else {
+                    failed()
+                    entries = emptyList()
+                    filter()
+                }
             }
         }
     }
 
-    private fun filter() {
+    private fun filter(animate: Boolean = false) {
         val term = search.text.toString().trim()
-        visible = if (term.isEmpty()) entries else entries.filter { it.relativePath.contains(term, true) }
-        if (!loading && selected.isNotEmpty()) selected.retainAll(visible.map { it.relativePath }.toSet())
-        rows.notifyDataSetChanged()
-        list.scrollToPosition(0)
+        val next = if (term.isEmpty()) entries else entries.filter { it.relativePath.contains(term, true) }
+        if (!loading && selected.isNotEmpty()) selected.retainAll(next.map { it.relativePath }.toSet())
+        settleAnimations()
+        val old = visible
+        visible = next
+        // Bound the cost of move detection for large, arbitrarily reordered folders.
+        if (animate && maxOf(old.size, next.size) <= MAX_ANIMATED_ROWS && animationsEnabled()) {
+            DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+                override fun getOldListSize() = old.size
+                override fun getNewListSize() = next.size
+                override fun areItemsTheSame(i: Int, j: Int) = old[i].relativePath == next[j].relativePath
+                override fun areContentsTheSame(i: Int, j: Int): Boolean {
+                    val a = old[i]
+                    val b = next[j]
+                    return a.directory == b.directory && a.size == b.size && a.modified == b.modified && a.mimeType == b.mimeType
+                }
+            }).dispatchUpdatesTo(rows)
+        } else {
+            rows.notifyDataSetChanged()
+        }
+        if (!animate) list.scrollToPosition(0)
         updateControls()
+    }
+
+    private fun settleAnimations() {
+        if (::list.isInitialized) list.itemAnimator?.endAnimations()
     }
 
     private fun updateControls() {
@@ -256,7 +295,7 @@ class SpaceFilesActivity : BaseActivity() {
         }
         findViewById<TextView>(R.id.files_select).setText(if (selecting) R.string.space_files_cancel else R.string.space_files_select)
         findViewById<View>(R.id.files_empty).isVisible = !loading && visible.isEmpty() && !busy
-        findViewById<View>(R.id.files_loading).isVisible = loading || busy
+        findViewById<View>(R.id.files_loading).isVisible = busy || (loading && !sorting)
         for (id in listOf(R.id.files_import, R.id.files_export, R.id.files_share, R.id.files_delete)) {
             val action = findViewById<View>(id)
             action.isEnabled = !loading && !busy && (id == R.id.files_import || selected.isNotEmpty())
@@ -267,6 +306,7 @@ class SpaceFilesActivity : BaseActivity() {
     private fun setSelection(active: Boolean) {
         selecting = active
         if (!active) selected.clear()
+        settleAnimations()
         rows.notifyDataSetChanged()
         updateControls()
     }
@@ -389,6 +429,7 @@ class SpaceFilesActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        settleAnimations()
         executor.shutdownNow()
         main.removeCallbacksAndMessages(null)
         super.onDestroy()

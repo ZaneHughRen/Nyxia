@@ -9,7 +9,6 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.Window
 import android.view.WindowManager
-import android.view.animation.PathInterpolator
 import dev.nyxia.app.R
 
 internal fun Context.cardDialog(content: View, widthDp: Int, radiusDp: Int): Dialog {
@@ -33,6 +32,7 @@ internal fun Context.cardDialog(content: View, widthDp: Int, radiusDp: Int): Dia
                 attributes = attributes.apply { blurBehindRadius = (24 * density).toInt() }
             }
         }
+        if (!context.animationsEnabled()) return@apply
         // Fade only the inner content so text behind the panel never shows through.
         val foreground = if (native && content is android.widget.ScrollView) content.getChildAt(0) else content
         if (!native || foreground !== content) foreground.alpha = 0f
@@ -41,9 +41,10 @@ internal fun Context.cardDialog(content: View, widthDp: Int, radiusDp: Int): Dia
         content.translationY = (if (native) 8 else 10) * density
         setOnShowListener {
             val duration = if (native) content.resources.getInteger(R.integer.native_panel_duration).toLong() else 235L
-            if (foreground !== content) foreground.animate().alpha(1f).setDuration(duration).start()
+            if (foreground !== content) foreground.animate().alpha(1f)
+                .setDuration(160L).setInterpolator(NyxiaMotion.settle).start()
             content.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
-                .setDuration(duration).setInterpolator(PathInterpolator(0.18f, 0.8f, 0.2f, 1f)).start()
+                .setDuration(duration).setInterpolator(NyxiaMotion.rebound).start()
         }
     }
 }

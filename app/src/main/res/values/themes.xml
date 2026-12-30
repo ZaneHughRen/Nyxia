@@ -1,5 +1,6 @@
 <resources>
-    <style name="Theme.BlackBox" parent="NyxiaTokens">
+    <style name="Theme.BlackBox" parent="NyxiaBase" />
+    <style name="NyxiaBase" parent="NyxiaTokens">
         <item name="colorPrimary">?attr/nxAction</item>
         <item name="colorPrimaryVariant">@color/primary_dark</item>
         <item name="colorOnPrimary">?attr/nxOnAction</item>
@@ -16,8 +17,6 @@
         <item name="android:textColorSecondary">?attr/nxSecondary</item>
         <item name="android:statusBarColor">@color/nyxia_status_bar</item>
         <item name="android:navigationBarColor">@color/nyxia_navigation_bar</item>
-        <item name="android:windowLightStatusBar">@bool/nyxia_light_bars</item>
-        <item name="android:windowLightNavigationBar">@bool/nyxia_light_bars</item>
         <item name="android:windowBackground">?attr/nxCanvas</item>
         <item name="actionMenuTextColor">?attr/nxInk</item>
         <item name="homeAsUpIndicator">@drawable/nx_back</item>

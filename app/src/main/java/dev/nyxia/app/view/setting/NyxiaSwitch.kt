@@ -6,10 +6,11 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
-import android.view.animation.PathInterpolator
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import dev.nyxia.app.R
+import dev.nyxia.app.view.base.NyxiaMotion
+import dev.nyxia.app.view.base.animationsEnabled
 import dev.nyxia.app.view.base.nxColor
 
 /** The preference row owns touch, keyboard and accessibility actions. */
@@ -25,8 +26,8 @@ class NyxiaSwitch(context: Context, attrs: AttributeSet) : View(context, attrs) 
     private var position = 0f
     private var target = 0f
     private val motion = ValueAnimator().apply {
-        duration = 210
-        interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+        duration = 240
+        interpolator = NyxiaMotion.rebound
         addUpdateListener {
             position = it.animatedValue as Float
             invalidate()
@@ -38,7 +39,7 @@ class NyxiaSwitch(context: Context, attrs: AttributeSet) : View(context, attrs) 
         if (tag == key && target == next) return
         motion.cancel()
         target = next
-        if (tag == key && isShown && isLaidOut) {
+        if (tag == key && isShown && isLaidOut && context.animationsEnabled()) {
             motion.setFloatValues(position, target)
             motion.start()
         } else {
@@ -52,13 +53,15 @@ class NyxiaSwitch(context: Context, attrs: AttributeSet) : View(context, attrs) 
         val w = width.toFloat()
         val h = height.toFloat()
         val radius = h / 2f
-        paint.color = ColorUtils.blendARGB(trackOff, trackOn, position)
+        // Only the thumb's travel can overshoot. Keep color channels and stretch in range.
+        val fraction = position.coerceIn(0f, 1f)
+        paint.color = ColorUtils.blendARGB(trackOff, trackOn, fraction)
         canvas.drawRoundRect(0f, 0f, w, h, radius, radius, paint)
         val progress = if (layoutDirection == LAYOUT_DIRECTION_RTL) 1f - position else position
         val center = radius + (w - h) * progress
         val r = radius - 3f * resources.displayMetrics.density
-        val stretch = r * 0.12f * 4f * position * (1f - position)
-        paint.color = ColorUtils.blendARGB(thumbOff, thumbOn, position)
+        val stretch = r * 0.12f * 4f * fraction * (1f - fraction)
+        paint.color = ColorUtils.blendARGB(thumbOff, thumbOn, fraction)
         canvas.drawRoundRect(center - r - stretch, radius - r, center + r + stretch, radius + r, r, r, paint)
     }
 

@@ -2,15 +2,17 @@ package dev.nyxia.app.view.main
 
 import android.animation.ValueAnimator
 import android.content.res.ColorStateList
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
+import android.text.style.ReplacementSpan
 import android.util.TypedValue
 import android.view.View
-import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -18,8 +20,10 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.widget.TextViewCompat
 import dev.nyxia.app.R
 import dev.nyxia.app.databinding.ActivityMainBinding
+import dev.nyxia.app.view.base.NyxiaMotion
 import dev.nyxia.app.view.base.nxColor
 import dev.nyxia.app.view.base.taperStyle
+import kotlin.math.ceil
 
 internal object NativeHome {
     fun apply(b: ActivityMainBinding) = with(b) {
@@ -130,30 +134,65 @@ internal object NativeHome {
 
     fun setCount(view: TextView, count: Int?, native: Boolean, animate: Boolean) {
         if (view.tag == count && count != null) return
-        val previous = view.tag as? Int
+        val previous = view.tag as? Int ?: 0
         view.tag = count
-        fun display(value: Int) {
-            val text = view.resources.getQuantityString(R.plurals.home_space_apps, value, value)
-            val unit = text.indexOfLast { it.isDigit() } + 1
-            view.text = if (!native || unit == 0) text else SpannableString(text).apply {
-                setSpan(RelativeSizeSpan(.4f), unit, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(ForegroundColorSpan(view.context.nxColor(R.attr.nxSecondary)), unit, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-        }
-        (view.getTag(R.id.home_space_count) as? ValueAnimator)?.cancel()
+        val running = view.getTag(R.id.home_space_count) as? ValueAnimator
+        running?.cancel()
         view.setTag(R.id.home_space_count, null)
-        if (count == null) view.text = ""
-        else if (native && animate && count > 0 && view.isAttachedToWindow) {
-            val animator = ValueAnimator.ofInt(previous ?: 0, count).apply {
-                duration = view.resources.getInteger(R.integer.native_count_duration).toLong()
-                var shown = -1
-                addUpdateListener {
-                    val next = it.animatedValue as Int
-                    if (next != shown) { display(next); shown = next }
-                }
-            }
-            view.setTag(R.id.home_space_count, animator)
-            animator.start()
-        } else display(count)
+        if (count == null) {
+            view.text = ""
+            return
+        }
+        val text = view.resources.getQuantityString(R.plurals.home_space_apps, count, count)
+        val unit = text.takeWhile { it.isDigit() }.length
+        if (!native || unit == 0) {
+            view.text = text
+            return
+        }
+        val label = SpannableString(text).apply {
+            setSpan(RelativeSizeSpan(.4f), unit, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(ForegroundColorSpan(view.context.nxColor(R.attr.nxSecondary)), unit, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        if (!animate || !view.isAttachedToWindow || previous == count) {
+            view.text = label
+            return
+        }
+        // Commit the localized label once. Only changed digits move inside their final cells.
+        val old = view.resources.getQuantityString(R.plurals.home_space_apps, previous, previous)
+            .takeWhile { it.isDigit() }
+        val roll = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = view.resources.getInteger(R.integer.native_count_duration).toLong()
+            interpolator = NyxiaMotion.settle
+            addUpdateListener { view.invalidate() }
+        }
+        for (i in 0 until unit) {
+            val from = old.getOrNull(old.length - unit + i)
+            if (from == text[i]) continue
+            val digit = RollingDigit(from?.toString().orEmpty(), text[i].toString(), count > previous, roll)
+            label.setSpan(digit, i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        view.text = label
+        view.setTag(R.id.home_space_count, roll)
+        roll.start()
+    }
+
+    private class RollingDigit(
+        val from: String, val to: String, val increasing: Boolean, val roll: ValueAnimator
+    ) : ReplacementSpan() {
+        override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
+            if (fm != null) paint.getFontMetricsInt(fm)
+            return ceil(paint.measureText(to)).toInt()
+        }
+
+        override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float,
+                          top: Int, y: Int, bottom: Int, paint: Paint) {
+            val progress = roll.animatedFraction
+            val travel = (bottom - top) * (if (increasing) 1f else -1f)
+            canvas.save()
+            canvas.clipRect(0, top, canvas.width, bottom)
+            if (progress < 1f) canvas.drawText(from, x, y - travel * progress, paint)
+            canvas.drawText(to, x, y + travel * (1f - progress), paint)
+            canvas.restore()
+        }
     }
 }

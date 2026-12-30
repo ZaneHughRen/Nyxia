@@ -34,7 +34,7 @@
                 android:backgroundTint="?attr/nxSurface"
                 android:padding="4dp"
                 android:src="@drawable/nx_snow"
-                android:tint="?attr/nxTint"
+                app:tint="?attr/nxTint"
                 android:visibility="gone" />
 
         <com.othershe.cornerlabelview.CornerLabelView

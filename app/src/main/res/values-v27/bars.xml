@@ -1,3 +1,7 @@
 <resources>
     <color name="nyxia_navigation_bar">@color/background</color>
+    <style name="Theme.BlackBox" parent="NyxiaBase">
+        <item name="android:windowLightStatusBar">@bool/nyxia_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/nyxia_light_bars</item>
+    </style>
 </resources>

@@ -255,12 +255,10 @@
             app:tint="?attr/nxSecondary" />
     </LinearLayout>
 
-    <LinearLayout
+    <dev.nyxia.app.view.main.SpaceIndicator
         android:id="@+id/home_dots"
         android:layout_width="wrap_content"
         android:layout_height="34dp"
-        android:gravity="center"
-        android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/home_hero_slot" />

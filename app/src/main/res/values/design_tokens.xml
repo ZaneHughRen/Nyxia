@@ -78,7 +78,7 @@
     <color name="native_modal_top">#FFFEFA</color>
     <color name="native_modal_bottom">#F8F8F7</color>
     <integer name="native_panel_duration">300</integer>
-    <integer name="native_count_duration">400</integer>
+    <integer name="native_count_duration">320</integer>
     <style name="NyxiaTokens" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="nxSheetGroup">@drawable/grid_sheet_group</item>
         <item name="nxSheetRow">52dp</item>

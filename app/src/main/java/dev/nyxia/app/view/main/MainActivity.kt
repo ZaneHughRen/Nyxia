@@ -4,19 +4,14 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.net.VpnService
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
-import android.view.animation.PathInterpolator
 import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.widget.doAfterTextChanged
@@ -42,6 +37,8 @@ import dev.nyxia.app.util.inflate
 import dev.nyxia.app.util.toast
 import dev.nyxia.app.view.apps.AppsFragment
 import dev.nyxia.app.view.base.LoadingActivity
+import dev.nyxia.app.view.base.NyxiaMotion
+import dev.nyxia.app.view.base.animationsEnabled
 import dev.nyxia.app.view.base.SmoothCardDrawable
 import dev.nyxia.app.view.base.StickyHeaderHost
 import dev.nyxia.app.view.base.StickyHeaderLayout
@@ -65,8 +62,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
 
     private var searchOpen = false
     private val density: Float get() = resources.displayMetrics.density
-    private val dotViews = mutableListOf<View>()
-    private val dotWidthAnimators = mutableListOf<ValueAnimator>()
+    private var pageMotion = true
     private var homeCollapse = 0
     private val headerCollapsed get() = homeCollapseRange > 0 && homeCollapse >= homeCollapseRange * 0.35f
     private val styledHeader get() = isNativeStyle || isTaperStyle
@@ -408,7 +404,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
         homeSectionTitle.animate().cancel()
 
         if (animationsEnabled()) {
-            val duration = 220L
+            val duration = 200L
             if (opening) {
                 val fresh = homeQuery.visibility != View.VISIBLE
                 homeQuery.visibility = View.VISIBLE
@@ -417,7 +413,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
                     homeQuery.translationX = 16f * density
                 }
                 homeQuery.animate().alpha(1f).translationX(0f)
-                    .setDuration(duration).setInterpolator(DecelerateInterpolator()).start()
+                    .setDuration(duration).setInterpolator(NyxiaMotion.settle).start()
                 homeSectionTitle.animate().alpha(0f)
                     .setDuration(duration / 2).setInterpolator(AccelerateInterpolator())
                     .withEndAction { if (searchOpen) homeSectionTitle.visibility = View.GONE }
@@ -427,12 +423,13 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
                 homeSectionTitle.visibility = View.VISIBLE
                 if (titleWasGone) homeSectionTitle.alpha = 0f
                 homeSectionTitle.animate().alpha(1f)
-                    .setDuration(duration).setInterpolator(DecelerateInterpolator()).start()
+                    .setDuration(duration).setInterpolator(NyxiaMotion.settle).start()
                 homeQuery.animate().alpha(0f).translationX(16f * density)
                     .setDuration(duration / 2).setInterpolator(AccelerateInterpolator())
                     .withEndAction {
                         if (!searchOpen) {
                             homeQuery.visibility = View.GONE
+                            homeQuery.text.clear()
                             homeQuery.alpha = 1f
                             homeQuery.translationX = 0f
                         }
@@ -444,6 +441,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             homeQuery.alpha = 1f
             homeQuery.translationX = 0f
             homeSectionTitle.alpha = 1f
+            if (!opening) homeQuery.text.clear()
         }
 
         if (opening) {
@@ -451,45 +449,27 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             homeQuery.post { if (searchOpen) keyboard.showSoftInput(homeQuery, InputMethodManager.SHOW_IMPLICIT) }
         } else {
             keyboard.hideSoftInputFromWindow(homeQuery.windowToken, 0)
-            homeQuery.text.clear()
         }
     }
 
-    /** True unless the system "animator duration scale" is off (Remove animations / developer 0x). */
-    private fun animationsEnabled(): Boolean {
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ValueAnimator.areAnimatorsEnabled()
-            } else {
-                Settings.Global.getFloat(
-                    contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f
-                ) != 0f
-            }
-        } catch (e: Exception) {
-            true
-        }
-    }
-
-    /** Subtle press feedback: dip on touch down, ease back with a gentle overshoot on release. */
     private fun attachPressFeedback(target: View, pressedScale: Float = 0.96f) {
-        val scale = if (styledHome) 0.97f else pressedScale
+        val scale = if (styledHeader) 0.97f else pressedScale
         target.setOnTouchListener { v, event ->
-            if (animationsEnabled()) {
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        v.animate().cancel()
-                        v.animate().scaleX(scale).scaleY(scale).alpha(if (styledHome) 0.7f else 1f)
-                            .setDuration(90L).setInterpolator(DecelerateInterpolator()).start()
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        v.animate().cancel()
-                        v.animate().scaleX(1f).scaleY(1f).alpha(1f)
-                            .setDuration(200L).setInterpolator(OvershootInterpolator(1.2f)).start()
-                    }
-                }
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> press(v, scale)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> press(v, 1f)
             }
             false
         }
+    }
+
+    private fun press(view: View, scale: Float) {
+        if (!animationsEnabled()) return
+        val down = scale < 1f
+        view.animate().cancel()
+        view.animate().scaleX(scale).scaleY(scale).alpha(if (down && styledHeader) 0.82f else 1f)
+            .setDuration(if (down) 85L else 225L)
+            .setInterpolator(if (down) NyxiaMotion.settle else NyxiaMotion.rebound).start()
     }
 
     private fun spaceName(id: Int): String = AppManager.mRemarkSharedPreferences
@@ -541,7 +521,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
                 if (styledHome) {
                     row.root.minimumHeight = resources.getDimensionPixelSize(if (isNew) R.dimen.native_row else R.dimen.native_two_line)
                     row.spaceRowName.textSize = 17f
-                    row.spaceRowName.typeface = if (active) android.graphics.Typeface.create("sans-serif-medium", 0) else android.graphics.Typeface.DEFAULT
+                    row.spaceRowName.typeface = if (active) android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) else android.graphics.Typeface.DEFAULT
                     row.spaceRowSub.textSize = 15f
                     if (active) row.spaceRowSub.setTextColor(gold)
                 }
@@ -552,7 +532,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
                     it.nxTick()
                     dialog.dismiss()
                     if (index in fragmentList.indices) {
-                        viewBinding.viewPager.setCurrentItem(index, true)
+                        viewBinding.viewPager.setCurrentItem(index, animationsEnabled())
                     }
                 }
                 list.addView(row.root)
@@ -619,67 +599,11 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
         val count = appCounts[user]
         NativeHome.setCount(homeSpaceCount, count, styledHome, styledHome && animationsEnabled())
         homeSectionTitle.text = if (homeHeroSlot.visibility == View.GONE) spaceName(user) else getString(R.string.home_all_apps)
-        if (dotViews.size != fragmentList.size) buildDots()
-        animateDots(index, animationsEnabled())
+        homeDots.pageCount = fragmentList.size
+        if (viewPager.scrollState == ViewPager2.SCROLL_STATE_IDLE || !pageMotion) {
+            homeDots.position = index.toFloat()
+        }
         if (spaceChanged) pulseHeroMeta()
-    }
-
-    /** The active page pill lives inside a per-page dot; both widths animate so it slides. */
-    private fun buildDots() = with(viewBinding) {
-        homeDots.removeAllViews()
-        dotViews.clear()
-        cancelDotAnimators()
-        val gap = (3 * density).toInt()
-        val size = (6 * density).toInt()
-        val color = nxColor(if (styledHome) R.attr.nxTint else R.attr.nxInk)
-        fragmentList.indices.forEach {
-            val dot = View(this@MainActivity)
-            dot.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = size / 2f
-                setColor(color)
-            }
-            val lp = android.widget.LinearLayout.LayoutParams(size, size)
-            lp.setMargins(gap, 0, gap, 0)
-            homeDots.addView(dot, lp)
-            dotViews.add(dot)
-        }
-    }
-
-    private fun animateDots(activeIndex: Int, animate: Boolean) {
-        if (dotViews.size != fragmentList.size) buildDots()
-        cancelDotAnimators()
-        val size = (6 * density).toInt()
-        val activeWidth = (18 * density).toInt()
-        dotViews.forEachIndexed { i, dot ->
-            val isActive = i == activeIndex
-            val targetWidth = if (isActive) activeWidth else size
-            val targetAlpha = if (isActive) 1f else 0.23f
-            val lp = dot.layoutParams as android.widget.LinearLayout.LayoutParams
-            dot.animate().cancel()
-            if (animate && dot.isAttachedToWindow && lp.width != targetWidth) {
-                dotWidthAnimators.add(ValueAnimator.ofInt(lp.width, targetWidth).apply {
-                    duration = 240L
-                    interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
-                    addUpdateListener {
-                        lp.width = it.animatedValue as Int
-                        dot.requestLayout()
-                    }
-                    start()
-                })
-                dot.animate().alpha(targetAlpha)
-                    .setDuration(240L).setInterpolator(PathInterpolator(0.2f, 0f, 0f, 1f)).start()
-            } else {
-                lp.width = targetWidth
-                dot.requestLayout()
-                dot.alpha = targetAlpha
-            }
-        }
-    }
-
-    private fun cancelDotAnimators() {
-        dotWidthAnimators.forEach { it.cancel() }
-        dotWidthAnimators.clear()
     }
 
     /** Gentle content fade when the visible space actually changes, so text swaps don't snap. */
@@ -735,8 +659,9 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             return
         }
         homeCollapseAnimator = ValueAnimator.ofInt(current, target).apply {
-            duration = 380L
-            interpolator = PathInterpolator(0.32f, 0.72f, 0f, 1f)
+            val remaining = abs(target - current) / range.toFloat()
+            duration = (150L + 160L * remaining).toLong()
+            interpolator = NyxiaMotion.settle
             addUpdateListener {
                 val offset = it.animatedValue as Int
                 if (offset != homeCollapse) applyHomeCollapse(offset)
@@ -748,7 +673,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
                     capsule.scaleX = 0.95f
                     capsule.scaleY = 0.95f
                     capsule.animate().scaleX(1f).scaleY(1f)
-                        .setDuration(260L).setInterpolator(OvershootInterpolator(0.9f)).start()
+                        .setDuration(225L).setInterpolator(NyxiaMotion.rebound).start()
                 }
             })
             start()
@@ -822,12 +747,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
                     startCollapse = homeCollapse
                     dragging = false
                     homeCollapseAnimator?.cancel()
-                    if (animationsEnabled()) {
-                        v.animate().cancel()
-                        v.animate().scaleX(pressedScale).scaleY(pressedScale)
-                            .alpha(if (styledHome) 0.7f else 1f)
-                            .setDuration(90L).setInterpolator(DecelerateInterpolator()).start()
-                    }
+                    press(v, pressedScale)
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dy = downY - event.rawY
@@ -841,9 +761,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
                     }
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    v.animate().cancel()
-                    v.animate().scaleX(1f).scaleY(1f).alpha(1f)
-                        .setDuration(200L).setInterpolator(OvershootInterpolator(1.2f)).start()
+                    if (!dragging) press(v, 1f)
                     snapHomeCollapse()
                     if (!dragging && event.actionMasked == MotionEvent.ACTION_UP) {
                         v.performClick()
@@ -866,15 +784,28 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             mViewPagerAdapter.replaceData(fragmentList)
             viewBinding.viewPager.adapter = mViewPagerAdapter
             viewBinding.viewPager.offscreenPageLimit = 1
+            pageMotion = animationsEnabled()
+            val shift = (if (viewBinding.viewPager.layoutDirection == View.LAYOUT_DIRECTION_RTL) 8f else -8f) * density
             viewBinding.viewPager.setPageTransformer { page, position ->
-                val absPos = kotlin.math.abs(position)
-                val scale = 0.94f + ((1f - absPos.coerceAtMost(1f)) * 0.06f)
+                val distance = if (pageMotion) position.coerceIn(-1f, 1f) else 0f
+                val scale = 1f - 0.04f * abs(distance)
                 page.scaleX = scale
                 page.scaleY = scale
-                page.alpha = 0.75f + ((1f - absPos.coerceAtMost(1f)) * 0.25f)
-                page.translationX = -position * 22f
+                page.alpha = 1f - 0.22f * abs(distance)
+                page.translationX = distance * shift
             }
             viewBinding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+                override fun onPageScrollStateChanged(state: Int) {
+                    pageMotion = animationsEnabled()
+                    if (state == ViewPager2.SCROLL_STATE_IDLE || !pageMotion) {
+                        viewBinding.homeDots.position = viewBinding.viewPager.currentItem.toFloat()
+                    }
+                }
+
+                override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
+                    if (pageMotion) viewBinding.homeDots.position = position + positionOffset
+                }
+
                 override fun onPageSelected(position: Int) {
                     updateSpace()
                 }
@@ -910,7 +841,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             if (fragmentList.size == userList.size) {
                 fragmentList.add(AppsFragment.newInstance((userList.maxOfOrNull { it.id } ?: -1) + 1))
             } else if (fragmentList.size > userList.size + 1) {
-                fragmentList.removeLast()
+                fragmentList.removeAt(fragmentList.lastIndex)
             }
 
             mViewPagerAdapter.notifyDataSetChanged()
