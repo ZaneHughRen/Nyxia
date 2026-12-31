@@ -172,7 +172,7 @@ public class BProcessManagerService implements ISystemService {
             appThread.linkToDeath(new IBinder.DeathRecipient() {
                 @Override
                 public void binderDied() {
-                    Log.d(TAG, "App Died: " + app.processName);
+                    Log.d(TAG, "App Died: " + app.processName + " pid=" + (app.pid > 0 ? app.pid : "unknown"));
                     appThread.unlinkToDeath(this, 0);
                     onProcessDie(app);
                 }
@@ -191,7 +191,7 @@ public class BProcessManagerService implements ISystemService {
 
     public void onProcessDie(ProcessRecord record) {
         synchronized (mProcessLock) {
-            record.kill();
+            // Binder has already reported death. The old PID could have been reused.
             Map<String, ProcessRecord> process = mProcessMap.get(record.buid);
             if (process != null) {
                 process.remove(record.processName);

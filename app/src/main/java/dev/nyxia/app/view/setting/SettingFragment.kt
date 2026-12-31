@@ -331,6 +331,20 @@ class SettingFragment : PreferenceFragmentCompat() {
                         appendLine("Host network at export: active=${net != null}, validated=${caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)}, dnsCount=${link?.dnsServers?.size}, proxy=${link?.httpProxy != null}")
                     }
                 }.onFailure { appendLine("Network snapshot unavailable: ${it.javaClass.simpleName}") }
+                if (Build.VERSION.SDK_INT >= 30) {
+                    appendLine("Recent host process exits (last 30 min, up to 10):")
+                    runCatching {
+                        val manager = requireNotNull(context.getSystemService(android.app.ActivityManager::class.java))
+                        val exits = manager.getHistoricalProcessExitReasons(context.packageName, 0, 10)
+                        val now = System.currentTimeMillis()
+                        val recent = exits.filter { it.timestamp in (now - 30 * 60_000L)..now }
+                        if (recent.isEmpty()) appendLine("  none reported")
+                        val time = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
+                        for (exit in recent) {
+                            appendLine("  ${time.format(Date(exit.timestamp))} pid=${exit.pid} reason=${exit.reason} status=${exit.status}")
+                        }
+                    }.onFailure { appendLine("  unavailable (${it.javaClass.simpleName})") }
+                }
                 append("\n\n--- LOGCAT ---\n")
             }
             FileOutputStream(temp).use { fos ->
