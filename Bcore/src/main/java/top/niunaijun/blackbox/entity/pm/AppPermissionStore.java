@@ -149,8 +149,8 @@ public class AppPermissionStore {
         }
     }
 
-    /** 写入单个应用的一个权限组。设置页调用。 */
-    public static void setAllowed(String packageName, String group, boolean allowed) {
+    /** 写入单个应用的一个权限组。返回是否已写入磁盘，失败时内存与文件都保持原值。 */
+    public static boolean setAllowed(String packageName, String group, boolean allowed) {
         synchronized (sLock) {
             reloadIfNeededLocked();
             try {
@@ -159,9 +159,10 @@ public class AppPermissionStore {
                         ? updated.getJSONObject(packageName) : new JSONObject();
                 perms.put(group, allowed);
                 updated.put(packageName, perms);
-                saveLocked(updated);
+                return saveLocked(updated);
             } catch (Exception e) {
                 Log.w(TAG, "setAllowed failed: " + e.getMessage());
+                return false;
             }
         }
     }
@@ -178,12 +179,12 @@ public class AppPermissionStore {
         }
     }
 
-    private static void saveLocked(JSONObject snapshot) {
+    private static boolean saveLocked(JSONObject snapshot) {
         File target = file();
         File dir = target.getParentFile();
         if (dir == null || (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory())) {
             Log.w(TAG, "save failed: no parent directory");
-            return;
+            return false;
         }
         File tmp = null;
         try {
@@ -196,14 +197,16 @@ public class AppPermissionStore {
             }
             if (!tmp.renameTo(target)) {
                 Log.w(TAG, "save failed: rename failed");
-                return;
+                return false;
             }
             tmp = null;
             sCache = snapshot;
             sCacheMtime = target.lastModified();
             sCacheLength = target.length();
+            return true;
         } catch (Exception e) {
             Log.w(TAG, "save failed: " + e.getMessage());
+            return false;
         } finally {
             if (tmp != null && tmp.exists()) {
                 //noinspection ResultOfMethodCallIgnored

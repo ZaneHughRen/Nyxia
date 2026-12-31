@@ -183,7 +183,8 @@ public final class PermissionStoreTest {
         check(store.delete(), "remove store for failure fixture");
         check(store.mkdir(), "create blocking dir");
         check(new File(store, "block").createNewFile(), "non-empty blocking dir");
-        AppPermissionStore.setAllowed(PKG, AppPermissionStore.CAMERA, true);
+        check(!AppPermissionStore.setAllowed(PKG, AppPermissionStore.CAMERA, true),
+                "failed write reports failure");
         check(!AppPermissionStore.isAllowed(PKG, AppPermissionStore.CAMERA), "failed write does not fake success");
         check(AppPermissionStore.canReadDeviceMedia(PKG, 3), "failed write keeps last valid album");
         check(!AppPermissionStore.isAllowed(PKG, AppPermissionStore.STORAGE_WRITE), "failed write keeps storage false");
@@ -193,7 +194,8 @@ public final class PermissionStoreTest {
         deleteRecursively(store);
         writeRaw(store, new String(validBytes, StandardCharsets.UTF_8));
         check(store.setLastModified(System.currentTimeMillis() + 6000), "advance restored mtime");
-        AppPermissionStore.setAllowed(PKG, AppPermissionStore.CAMERA, true);
+        check(AppPermissionStore.setAllowed(PKG, AppPermissionStore.CAMERA, true),
+                "write after failure reports success");
         check(AppPermissionStore.isAllowed(PKG, AppPermissionStore.CAMERA), "write after failure succeeds");
         check(AppPermissionStore.canReadDeviceMedia(PKG, 3), "write after failure preserves album");
         check(!AppPermissionStore.isAllowed(PKG, AppPermissionStore.STORAGE_WRITE), "write after failure preserves storage");

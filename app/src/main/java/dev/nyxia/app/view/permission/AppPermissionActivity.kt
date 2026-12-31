@@ -39,8 +39,10 @@ class AppPermissionActivity : BaseActivity() {
     private val cameraPermission = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
     ) { granted ->
-        AppPermissionStore.setAllowed(guestPackage, AppPermissionStore.CAMERA, granted)
-        viewBinding.switchCamera.isChecked = granted
+        val saved = AppPermissionStore.setAllowed(guestPackage, AppPermissionStore.CAMERA, granted)
+        // 回读实际保存的状态，避免保存失败时界面显示未生效的值。
+        bindCamera()
+        if (!saved) showSaveFailure()
         if (!granted) android.widget.Toast.makeText(this, R.string.camera_permission_needed,
             android.widget.Toast.LENGTH_LONG).show()
     }
@@ -54,14 +56,19 @@ class AppPermissionActivity : BaseActivity() {
         if (::guestPackage.isInitialized) bindCamera()
     }
 
-    private fun bindCamera() = with(viewBinding.switchCamera) {
-        setOnCheckedChangeListener(null)
-        isChecked = hasCameraPermission() && AppPermissionStore.isAllowed(guestPackage, AppPermissionStore.CAMERA)
-        setOnCheckedChangeListener { _, checked ->
-            if (checked && !hasCameraPermission()) {
-                cameraPermission.launch(android.Manifest.permission.CAMERA)
-            } else {
-                AppPermissionStore.setAllowed(guestPackage, AppPermissionStore.CAMERA, checked)
+    private fun bindCamera() {
+        with(viewBinding.switchCamera) {
+            setOnCheckedChangeListener(null)
+            isChecked = hasCameraPermission() && AppPermissionStore.isAllowed(guestPackage, AppPermissionStore.CAMERA)
+            setOnCheckedChangeListener { toggle, checked ->
+                if (checked && !hasCameraPermission()) {
+                    cameraPermission.launch(android.Manifest.permission.CAMERA)
+                } else if (!AppPermissionStore.setAllowed(guestPackage, AppPermissionStore.CAMERA, checked)) {
+                    toggle.setOnCheckedChangeListener(null)
+                    toggle.isChecked = !checked
+                    bindCamera()
+                    showSaveFailure()
+                }
             }
         }
     }
@@ -148,9 +155,7 @@ class AppPermissionActivity : BaseActivity() {
         for ((key, toggle) in allowRows) {
             if (key == AppPermissionStore.CAMERA) continue
             toggle.isChecked = saved.optBoolean(key, true)
-            toggle.setOnCheckedChangeListener { _, checked ->
-                AppPermissionStore.setAllowed(guestPackage, key, checked)
-            }
+            bindAllowToggle(key, toggle)
         }
         val isolated = try {
             !AppPermissionStore.canReadDeviceMedia(guestPackage, userId)
@@ -160,11 +165,39 @@ class AppPermissionActivity : BaseActivity() {
         with(viewBinding) {
             switchMedia.isChecked = isolated
             renderMediaHint(isolated)
-            switchMedia.setOnCheckedChangeListener { _, on ->
-                AppPermissionStore.setAllowed(guestPackage, AppPermissionStore.deviceMediaKey(userId), !on)
-                renderMediaHint(on)
+        }
+        bindMediaToggle()
+    }
+
+    private fun bindAllowToggle(key: String, toggle: SwitchMaterial) {
+        toggle.setOnCheckedChangeListener { _, checked ->
+            if (!AppPermissionStore.setAllowed(guestPackage, key, checked)) {
+                toggle.setOnCheckedChangeListener(null)
+                toggle.isChecked = !checked
+                bindAllowToggle(key, toggle)
+                showSaveFailure()
             }
         }
+    }
+
+    private fun bindMediaToggle() {
+        with(viewBinding.switchMedia) {
+            setOnCheckedChangeListener { toggle, on ->
+                if (AppPermissionStore.setAllowed(guestPackage, AppPermissionStore.deviceMediaKey(userId), !on)) {
+                    renderMediaHint(on)
+                } else {
+                    toggle.setOnCheckedChangeListener(null)
+                    toggle.isChecked = !on
+                    bindMediaToggle()
+                    renderMediaHint(!on)
+                    showSaveFailure()
+                }
+            }
+        }
+    }
+
+    private fun showSaveFailure() {
+        android.widget.Toast.makeText(this, R.string.error_title, android.widget.Toast.LENGTH_SHORT).show()
     }
 
     private fun attachPress(target: View) {
