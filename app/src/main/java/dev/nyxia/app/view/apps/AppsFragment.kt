@@ -60,6 +60,9 @@ class AppsFragment : Fragment() {
     private var query: String = ""
     private var appSheet: BottomSheetDialog? = null
     private var actionDialog: Dialog? = null
+    private val serviceCallback = Runnable {
+        if (this::viewModel.isInitialized) viewModel.getInstalledAppsWithRetry(userID)
+    }
 
     companion object {
         private const val TAG = "AppsFragment"
@@ -182,16 +185,12 @@ class AppsFragment : Fragment() {
             
             
             try {
-                BlackBoxCore.get().addServiceAvailableCallback {
-                    Log.d(TAG, "Services became available, refreshing app list")
-                    
-                    viewModel.getInstalledAppsWithRetry(userID)
-                }
+                // Runs the refresh now when the service is ready, otherwise once it becomes ready.
+                BlackBoxCore.get().addServiceAvailableCallback(serviceCallback)
             } catch (e: Exception) {
                 Log.e(TAG, "Error registering service available callback: ${e.message}")
+                if (this::viewModel.isInitialized) viewModel.getInstalledAppsWithRetry(userID)
             }
-            
-            viewModel.getInstalledAppsWithRetry(userID)
         } catch (e: Exception) {
             Log.e(TAG, "Error in onStart: ${e.message}")
         }
@@ -322,9 +321,10 @@ class AppsFragment : Fragment() {
 
             // The user may have been dragging an item that is now hidden.
             try {
+                val columns = columnsFor(list.size)
                 val lp = viewBinding.recyclerView.layoutManager as? GridLayoutManager
-                if (lp != null && lp.spanCount != columnsFor(list.size)) {
-                    lp.spanCount = columnsFor(list.size)
+                if (lp != null && lp.spanCount != columns) {
+                    lp.spanCount = columns
                 }
             } catch (_: Exception) {
             }
@@ -468,8 +468,11 @@ class AppsFragment : Fragment() {
                 try {
                     if (it != null) {
                         allApps = it.toMutableList()
-                        (activity as? MainActivity)?.updateAppCount(userID, allApps.size)
-                        (activity as? MainActivity)?.let { main -> if (main.isSearchOpen) filterApps(main.homeQuery) }
+                        val main = activity as? MainActivity
+                        if (main != null) {
+                            main.updateAppCount(userID, allApps.size)
+                            if (main.isSearchOpen) query = main.homeQuery.trim()
+                        }
                         applyFilter()
                     }
                 } catch (e: Exception) {
@@ -521,6 +524,11 @@ class AppsFragment : Fragment() {
     override fun onStop() {
         try {
             super.onStop()
+            try {
+                BlackBoxCore.get().removeServiceAvailableCallback(serviceCallback)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error removing service available callback: ${e.message}")
+            }
             viewModel.resultLiveData.value = null
             viewModel.launchLiveData.value = null
         } catch (e: Exception) {
@@ -611,7 +619,7 @@ class AppsFragment : Fragment() {
 
     private fun showFreezeOptions(info: AppInfo) {
         try {
-            AlertDialog.Builder(requireContext())
+            val dialog = AlertDialog.Builder(requireContext())
                     .setTitle(R.string.app_freeze_options)
                     .setMessage(getString(R.string.app_freeze_options_hint, info.name))
                     .setPositiveButton(R.string.freeze_exclude) { _, _ ->
@@ -639,7 +647,11 @@ class AppsFragment : Fragment() {
                     .setNeutralButton(R.string.app_freeze_now) { _, _ ->
                         stopInBackground(info, R.string.app_is_frozen)
                     }
-                    .show()
+                    .create()
+            actionDialog?.dismiss()
+            actionDialog = dialog
+            dialog.setOnDismissListener { if (actionDialog === dialog) actionDialog = null }
+            dialog.show()
         } catch (e: Exception) {
             Log.e(TAG, "Error showing freeze options: ${e.message}")
         }

@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Application;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.os.Binder;
 import android.os.Looper;
 import android.os.Parcel;
@@ -54,6 +55,7 @@ public final class GuestStorageTest {
         set(BActivityThread.AppBindData.class, data, "permissions", Arrays.asList(READ, WRITE));
         set(BActivityThread.class, thread, "mBoundApplication", data);
         checkStorage(config, data);
+        checkPermissionAttribution(config, thread);
         checkLaunch();
         System.out.println("PASS guest storage and activity extras");
         System.exit(0);
@@ -151,6 +153,76 @@ public final class GuestStorageTest {
         } finally {
             parcel.recycle();
         }
+    }
+
+    public static final class PermissionHost {
+        int result = PackageManager.PERMISSION_GRANTED;
+        int calls;
+        public int checkPermission(String permission, String pkg, int user) { calls++; return result; }
+        public int checkSelfPermission(String permission, String pkg, int user) { calls++; return result; }
+    }
+
+    private static final Method GUEST_SELF_PKG;
+    static {
+        try {
+            GUEST_SELF_PKG = IAppOpsManagerProxy.class.getDeclaredMethod("guestSelfPkg", Object[].class);
+            GUEST_SELF_PKG.setAccessible(true);
+        } catch (Exception e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    private static String guestSelfPkg(Object[] args) throws Exception {
+        return (String) GUEST_SELF_PKG.invoke(null, (Object) args);
+    }
+
+    private static void checkPermissionAttribution(AppConfig config, BActivityThread thread) throws Throwable {
+        String location = Manifest.permission.ACCESS_FINE_LOCATION;
+        AppPermissionStore.setAllowed(PKG, AppPermissionStore.LOCATION, false);
+        AppPermissionStore.setAllowed("com.other", AppPermissionStore.LOCATION, false);
+        PermissionHost host = new PermissionHost();
+        Method check = PermissionHost.class.getMethod("checkPermission", String.class, String.class, int.class);
+        IPackageManagerProxy.SimpleAudioPermissionHook hook = new IPackageManagerProxy.SimpleAudioPermissionHook();
+        Object[] self = {location, PKG, 3};
+        check(hook.hook(host, check, self.clone()).equals(PackageManager.PERMISSION_DENIED) && host.calls == 0,
+                "guest self user toggle denied");
+        Object[] otherPkg = {location, "com.other", 3};
+        check(hook.hook(host, check, otherPkg.clone()).equals(PackageManager.PERMISSION_GRANTED) && host.calls == 1,
+                "third-party package does not use guest toggle");
+        Object[] otherUser = {location, PKG, 42};
+        check(hook.hook(host, check, otherUser.clone()).equals(PackageManager.PERMISSION_GRANTED) && host.calls == 2,
+                "other user does not use guest toggle");
+        AppPermissionStore.setAllowed("dev.nyxia.app", AppPermissionStore.LOCATION, false);
+        AppPermissionStore.setAllowed(PKG, AppPermissionStore.LOCATION, true);
+        check(hook.hook(host, check, self.clone()).equals(PackageManager.PERMISSION_GRANTED) && host.calls == 3,
+                "guest self uses guest package not host");
+        AppPermissionStore.setAllowed(PKG, AppPermissionStore.LOCATION, false);
+        set(BActivityThread.class, thread, "mAppConfig", null);
+        check(hook.hook(host, check, self.clone()).equals(PackageManager.PERMISSION_GRANTED) && host.calls == 4,
+                "unbound process does not use guest toggle");
+        set(BActivityThread.class, thread, "mAppConfig", config);
+        Method selfMethod = PermissionHost.class.getMethod("checkSelfPermission", String.class, String.class, int.class);
+        IPackageManagerProxy.CheckSelfPermission selfHook = new IPackageManagerProxy.CheckSelfPermission();
+        check(selfHook.hook(host, selfMethod, self.clone()).equals(PackageManager.PERMISSION_DENIED) && host.calls == 4,
+                "checkSelfPermission guest denied");
+        check(selfHook.hook(host, selfMethod, otherPkg.clone()).equals(PackageManager.PERMISSION_GRANTED) && host.calls == 5,
+                "checkSelfPermission third-party allowed");
+
+        check(PKG.equals(guestSelfPkg(new Object[]{1, UID, PKG})), "appops self");
+        check(guestSelfPkg(new Object[]{1, UID, "com.other"}) == null, "appops other package same uid");
+        check(guestSelfPkg(new Object[]{1, 10123, PKG}) == null, "appops other virtual uid");
+        if (BlackBoxCore.getHostUid() != UID) {
+            check(guestSelfPkg(new Object[]{1, BlackBoxCore.getHostUid(), PKG}) == null,
+                    "appops host uid is not guest identity");
+        }
+        check(PKG.equals(guestSelfPkg(new Object[]{1, "tag", UID, PKG, false, "msg", false})),
+                "appops multi-arg self");
+        check(guestSelfPkg(new Object[]{1, "tag", UID, "com.other", false, "msg", false}) == null,
+                "appops multi-arg other package");
+        set(BActivityThread.class, thread, "mAppConfig", null);
+        check(guestSelfPkg(new Object[]{1, UID, PKG}) == null, "appops service process");
+        set(BActivityThread.class, thread, "mAppConfig", config);
+        System.out.println("PASS permission attribution for self, third-party package, other UID and unbound process");
     }
 
     private static void checkLaunch() {

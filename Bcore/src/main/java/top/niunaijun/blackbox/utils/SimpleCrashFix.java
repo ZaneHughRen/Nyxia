@@ -1,16 +1,10 @@
 package top.niunaijun.blackbox.utils;
 
-import android.content.Context;
-import android.content.ContextWrapper;
-import android.util.Log;
-import android.app.Application;
-
-import top.niunaijun.blackbox.BlackBoxCore;
-
-
 public class SimpleCrashFix {
     private static final String TAG = "SimpleCrashFix";
     private static boolean sIsInstalled = false;
+    private static Thread.UncaughtExceptionHandler sPreviousHandler;
+    private static Thread.UncaughtExceptionHandler sInstalledHandler;
 
     
     public static void installSimpleFix() {
@@ -36,67 +30,63 @@ public class SimpleCrashFix {
     }
     
     
-    private static void installGlobalExceptionHandler() {
+    static void installGlobalExceptionHandler() {
         try {
-            
-            Thread.UncaughtExceptionHandler currentHandler = Thread.getDefaultUncaughtExceptionHandler();
-            
-            Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            if (sInstalledHandler != null) {
+                return;
+            }
+            Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+            sPreviousHandler = previous;
+            Thread.UncaughtExceptionHandler handler = new Thread.UncaughtExceptionHandler() {
                 @Override
                 public void uncaughtException(Thread thread, Throwable throwable) {
-                    
-                    if (isNullContextCrash(throwable)) {
-                        Slog.w(TAG, "Caught null context crash, preventing crash: " + throwable.getMessage());
-                        BlackBoxCore.get().sendLogs("CRASH DETECTED (Caught/NullContext): " + throwable.getMessage(), true);
-                        return; 
-                    }
-
-                    
-                    if (isGooglePlayServicesCrash(throwable)) {
-                        Slog.w(TAG, "Caught Google Play Services crash, preventing crash: " + throwable.getMessage());
-                        BlackBoxCore.get().sendLogs("CRASH DETECTED (Caught/GMS): " + throwable.getMessage(), true);
-                        return; 
-                    }
-
-                    
-                    if (isWebViewCrash(throwable)) {
-                        Slog.w(TAG, "Caught WebView crash, preventing crash: " + throwable.getMessage());
-                        BlackBoxCore.get().sendLogs("CRASH DETECTED (Caught/WebView): " + throwable.getMessage(), true);
-                        return; 
-                    }
-
-                    
-                    if (isAttributionSourceCrash(throwable)) {
-                        Slog.w(TAG, "Caught AttributionSource crash, preventing crash: " + throwable.getMessage());
-                        BlackBoxCore.get().sendLogs("CRASH DETECTED (Caught/Attribution): " + throwable.getMessage(), true);
-                        return; 
-                    }
-
-                    
-                    if (isSocialMediaAppCrash(throwable)) {
-                        Slog.w(TAG, "Caught social media app crash, preventing crash: " + throwable.getMessage());
-                        BlackBoxCore.get().sendLogs("CRASH DETECTED (Caught/SocialMedia): " + throwable.getMessage(), true);
-                        return; 
-                    }
-
-                    
-                    Slog.e(TAG, "Fatal crash detected, attempting to report before death...");
                     try {
-                         BlackBoxCore.get().sendLogs("FATAL CRASH (Uncaught): " + throwable.getMessage(), false);
-                    } catch (Throwable e) {
-                         Slog.e(TAG, "Failed to report fatal crash: " + e.getMessage());
-                    }
-
-                    
-                    if (currentHandler != null) {
-                        currentHandler.uncaughtException(thread, throwable);
+                        diagnoseCrash(thread, throwable);
+                    } catch (Throwable ignored) {
+                        // Diagnostics must never block delegation to the previous handler.
+                    } finally {
+                        delegateUncaughtException(thread, throwable);
                     }
                 }
-            });
-            
-            Slog.d(TAG, "Global exception handler installed successfully");
-        } catch (Exception e) {
-            Slog.e(TAG, "Failed to install global exception handler: " + e.getMessage(), e);
+            };
+            sInstalledHandler = handler;
+            Thread.setDefaultUncaughtExceptionHandler(handler);
+            try {
+                Slog.d(TAG, "Global exception handler installed successfully");
+            } catch (Throwable ignored) {
+            }
+        } catch (Throwable e) {
+            try {
+                Slog.e(TAG, "Failed to install global exception handler: " + e.getMessage(), e);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void diagnoseCrash(Thread thread, Throwable throwable) {
+        if (isNullContextCrash(throwable)) {
+            Slog.w(TAG, "Null context crash on " + thread.getName() + ": " + throwable.getMessage());
+        } else if (isGooglePlayServicesCrash(throwable)) {
+            Slog.w(TAG, "Google Play Services crash on " + thread.getName() + ": " + throwable.getMessage());
+        } else if (isWebViewCrash(throwable)) {
+            Slog.w(TAG, "WebView crash on " + thread.getName() + ": " + throwable.getMessage());
+        } else if (isAttributionSourceCrash(throwable)) {
+            Slog.w(TAG, "AttributionSource crash on " + thread.getName() + ": " + throwable.getMessage());
+        } else if (isSocialMediaAppCrash(throwable)) {
+            Slog.w(TAG, "Social media app crash on " + thread.getName() + ": " + throwable.getMessage());
+        } else {
+            Slog.e(TAG, "Fatal crash on " + thread.getName() + ": " + throwable.getMessage());
+        }
+    }
+
+    private static void delegateUncaughtException(Thread thread, Throwable throwable) {
+        Thread.UncaughtExceptionHandler previous = sPreviousHandler;
+        if (previous == null || previous == sInstalledHandler) {
+            return;
+        }
+        try {
+            previous.uncaughtException(thread, throwable);
+        } catch (Throwable ignored) {
         }
     }
     

@@ -23,6 +23,7 @@ import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.MirroredTypeException;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Elements;
+import javax.tools.Diagnostic;
 
 import top.niunaijun.blackreflection.annotation.BClass;
 import top.niunaijun.blackreflection.annotation.BConstructor;
@@ -75,7 +76,7 @@ public class BlackReflectionProcessor extends AbstractProcessor {
 
     @Override
     public SourceVersion getSupportedSourceVersion() {
-        return SourceVersion.RELEASE_8;
+        return SourceVersion.latestSupported();
     }
 
     @Override
@@ -116,14 +117,16 @@ public class BlackReflectionProcessor extends AbstractProcessor {
                 value.setRealMap(mRealMaps);
                 value.generateInterfaceCode().writeTo(mFiler);
             } catch (IOException e) {
-                e.printStackTrace();
+                mMessager.printMessage(Diagnostic.Kind.ERROR,
+                        "Failed to generate reflection interface: " + e.getMessage());
             }
         }
         for (BlackReflectionProxy value : mBlackReflectionProxies.values()) {
             try {
                 value.generateJavaCode().writeTo(mFiler);
             } catch (IOException e) {
-                e.printStackTrace();
+                mMessager.printMessage(Diagnostic.Kind.ERROR,
+                        "Failed to generate reflection proxy: " + e.getMessage());
             }
         }
         return true;

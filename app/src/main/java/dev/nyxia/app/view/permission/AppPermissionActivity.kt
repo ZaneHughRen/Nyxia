@@ -185,7 +185,7 @@ class AppPermissionActivity : BaseActivity() {
 
     private fun renderMediaHint(isolated: Boolean) = with(viewBinding) {
         mediaHintState.setText(
-            if (isolated) R.string.perm_media_hint else R.string.detail_perm_media_on
+            if (isolated) R.string.perm_media_hint else R.string.detail_perm_media_off
         )
     }
 }

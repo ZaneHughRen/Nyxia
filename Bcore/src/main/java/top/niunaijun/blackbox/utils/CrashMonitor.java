@@ -28,6 +28,46 @@ public class CrashMonitor {
     private static final String TAG = "CrashMonitor";
     private static boolean sIsInitialized = false;
     private static volatile Thread.UncaughtExceptionHandler sPrevUncaughtHandler;
+    private static Thread.UncaughtExceptionHandler sInstalledHandler;
+
+    static interface CrashEnvironment {
+        String currentPackageName();
+        String hostPackageName();
+        File crashLogDir();
+        void terminateGuestProcess();
+    }
+
+    private static volatile CrashEnvironment sEnvironment = new CrashEnvironment() {
+        @Override
+        public String currentPackageName() {
+            return getCurrentPackageName();
+        }
+
+        @Override
+        public String hostPackageName() {
+            try {
+                return BlackBoxCore.getHostPkg();
+            } catch (Throwable e) {
+                return null;
+            }
+        }
+
+        @Override
+        public File crashLogDir() {
+            try {
+                Context context = BlackBoxCore.getContext();
+                return context == null ? null : new File(context.getFilesDir(), "crash_logs");
+            } catch (Throwable e) {
+                return null;
+            }
+        }
+
+        @Override
+        public void terminateGuestProcess() {
+            android.os.Process.killProcess(android.os.Process.myPid());
+            System.exit(10);
+        }
+    };
     
     
     private static final AtomicInteger sTotalCrashes = new AtomicInteger(0);
@@ -135,21 +175,32 @@ public class CrashMonitor {
     }
     
     
-    private static void installGlobalCrashHandlers() {
+    static void installGlobalCrashHandlers() {
         try {
-            final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+            if (sInstalledHandler != null) {
+                return;
+            }
+            Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
             sPrevUncaughtHandler = prev;
-
-            Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            Thread.UncaughtExceptionHandler handler = new Thread.UncaughtExceptionHandler() {
                 @Override
                 public void uncaughtException(Thread thread, Throwable throwable) {
-                    handleCrash("JavaException", thread, throwable);
-
-                    // Never swallow guest-app crashes: swallowing leaves app in black-screen limbo.
-                    // Delegate to previous handler so Android can terminate process and log real crash.
                     try {
-                        String pkg = getCurrentPackageName();
-                        String hostPkg = BlackBoxCore.getHostPkg();
+                        try {
+                            handleCrash("JavaException", thread, throwable);
+                        } catch (Throwable ignored) {
+                        }
+
+                        // Never swallow guest-app crashes: swallowing leaves app in black-screen limbo.
+                        // Delegate to previous handler so Android can terminate process and log real crash.
+                        CrashEnvironment env = sEnvironment;
+                        String pkg = null;
+                        String hostPkg = null;
+                        try {
+                            pkg = env.currentPackageName();
+                            hostPkg = env.hostPackageName();
+                        } catch (Throwable ignored) {
+                        }
                         boolean isGuestApp = pkg != null && hostPkg != null && !hostPkg.equals(pkg);
                         if (isGuestApp) {
                             // Log full stack to logcat for debugging (file log may be hard to fetch).
@@ -159,30 +210,40 @@ public class CrashMonitor {
                             }
 
                             // Force terminate guest process to avoid black-screen limbo.
-                            android.os.Process.killProcess(android.os.Process.myPid());
-                            System.exit(10);
+                            try {
+                                env.terminateGuestProcess();
+                            } catch (Throwable ignored) {
+                            }
                         }
-                    } catch (Throwable ignored) {
-                        // Fall through to previous handler.
-                    }
-
-                    // Host process: keep previous behavior if we decide to recover later, but still
-                    // delegate to previous handler when present to avoid silent broken state.
-                    Thread.UncaughtExceptionHandler h = sPrevUncaughtHandler;
-                    if (h != null && h != this) {
-                        h.uncaughtException(thread, throwable);
-                        return;
+                    } finally {
+                        delegateUncaughtException(thread, throwable);
                     }
                 }
-            });
-            
-            
-            installSystemErrorHandler();
-            
-            Slog.d(TAG, "Global crash handlers installed");
-            
-        } catch (Exception e) {
-            Slog.w(TAG, "Failed to install global crash handlers: " + e.getMessage());
+            };
+            sInstalledHandler = handler;
+            Thread.setDefaultUncaughtExceptionHandler(handler);
+
+            try {
+                installSystemErrorHandler();
+                Slog.d(TAG, "Global crash handlers installed");
+            } catch (Throwable ignored) {
+            }
+        } catch (Throwable e) {
+            try {
+                Slog.w(TAG, "Failed to install global crash handlers: " + e.getMessage());
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void delegateUncaughtException(Thread thread, Throwable throwable) {
+        Thread.UncaughtExceptionHandler previous = sPrevUncaughtHandler;
+        if (previous == null || previous == sInstalledHandler) {
+            return;
+        }
+        try {
+            previous.uncaughtException(thread, throwable);
+        } catch (Throwable ignored) {
         }
     }
     
@@ -284,22 +345,24 @@ public class CrashMonitor {
             
             writeCrashLog(crashInfo);
             
-        } catch (Exception e) {
-            Slog.e(TAG, "Error handling crash: " + e.getMessage());
+        } catch (Throwable e) {
+            try {
+                Slog.e(TAG, "Error handling crash: " + e.getMessage());
+            } catch (Throwable ignored) {
+            }
         }
     }
     
     
     private static CrashInfo createCrashInfo(String crashType, Thread thread, Throwable throwable) {
         try {
-            String packageName = getCurrentPackageName();
+            String packageName = sEnvironment.currentPackageName();
             String errorMessage = throwable != null ? throwable.getMessage() : "Unknown error";
             String stackTrace = getStackTrace(throwable);
             
             return new CrashInfo(crashType, packageName, errorMessage, stackTrace, false);
             
-        } catch (Exception e) {
-            Slog.w(TAG, "Error creating crash info: " + e.getMessage());
+        } catch (Throwable e) {
             return new CrashInfo(crashType, "unknown", "Error creating crash info", "", false);
         }
     }
@@ -308,13 +371,13 @@ public class CrashMonitor {
     private static String getCurrentPackageName() {
         try {
             return BActivityThread.getAppPackageName();
-        } catch (Exception e) {
+        } catch (Throwable e) {
             try {
                 Context context = BlackBoxCore.getContext();
                 if (context != null) {
                     return context.getPackageName();
                 }
-            } catch (Exception ex) {
+            } catch (Throwable ex) {
                 
             }
             return "unknown";
@@ -366,10 +429,8 @@ public class CrashMonitor {
     
     private static void writeCrashLog(CrashInfo crashInfo) {
         try {
-            Context context = BlackBoxCore.getContext();
-            if (context == null) return;
-            
-            File logDir = new File(context.getFilesDir(), "crash_logs");
+            File logDir = sEnvironment.crashLogDir();
+            if (logDir == null) return;
             if (!logDir.exists()) {
                 logDir.mkdirs();
             }
@@ -391,8 +452,11 @@ public class CrashMonitor {
             
             Slog.d(TAG, "Crash log written to: " + logFile.getAbsolutePath());
             
-        } catch (Exception e) {
-            Slog.w(TAG, "Failed to write crash log: " + e.getMessage());
+        } catch (Throwable e) {
+            try {
+                Slog.w(TAG, "Failed to write crash log: " + e.getMessage());
+            } catch (Throwable ignored) {
+            }
         }
     }
     

@@ -257,7 +257,7 @@ class SettingFragment : PreferenceFragmentCompat() {
                         val cleared = withContext(Dispatchers.IO) {
                             val sharedLogs = File(context.cacheDir, "shared_logs")
                             val removedExports = sharedLogs.listFiles().orEmpty()
-                                .filter { it.name.startsWith("nyxia_log_") && it.extension == "txt" }
+                                .filter { it.isExportedLog() }
                                 .all { it.delete() }
                             LogHistory.clear(context.cacheDir) && removedExports
                         }
@@ -271,8 +271,10 @@ class SettingFragment : PreferenceFragmentCompat() {
         }
     }
 
+    private fun File.isExportedLog(): Boolean = name.startsWith("nyxia_log_") && extension == "txt"
+
     private fun recentLogs(dir: File): List<File> = dir.listFiles().orEmpty()
-        .filter { it.name.startsWith("nyxia_log_") && it.extension == "txt" && it.length() > 0 }
+        .filter { it.isExportedLog() && it.length() > 0 }
         .sortedByDescending { it.lastModified() }
 
     private fun sendLog(pref: Preference, dir: File, previous: File? = null) {

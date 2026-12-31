@@ -21,7 +21,10 @@ import android.provider.OpenableColumns;
 import android.text.TextUtils;
 
 import java.io.File;
+import java.io.FilterInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -701,11 +704,15 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 boolean isApks = displayName != null && displayName.toLowerCase().endsWith(".apks");
                 String suffix = isApks ? ".apks" : ".apk";
                 stagedFile = new File(BEnvironment.getCacheDir(), UUID.randomUUID().toString() + suffix);
-                InputStream inputStream = BlackBoxCore.getContext().getContentResolver().openInputStream(uri);
-                if (inputStream == null) {
-                    return result.installError("openInputStream returned null for uri: " + file);
+                long expectedSize = resolveOpenableSize(uri);
+                try (InputStream inputStream = BlackBoxCore.getContext().getContentResolver().openInputStream(uri)) {
+                    if (inputStream == null) {
+                        return result.installError("openInputStream returned null for uri: " + file);
+                    }
+                    writeApkFile(inputStream, stagedFile, expectedSize);
+                } catch (IOException e) {
+                    return result.installError("Unable to stage APK: " + e.getMessage());
                 }
-                BzFileUtils.copyFile(inputStream, stagedFile);
             } else {
                 stagedFile = new File(file);
             }
@@ -857,6 +864,63 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         }
     }
 
+    private long resolveOpenableSize(Uri uri) {
+        if (uri == null) {
+            return -1;
+        }
+        try (Cursor cursor = BlackBoxCore.getContext()
+                .getContentResolver()
+                .query(uri, new String[]{OpenableColumns.SIZE}, null, null, null)) {
+            if (cursor == null || !cursor.moveToFirst()) {
+                return -1;
+            }
+            int index = cursor.getColumnIndex(OpenableColumns.SIZE);
+            if (index < 0 || cursor.isNull(index)) {
+                return -1;
+            }
+            return cursor.getLong(index);
+        } catch (Throwable ignored) {
+            return -1;
+        }
+    }
+
+    private static void writeApkFile(InputStream input, File target, long expectedSize) throws IOException {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new InterruptedIOException("Interrupted while writing APK");
+        }
+        InputStream checked = new FilterInputStream(input) {
+            @Override
+            public int read(byte[] b, int off, int len) throws IOException {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedIOException("Interrupted while writing APK");
+                }
+                int count = super.read(b, off, len);
+                if (count == 0) {
+                    throw new IOException("No progress reading APK");
+                }
+                return count;
+            }
+
+            @Override
+            public int read() throws IOException {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedIOException("Interrupted while writing APK");
+                }
+                return super.read();
+            }
+        };
+        BzFileUtils.writeToFile(checked, target);
+        if (Thread.currentThread().isInterrupted()) {
+            throw new InterruptedIOException("Interrupted while writing APK");
+        }
+        if (target.length() == 0) {
+            throw new IOException("Empty APK file");
+        }
+        if (expectedSize > 0 && target.length() < expectedSize) {
+            throw new IOException("Short APK write: " + target.length() + "/" + expectedSize);
+        }
+    }
+
     private static List<File> extractApksBundle(File apksFile, File outDir) throws Exception {
         ArrayList<File> extracted = new ArrayList<>();
         try (ZipFile zipFile = new ZipFile(apksFile)) {
@@ -877,11 +941,14 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 File outFile = uniqueApkFile(outDir, safeName);
                 try (InputStream inputStream = zipFile.getInputStream(entry)) {
                     if (inputStream == null) {
-                        continue;
+                        throw new IOException("Unable to read APK entry: " + name);
                     }
-                    BzFileUtils.copyFile(inputStream, outFile);
-                    extracted.add(outFile);
+                    writeApkFile(inputStream, outFile, entry.getSize());
+                } catch (IOException e) {
+                    BzFileUtils.deleteDir(outFile);
+                    throw e;
                 }
+                extracted.add(outFile);
             }
         }
         return extracted;

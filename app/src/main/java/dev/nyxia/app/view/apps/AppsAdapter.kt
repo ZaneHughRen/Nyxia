@@ -38,8 +38,6 @@ class AppsAdapter(
     class AppsVH(itemView: View, private val isFrozen: ((AppInfo) -> Boolean)?) :
         RVHolder<AppInfo>(itemView) {
         val binding = ItemAppBinding.bind(itemView)
-        private var currentIcon: Drawable? = null
-        private var isAttached = false
 
         init {
             try {
@@ -62,8 +60,6 @@ class AppsAdapter(
                     false
                 }
                 binding.iconBadge.visibility = if (frozen) View.VISIBLE else View.GONE
-
-                isAttached = true
             } catch (e: Exception) {
                 Log.e(TAG, "Error setting content for ${item.packageName}: ${e.message}")
                 setSafeDefaults()
@@ -77,16 +73,13 @@ class AppsAdapter(
                     val roundedIcon = if (optimizedIcon is SquircleIconDrawable) optimizedIcon
                         else SquircleIconDrawable(optimizedIcon)
                     binding.icon.setImageDrawable(roundedIcon)
-                    currentIcon = roundedIcon
                 } else {
                     val fallback = SquircleIconDrawable(createDefaultIcon())
                     binding.icon.setImageDrawable(fallback)
-                    currentIcon = fallback
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to set icon for $packageName: ${e.message}")
                 binding.icon.setImageDrawable(SquircleIconDrawable(createDefaultIcon()))
-                currentIcon = null
             }
         }
 

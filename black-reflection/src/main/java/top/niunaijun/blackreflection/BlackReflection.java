@@ -5,9 +5,8 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 import top.niunaijun.blackreflection.annotation.BClass;
 import top.niunaijun.blackreflection.annotation.BClassName;
@@ -28,14 +27,8 @@ import top.niunaijun.blackreflection.utils.Reflector;
 public class BlackReflection {
     public static boolean DEBUG = false;
     public static boolean CACHE = false;
-    private static final Map<Class<?>, Object> sProxyCache = new HashMap<>();
-    private static final Map<Class<?>, Object> sProxyWithExceptionCache = new HashMap<>();
-
-    
-    private static final WeakHashMap<Object, Map<Class<?>, Object>> sCallerProxyCache = new WeakHashMap<>();
-
-
-
+    private static final ConcurrentMap<Class<?>, Object> sProxyCache = new ConcurrentHashMap<>();
+    private static final ConcurrentMap<Class<?>, Object> sProxyWithExceptionCache = new ConcurrentHashMap<>();
 
 
     public static <T> T create(Class<T> clazz, final Object caller, boolean withException) {
@@ -158,10 +151,11 @@ public class BlackReflection {
             });
 
             if (caller == null) {
-                if (withException) {
-                    sProxyWithExceptionCache.put(clazz, o);
-                } else {
-                    sProxyCache.put(clazz, o);
+                ConcurrentMap<Class<?>, Object> cache = withException
+                        ? sProxyWithExceptionCache : sProxyCache;
+                Object existing = cache.putIfAbsent(clazz, o);
+                if (existing != null) {
+                    return (T) existing;
                 }
             }
             return (T) o;

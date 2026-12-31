@@ -790,7 +790,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             if (GuestPermission.isGuestPackageCheck(args)) {
                 return GuestPermission.check(who, method, args, 1);
             }
-            Integer denied = denyIfUserBlocked(permission);
+            Integer denied = denyIfUserBlocked(permission, args);
             if (denied != null) {
                 return denied;
             }
@@ -827,7 +827,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             if (GuestPermission.isGuestPackageCheck(args)) {
                 return GuestPermission.check(who, method, args, 1);
             }
-            Integer denied = denyIfUserBlocked(permission);
+            Integer denied = denyIfUserBlocked(permission, args);
             if (denied != null) {
                 return denied;
             }
@@ -952,17 +952,28 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         return null;
     }
 
+    /** 只有已绑定 guest 查自己包/当前用户时，才按 guest 包查用户禁用开关。 */
+    private static boolean isGuestSelfPermissionCheck(Object[] args) {
+        if (BActivityThread.getAppConfig() == null || args == null || args.length < 2) return false;
+        String guest = BActivityThread.getAppPackageName();
+        if (guest == null || !guest.equals(args[1])) return false;
+        if (args.length < 3) return true;
+        Object last = args[args.length - 1];
+        return Integer.valueOf(BActivityThread.getUserId()).equals(last)
+                || Integer.valueOf(BlackBoxCore.getHostUserId()).equals(last);
+    }
+
     /** 用户关了该权限组时返回 DENIED，否则 null（继续走原放行逻辑）。 */
-    private static Integer denyIfUserBlocked(String permission) {
+    private static Integer denyIfUserBlocked(String permission, Object[] args) {
         if (AppPermissionStore.isVisualRead(permission)) {
             return AppPermissionStore.canReadDeviceMedia(BActivityThread.getAppPackageName(), BActivityThread.getUserId())
                     ? null : PackageManager.PERMISSION_GRANTED;
         }
         String group = permissionToGroup(permission);
-        if (group == null) return null;
+        if (group == null || !isGuestSelfPermissionCheck(args)) return null;
         try {
-            String pkg = top.niunaijun.blackbox.BlackBoxCore.get().getCurrentAppPackage();
-            if (!top.niunaijun.blackbox.entity.pm.AppPermissionStore.isAllowed(pkg, group)) {
+            String pkg = BActivityThread.getAppPackageName();
+            if (!AppPermissionStore.isAllowed(pkg, group)) {
                 Slog.d(TAG, "Permission " + permission + " group=" + group + " DENIED by user");
                 return android.content.pm.PackageManager.PERMISSION_DENIED;
             }

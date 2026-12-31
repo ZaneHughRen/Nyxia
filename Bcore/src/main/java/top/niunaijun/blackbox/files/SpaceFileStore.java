@@ -153,7 +153,15 @@ public final class SpaceFileStore {
             }
             String relative = path.isEmpty() ? name : path + "/" + name;
             if (recursive && child.isDirectory()) {
-                if (depth < MAX_DEPTH) scan(child, relative, depth + 1, true, entries);
+                if (depth < MAX_DEPTH) {
+                    try {
+                        scan(child, relative, depth + 1, true, entries);
+                    } catch (java.io.InterruptedIOException interrupted) {
+                        throw interrupted;
+                    } catch (IOException ignored) {
+                        // A directory may disappear or be unreadable while we scan.
+                    }
+                }
             } else if (child.isDirectory() || child.isFile()) {
                 entries.add(new Entry(child, relative));
             }
@@ -283,16 +291,23 @@ public final class SpaceFileStore {
     }
 
     public File importFile(String relativeDir, String displayName, InputStream input) throws IOException {
-        File dir = ensureDirectory(relativeDir);
-        String name = displayName == null ? "" : displayName.replaceAll("[\\p{Cc}/\\\\:*?\"<>|]", "_")
-                .trim().replaceFirst("^[.\\s]+", "");
-        if (name.isEmpty()) name = "file";
-        if (!allowed(dir, name)) name = "_" + name;
-        int dot = name.lastIndexOf('.');
-        String base = dot < 0 ? name : name.substring(0, dot);
-        String suffix = dot < 0 ? "" : name.substring(dot);
-        File temp = File.createTempFile(".import-", ".tmp", dir);
+        File dir = resolve(relativeDir);
+        List<File> createdDirs = new ArrayList<>();
+        for (File probe = dir; probe != null && !probe.equals(root) && !probe.exists(); probe = probe.getParentFile()) {
+            createdDirs.add(probe);
+        }
+        File temp = null;
+        boolean imported = false;
         try {
+            dir = ensureDirectory(relativeDir);
+            String name = displayName == null ? "" : displayName.replaceAll("[\\p{Cc}/\\\\:*?\"<>|]", "_")
+                    .trim().replaceFirst("^[.\\s]+", "");
+            if (name.isEmpty()) name = "file";
+            if (!allowed(dir, name)) name = "_" + name;
+            int dot = name.lastIndexOf('.');
+            String base = dot < 0 ? name : name.substring(0, dot);
+            String suffix = dot < 0 ? "" : name.substring(dot);
+            temp = File.createTempFile(".import-", ".tmp", dir);
             checkPath(temp);
             try (FileOutputStream out = new FileOutputStream(temp)) {
                 transfer(input, out);
@@ -304,12 +319,23 @@ public final class SpaceFileStore {
                 if (isLink(target)) continue;
                 checkPath(target);
                 if (!target.createNewFile()) continue;
-                if (temp.renameTo(target)) return target;
+                if (temp.renameTo(target)) {
+                    imported = true;
+                    return target;
+                }
                 target.delete();
                 throw new IOException("Cannot finish import");
             }
         } finally {
-            if (dir.equals(dir.getCanonicalFile()) && temp.exists()) temp.delete();
+            try {
+                if (temp != null && dir.equals(dir.getCanonicalFile()) && temp.exists()) temp.delete();
+            } finally {
+                if (!imported) {
+                    for (File created : createdDirs) {
+                        if (created.isDirectory() && !created.delete()) break;
+                    }
+                }
+            }
         }
     }
 

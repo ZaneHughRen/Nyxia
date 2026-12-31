@@ -1,10 +1,17 @@
 package dev.nyxia.app.view.apps
 
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.viewModelScope
 import dev.nyxia.app.bean.AppInfo
 import dev.nyxia.app.data.AppsRepository
 import dev.nyxia.app.view.base.BaseViewModel
 import android.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 class AppsViewModel(private val repo: AppsRepository) : BaseViewModel() {
@@ -18,6 +25,8 @@ class AppsViewModel(private val repo: AppsRepository) : BaseViewModel() {
     
     val updateSortLiveData = MutableLiveData<Boolean>()
 
+    private var retryJob: Job? = null
+
     fun getInstalledApps(userId: Int) {
         launchOnUI {
             repo.getVmInstallList(userId, appsLiveData)
@@ -26,27 +35,23 @@ class AppsViewModel(private val repo: AppsRepository) : BaseViewModel() {
     
     
     fun getInstalledAppsWithRetry(userId: Int, maxRetries: Int = 3) {
-        var retryCount = 0
-        
-        fun attemptLoad() {
-            launchOnUI {
-                repo.getVmInstallList(userId, appsLiveData)
-                
-                
-                val currentApps = appsLiveData.value
-                if ((currentApps == null || currentApps.isEmpty()) && retryCount < maxRetries) {
-                    retryCount++
-                    Log.d("AppsViewModel", "No apps loaded, retrying... (${retryCount}/${maxRetries})")
-                    
-                    
-                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                        attemptLoad()
-                    }, 1000) 
+        // viewModelScope launches on the main thread, so concurrent callers (including the
+        // service-ready callback) are serialized here and only one load loop runs.
+        viewModelScope.launch {
+            retryJob?.cancelAndJoin()
+            retryJob = coroutineContext[Job]
+            var retryCount = 0
+            while (true) {
+                withContext(Dispatchers.IO) {
+                    repo.getVmInstallList(userId, appsLiveData)
                 }
+                // Back on main after the repo's postValue has been delivered.
+                if (!appsLiveData.value.isNullOrEmpty() || retryCount >= maxRetries) break
+                retryCount++
+                Log.d("AppsViewModel", "No apps loaded, retrying... ($retryCount/$maxRetries)")
+                delay(1000)
             }
         }
-        
-        attemptLoad()
     }
 
     fun install(source: String, userID: Int) {

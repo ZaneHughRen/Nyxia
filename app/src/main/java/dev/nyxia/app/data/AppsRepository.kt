@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.lifecycle.MutableLiveData
 import java.io.File
 import top.niunaijun.blackbox.BlackBoxCore
+import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackbox.utils.AbiUtils
 import dev.nyxia.app.R
 import dev.nyxia.app.app.AppManager
@@ -499,26 +500,54 @@ class AppsRepository {
     private fun scanUser() {
         try {
             val blackBoxCore = BlackBoxCore.get()
-            val userList = blackBoxCore.users
+            val packageManager = BlackBoxCore.getBPackageManager()
+            val attempted = mutableSetOf<Int>()
+            while (true) {
+                val userList = blackBoxCore.users
+                if (userList.isEmpty()) return
 
-            if (userList.isEmpty()) {
-                return
-            }
+                val id = userList.maxOf { it.id }
+                if (id <= 0 || !attempted.add(id)) return
+                if (hasUserContent(id)) return
+                val remark = AppManager.mRemarkSharedPreferences.getString("Remark$id", null)
+                if (!remark.isNullOrBlank()) return
 
-            val id = userList.last().id
+                val installedApps = try {
+                    blackBoxCore.getInstalledApplications(0, id)
+                } catch (e: Exception) {
+                    Log.w(TAG, "scanUser: failed to query apps for space $id, keeping it: ${e.message}")
+                    return
+                }
+                if (!packageManager.isServiceHealthy) {
+                    Log.w(TAG, "scanUser: package service unhealthy while checking space $id, keeping it")
+                    return
+                }
+                if (installedApps.isNotEmpty()) return
 
-            if (blackBoxCore.getInstalledApplications(0, id).isEmpty()) {
                 blackBoxCore.deleteUser(id)
+                if (blackBoxCore.users.any { it.id == id }) {
+                    Log.w(TAG, "scanUser: failed to delete empty space $id")
+                    return
+                }
                 AppManager.mRemarkSharedPreferences.edit().apply {
                     remove("Remark$id")
                     remove("AppList$id")
                     apply()
                 }
-                scanUser()
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in scanUser: ${e.message}")
         }
+    }
+
+    private fun hasUserContent(userId: Int): Boolean {
+        return directoryHasChildren(BEnvironment.getExternalUserDir(userId)) ||
+                directoryHasChildren(BEnvironment.getUserDir(userId))
+    }
+
+    private fun directoryHasChildren(root: File): Boolean {
+        if (!root.exists()) return false
+        return root.listFiles()?.isNotEmpty() ?: true
     }
 
     

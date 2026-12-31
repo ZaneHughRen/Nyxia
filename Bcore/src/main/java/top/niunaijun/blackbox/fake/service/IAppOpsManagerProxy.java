@@ -7,6 +7,9 @@ import android.os.IBinder;
 import java.lang.reflect.Method;
 
 import black.android.app.BRAppOpsManager;
+import black.android.content.AttributionSourceStateContext;
+import black.android.content.BRAttributionSource;
+import black.android.content.BRAttributionSourceState;
 import black.android.os.BRServiceManager;
 import black.com.android.internal.app.BRIAppOpsServiceStub;
 import top.niunaijun.blackbox.BlackBoxCore;
@@ -61,7 +64,9 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
                 return method.getReturnType().getConstructor(int.class, int.class, String.class, String.class)
                         .newInstance(AppOpsManager.MODE_ALLOWED, args[0], null, BlackBoxCore.getHostPkg());
             }
-            if (!isVisualOp(op) && !AppPermissionStore.isAllowed(currentPkg(args), AppPermissionStore.CAMERA)) {
+            String selfPkg = guestSelfPkg(args);
+            if (!isVisualOp(op) && selfPkg != null
+                    && !AppPermissionStore.isAllowed(selfPkg, AppPermissionStore.CAMERA)) {
                 return method.getReturnType().getConstructor(int.class, int.class, String.class, String.class)
                         .newInstance(AppOpsManager.MODE_IGNORED, args[0], null, BlackBoxCore.getHostPkg());
             }
@@ -94,7 +99,8 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
                     return AppOpsManager.MODE_ALLOWED;
                 }
                 String group = AppOpsGroupMapper.groupForOpName(name);
-                if (group != null && !AppPermissionStore.isAllowed(currentPkg(args), group)) {
+                String selfPkg = group == null ? null : guestSelfPkg(args);
+                if (selfPkg != null && !AppPermissionStore.isAllowed(selfPkg, group)) {
                     Slog.d(TAG, "AppOps invoke: " + methodName + " op=" + args[opIdx]
                             + " group=" + group + " DENIED by user");
                     return AppOpsManager.MODE_IGNORED;
@@ -322,14 +328,42 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         return null;
     }
 
-    /** 当前访客包名（用于查权限开关）。 */
-    private static String currentPkg(Object[] args) {
+    /** 只有已绑定 guest 显式带自己的虚拟 UID 和包名（或同身份的 AttributionSource）才返回 guest 包名，其余返回 null。 */
+    private static String guestSelfPkg(Object[] args) {
         try {
-            String pkg = BlackBoxCore.get().getCurrentAppPackage();
-            if (pkg != null && !pkg.isEmpty()) return pkg;
+            if (BActivityThread.getAppConfig() == null || args == null) return null;
+            String guest = BActivityThread.getAppPackageName();
+            int uid = BActivityThread.getBUid();
+            if (guest == null || guest.isEmpty()) return null;
+            boolean uidMatched = false;
+            boolean pkgMatched = false;
+            for (Object arg : args) {
+                if (arg instanceof Integer) {
+                    int value = (Integer) arg;
+                    if (value == uid) uidMatched = true;
+                    else if (value >= 10000) return null;
+                } else if (arg instanceof String) {
+                    if (guest.equals(arg)) pkgMatched = true;
+                } else if (arg != null && arg.getClass().getName().contains("AttributionSource")) {
+                    if (isGuestAttribution(arg, guest, uid)) return guest;
+                }
+            }
+            return uidMatched && pkgMatched ? guest : null;
         } catch (Throwable ignored) {
+            return null;
         }
-        return null;
+    }
+
+    private static boolean isGuestAttribution(Object arg, String guest, int uid) {
+        try {
+            if (BRAttributionSource.get(arg)._check_mAttributionSourceState() == null) return false;
+            Object state = BRAttributionSource.get(arg).mAttributionSourceState();
+            AttributionSourceStateContext context = BRAttributionSourceState.get(state);
+            Integer sourceUid = context.uid();
+            return sourceUid != null && sourceUid == uid && guest.equals(context.packageName());
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /**
@@ -341,7 +375,8 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
             if (idx == null) return null;
             String group = AppOpsGroupMapper.groupForOp((int) args[idx]);
             if (group == null) return null;
-            if (!AppPermissionStore.isAllowed(currentPkg(args), group)) {
+            String selfPkg = guestSelfPkg(args);
+            if (selfPkg != null && !AppPermissionStore.isAllowed(selfPkg, group)) {
                 Slog.d(TAG, "AppOps: op=" + args[idx] + " group=" + group + " DENIED by user");
                 return AppOpsManager.MODE_IGNORED;
             }

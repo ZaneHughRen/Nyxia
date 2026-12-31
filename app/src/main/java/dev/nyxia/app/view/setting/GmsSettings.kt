@@ -28,6 +28,8 @@ internal fun SettingFragment.showGmsSettings() {
                     user.id to installed
                 }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             toast(R.string.error_title)
             return@launch
@@ -81,6 +83,8 @@ private fun SettingFragment.changeGms(row: Preference, id: Int, enable: Boolean)
                 }
             }
             toast(result)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             toast(failure)
         } finally {

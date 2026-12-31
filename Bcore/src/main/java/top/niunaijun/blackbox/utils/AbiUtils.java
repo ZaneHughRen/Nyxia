@@ -2,9 +2,7 @@ package top.niunaijun.blackbox.utils;
 
 import java.io.File;
 import java.util.Enumeration;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -14,23 +12,17 @@ import top.niunaijun.blackbox.BlackBoxCore;
 
 public class AbiUtils {
     private final Set<String> mLibs = new HashSet<>();
-    private static final Map<File, AbiUtils> sAbiUtilsMap = new HashMap<>();
 
     public static boolean isSupport(File apkFile) {
-        AbiUtils abiUtils = sAbiUtilsMap.get(apkFile);
-        if (abiUtils == null) {
-            abiUtils = new AbiUtils(apkFile);
-            sAbiUtilsMap.put(apkFile, abiUtils);
-        }
+        return isSupport(apkFile, BlackBoxCore.is64Bit());
+    }
+
+    static boolean isSupport(File apkFile, boolean is64Bit) {
+        AbiUtils abiUtils = new AbiUtils(apkFile);
         if (abiUtils.isEmptyAib()) {
             return true;
         }
-
-        if (BlackBoxCore.is64Bit()) {
-            return abiUtils.is64Bit();
-        } else {
-            return abiUtils.is32Bit();
-        }
+        return is64Bit ? abiUtils.is64Bit() : abiUtils.is32Bit();
     }
 
     public AbiUtils(File apkFile) {

@@ -4,13 +4,14 @@ import android.util.Log;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 import top.niunaijun.blackbox.core.env.BEnvironment;
-import top.niunaijun.blackbox.utils.BzFileUtils;
 
 /**
  * 每个访客应用的权限开关存储。
@@ -62,6 +63,7 @@ public class AppPermissionStore {
 
     private static JSONObject sCache;
     private static long sCacheMtime = -1;
+    private static long sCacheLength = -1;
     private static final Object sLock = new Object();
 
     private static File file() {
@@ -77,24 +79,51 @@ public class AppPermissionStore {
 
     private static void reloadIfNeededLocked() {
         File f = file();
-        long mtime = f.exists() ? f.lastModified() : -1;
-        if (mtime == sCacheMtime && sCache != null) {
+        boolean exists = f.exists();
+        long mtime = exists ? f.lastModified() : -1;
+        long length = exists ? f.length() : -1;
+        if (sCache != null && mtime == sCacheMtime && length == sCacheLength) {
             return;
         }
-        sCacheMtime = mtime;
-        sCache = new JSONObject();
-        if (!f.exists()) {
+        if (!exists) {
+            sCache = new JSONObject();
+            sCacheMtime = -1;
+            sCacheLength = -1;
             return;
         }
-        try (FileInputStream in = new FileInputStream(f)) {
-            byte[] buf = new byte[(int) f.length()];
-            int read = in.read(buf);
-            if (read > 0) {
-                sCache = new JSONObject(new String(buf, 0, read, StandardCharsets.UTF_8));
-            }
+        if (f.isFile() && length == 0) {
+            sCache = new JSONObject();
+            sCacheMtime = mtime;
+            sCacheLength = 0;
+            return;
+        }
+        try {
+            byte[] bytes = readAll(f);
+            JSONObject parsed = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+            sCache = parsed;
+            sCacheMtime = mtime;
+            sCacheLength = length;
         } catch (Exception e) {
             Log.w(TAG, "reload failed: " + e.getMessage());
-            sCache = new JSONObject();
+            // 保留最后有效快照，不把损坏文件解析成空权限；记住该版本避免重复解析，
+            // 文件被修复（原子替换后 mtime/长度变化）会再次重载。
+            if (sCache == null) {
+                sCache = new JSONObject();
+            }
+            sCacheMtime = mtime;
+            sCacheLength = length;
+        }
+    }
+
+    private static byte[] readAll(File f) throws Exception {
+        try (InputStream in = new FileInputStream(f);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            return out.toByteArray();
         }
     }
 
@@ -125,12 +154,12 @@ public class AppPermissionStore {
         synchronized (sLock) {
             reloadIfNeededLocked();
             try {
-                JSONObject perms = sCache.has(packageName)
-                        ? sCache.getJSONObject(packageName) : new JSONObject();
+                JSONObject updated = new JSONObject(sCache.toString());
+                JSONObject perms = updated.has(packageName)
+                        ? updated.getJSONObject(packageName) : new JSONObject();
                 perms.put(group, allowed);
-                sCache.put(packageName, perms);
-                saveLocked();
-                sCacheMtime = file().lastModified();
+                updated.put(packageName, perms);
+                saveLocked(updated);
             } catch (Exception e) {
                 Log.w(TAG, "setAllowed failed: " + e.getMessage());
             }
@@ -149,11 +178,37 @@ public class AppPermissionStore {
         }
     }
 
-    private static void saveLocked() {
-        try (FileOutputStream out = new FileOutputStream(file())) {
-            out.write(sCache.toString().getBytes(StandardCharsets.UTF_8));
+    private static void saveLocked(JSONObject snapshot) {
+        File target = file();
+        File dir = target.getParentFile();
+        if (dir == null || (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory())) {
+            Log.w(TAG, "save failed: no parent directory");
+            return;
+        }
+        File tmp = null;
+        try {
+            tmp = File.createTempFile(target.getName() + ".", ".tmp", dir);
+            byte[] data = snapshot.toString().getBytes(StandardCharsets.UTF_8);
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(data);
+                out.flush();
+                out.getFD().sync();
+            }
+            if (!tmp.renameTo(target)) {
+                Log.w(TAG, "save failed: rename failed");
+                return;
+            }
+            tmp = null;
+            sCache = snapshot;
+            sCacheMtime = target.lastModified();
+            sCacheLength = target.length();
         } catch (Exception e) {
             Log.w(TAG, "save failed: " + e.getMessage());
+        } finally {
+            if (tmp != null && tmp.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+            }
         }
     }
 }

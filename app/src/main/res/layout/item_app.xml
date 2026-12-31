@@ -23,6 +23,7 @@
                 android:id="@+id/icon"
                 android:layout_width="56dp"
                 android:layout_height="56dp"
+                android:contentDescription="@null"
                 android:scaleType="centerCrop" />
 
         <ImageView
@@ -32,6 +33,7 @@
                 android:layout_gravity="bottom|end"
                 android:background="@drawable/grid_frozen_dot"
                 android:backgroundTint="?attr/nxSurface"
+                android:contentDescription="@string/apps_sheet_frozen"
                 android:padding="4dp"
                 android:src="@drawable/nx_snow"
                 app:tint="?attr/nxTint"

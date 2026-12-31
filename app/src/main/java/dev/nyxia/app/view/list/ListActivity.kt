@@ -75,7 +75,6 @@ class ListActivity : BaseActivity() {
             listAdapter.submit(appList, viewBinding.listSearch.text.toString())
             // The APK picker remains available even when there are no installed apps.
             viewBinding.stateView.showContent()
-            if (appList.isNotEmpty()) viewModel.previewInstalledList()
         }
         viewModel.getInstallAppList(intent.getIntExtra("userID", 0))
     }

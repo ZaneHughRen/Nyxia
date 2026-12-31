@@ -20,7 +20,6 @@ import dev.nyxia.app.view.files.SpaceFilesActivity
 import dev.nyxia.app.view.spoof.DeviceSpoofingActivity
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.viewpager2.widget.ViewPager2
 import com.afollestad.materialdialogs.MaterialDialog
@@ -68,6 +67,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
     private val styledHeader get() = isNativeStyle || isTaperStyle
     private var expandedSlotHeight = 0
     private var homeCollapseAnimator: ValueAnimator? = null
+    private var destroyed = false
 
     companion object {
         private const val TAG = "MainActivity"
@@ -123,6 +123,13 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean("headerCollapsed", headerCollapsed)
+    }
+
+    override fun onDestroy() {
+        destroyed = true
+        homeCollapseAnimator?.cancel()
+        homeCollapseAnimator = null
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -298,20 +305,6 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             Log.e(TAG, "Error checking VPN permission: ${e.message}")
         }
     }
-
-    private val vpnPermissionResult =
-            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                try {
-                    if (result.resultCode == RESULT_OK) {
-                        Log.d(TAG, "VPN permission granted!")
-                        
-                    } else {
-                        Log.w(TAG, "VPN permission denied by user")
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error handling VPN permission result: ${e.message}")
-                }
-            }
 
     private fun showErrorDialog(message: String) {
         try {
@@ -664,11 +657,11 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             interpolator = NyxiaMotion.settle
             addUpdateListener {
                 val offset = it.animatedValue as Int
-                if (offset != homeCollapse) applyHomeCollapse(offset)
+                if (!destroyed && offset != homeCollapse) applyHomeCollapse(offset)
             }
             addListener(object : android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: android.animation.Animator) {
-                    if (target != range || homeCollapse != range) return
+                    if (destroyed || target != range || homeCollapse != range) return
                     val capsule = viewBinding.homeContext
                     capsule.scaleX = 0.95f
                     capsule.scaleY = 0.95f

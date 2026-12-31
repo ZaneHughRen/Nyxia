@@ -52,6 +52,7 @@
                             android:id="@+id/app_icon"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
+                            android:contentDescription="@null"
                             android:scaleType="centerCrop"
                             tools:src="@drawable/nyxia_mark" />
 
@@ -119,10 +120,12 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_pin" />
 
                     <TextView
                             style="@style/DetailRowTitle"
+                            android:labelFor="@id/switch_location"
                             android:text="@string/perm_group_location" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -138,10 +141,12 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_cam" />
 
                     <TextView
                             style="@style/DetailRowTitle"
+                            android:labelFor="@id/switch_camera"
                             android:text="@string/perm_group_camera" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -157,10 +162,12 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_mic" />
 
                     <TextView
                             style="@style/DetailRowTitle"
+                            android:labelFor="@id/switch_microphone"
                             android:text="@string/perm_group_microphone" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -176,10 +183,12 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_bell" />
 
                     <TextView
                             style="@style/DetailRowTitle"
+                            android:labelFor="@id/switch_notification"
                             android:text="@string/perm_group_notification" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -195,10 +204,12 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_copy" />
 
                     <TextView
                             style="@style/DetailRowTitle"
+                            android:labelFor="@id/switch_clipboard"
                             android:text="@string/perm_group_clipboard" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -214,10 +225,12 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_folder" />
 
                     <TextView
                             style="@style/DetailRowTitle"
+                            android:labelFor="@id/switch_storage_write"
                             android:text="@string/perm_group_storage_write" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -249,10 +262,12 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_image" />
 
                     <TextView
                             style="@style/DetailRowTitle"
+                            android:labelFor="@id/switch_media"
                             android:text="@string/perm_group_media" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial

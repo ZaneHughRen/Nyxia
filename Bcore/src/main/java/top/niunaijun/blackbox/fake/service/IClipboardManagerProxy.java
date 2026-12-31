@@ -9,8 +9,6 @@ import black.android.os.BRServiceManager;
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
-import top.niunaijun.blackbox.fake.hook.MethodHook;
-import top.niunaijun.blackbox.fake.hook.ProxyMethod;
 import top.niunaijun.blackbox.entity.pm.AppPermissionStore;
 import top.niunaijun.blackbox.utils.Slog;
 
@@ -40,10 +38,10 @@ public class IClipboardManagerProxy extends BinderInvocationStub {
             return null;
         }
         try {
-            return top.niunaijun.blackbox.utils.Reflector
-                    .on("android.content.IClipboard$Stub")
-                    .call("asInterface", binder);
-        } catch (Exception e) {
+            Class<?> stub = Class.forName("android.content.IClipboard$Stub");
+            Method asInterface = stub.getMethod("asInterface", IBinder.class);
+            return asInterface.invoke(null, binder);
+        } catch (Throwable e) {
             Slog.e(TAG, "IClipboard asInterface failed", e);
             return null;
         }
@@ -51,11 +49,37 @@ public class IClipboardManagerProxy extends BinderInvocationStub {
 
     @Override
     protected void inject(Object baseInvocation, Object proxyInvocation) {
+        replaceSystemService(Context.CLIPBOARD_SERVICE);
     }
 
     @Override
     public boolean isBadEnv() {
         return false;
+    }
+
+    @Override
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        if (isClipboardMethod(method.getName())
+                && BlackBoxCore.get().isBlackProcess()
+                && !isClipboardAllowed()) {
+            Slog.d(TAG, "Clipboard: blocked " + method.getName());
+            if (method.getReturnType() == boolean.class) {
+                return false;
+            }
+            if (method.getReturnType() == int.class) {
+                return 0;
+            }
+            return null;
+        }
+        return super.invoke(proxy, method, args);
+    }
+
+    private static boolean isClipboardMethod(String name) {
+        return name.startsWith("getPrimaryClip")
+                || name.startsWith("setPrimaryClip")
+                || name.startsWith("clearPrimaryClip")
+                || name.startsWith("hasPrimaryClip")
+                || name.startsWith("hasClipboardText");
     }
 
     /** 全局共享开关（设置页）。默认 true。宿主 app 写，guest 进程读（MULTI_PROCESS）。 */
@@ -76,84 +100,13 @@ public class IClipboardManagerProxy extends BinderInvocationStub {
             return false;
         }
         try {
-            String pkg = BlackBoxCore.get().getCurrentAppPackage();
+            String pkg = BActivityThread.getAppPackageName();
+            if (pkg == null) {
+                pkg = BlackBoxCore.get().getCurrentAppPackage();
+            }
             return AppPermissionStore.isAllowed(pkg, AppPermissionStore.CLIPBOARD);
         } catch (Throwable t) {
             return true;
-        }
-    }
-
-    private static boolean isWriteMethod(String name) {
-        return name.equals("setPrimaryClip")
-                || name.equals("setPrimaryClipAsPackage")
-                || name.startsWith("setPrimaryClip");
-    }
-
-    @ProxyMethod("getPrimaryClip")
-    public static class GetPrimaryClip extends MethodHook {
-        @Override
-        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (!isClipboardAllowed()) {
-                Slog.d(TAG, "Clipboard: blocked read (not allowed)");
-                return null;
-            }
-            return method.invoke(who, args);
-        }
-    }
-
-    @ProxyMethod("getPrimaryClipCompat")
-    public static class GetPrimaryClipCompat extends MethodHook {
-        @Override
-        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (!isClipboardAllowed()) {
-                return null;
-            }
-            return method.invoke(who, args);
-        }
-    }
-
-    @ProxyMethod("setPrimaryClip")
-    public static class SetPrimaryClip extends MethodHook {
-        @Override
-        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (!isClipboardAllowed()) {
-                Slog.d(TAG, "Clipboard: blocked write (not allowed)");
-                return null;
-            }
-            return method.invoke(who, args);
-        }
-    }
-
-    @ProxyMethod("setPrimaryClipAsPackage")
-    public static class SetPrimaryClipAsPackage extends MethodHook {
-        @Override
-        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (!isClipboardAllowed()) {
-                return null;
-            }
-            return method.invoke(who, args);
-        }
-    }
-
-    @ProxyMethod("hasPrimaryClip")
-    public static class HasPrimaryClip extends MethodHook {
-        @Override
-        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (!isClipboardAllowed()) {
-                return false;
-            }
-            return method.invoke(who, args);
-        }
-    }
-
-    @ProxyMethod("getPrimaryClipDescription")
-    public static class GetPrimaryClipDescription extends MethodHook {
-        @Override
-        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (!isClipboardAllowed()) {
-                return null;
-            }
-            return method.invoke(who, args);
         }
     }
 }

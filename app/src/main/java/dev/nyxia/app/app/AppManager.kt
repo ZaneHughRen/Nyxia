@@ -53,19 +53,9 @@ object AppManager {
     fun doOnCreate(context: Context) {
         try {
             mBlackBoxLoader.doOnCreate(context)
-            initThirdService(context)
         } catch (e: Exception) {
             Log.e(TAG, "Error in doOnCreate: ${e.message}")
             
-        }
-    }
-
-    private fun initThirdService(context: Context) {
-        try {
-            
-            
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in initThirdService: ${e.message}")
         }
     }
 }

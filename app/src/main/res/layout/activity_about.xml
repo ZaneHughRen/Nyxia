@@ -93,6 +93,7 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_pen" />
 
                     <LinearLayout
@@ -112,6 +113,7 @@
 
                     <ImageView
                             style="@style/DetailRowArrow"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_go" />
                 </LinearLayout>
 
@@ -123,6 +125,7 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_box" />
 
                     <LinearLayout
@@ -142,6 +145,7 @@
 
                     <ImageView
                             style="@style/DetailRowArrow"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_go" />
                 </LinearLayout>
             </LinearLayout>
@@ -162,6 +166,7 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_grid" />
 
                     <LinearLayout
@@ -181,6 +186,7 @@
 
                     <ImageView
                             style="@style/DetailRowArrow"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_go" />
                 </LinearLayout>
 
@@ -192,6 +198,7 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_grid" />
 
                     <LinearLayout
@@ -211,6 +218,7 @@
 
                     <ImageView
                             style="@style/DetailRowArrow"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_go" />
                 </LinearLayout>
             </LinearLayout>
@@ -231,6 +239,7 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_stop" />
 
                     <LinearLayout
@@ -250,6 +259,7 @@
 
                     <ImageView
                             style="@style/DetailRowArrow"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_go" />
                 </LinearLayout>
 
@@ -261,6 +271,7 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_link" />
 
                     <LinearLayout
@@ -280,6 +291,7 @@
 
                     <ImageView
                             style="@style/DetailRowArrow"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_go" />
                 </LinearLayout>
             </LinearLayout>
@@ -300,6 +312,7 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_shuffle" />
 
                     <LinearLayout
@@ -319,6 +332,7 @@
 
                     <ImageView
                             style="@style/DetailRowArrow"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_go" />
                 </LinearLayout>
 
@@ -330,6 +344,7 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_shuffle" />
 
                     <LinearLayout
@@ -349,6 +364,7 @@
 
                     <ImageView
                             style="@style/DetailRowArrow"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_go" />
                 </LinearLayout>
             </LinearLayout>
@@ -374,6 +390,7 @@
 
                     <ImageView
                             style="@style/DetailRowIcon"
+                            android:contentDescription="@null"
                             android:src="@drawable/nx_info" />
 
                     <LinearLayout

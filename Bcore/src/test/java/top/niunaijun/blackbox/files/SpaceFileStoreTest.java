@@ -100,6 +100,15 @@ public final class SpaceFileStoreTest {
             Files.delete(root.resolve("in"));
             System.out.println("PASS streaming, names, collisions, failure cleanup, file-only deletion");
 
+            SpaceFileStore cleanup = new SpaceFileStore(temp.resolve("cleanup").toFile());
+            reject(() -> cleanup.importFile("new/sub", "partial", new InputStream() {
+                @Override public int read() throws IOException { throw new IOException("interrupted"); }
+            }));
+            check(!cleanup.root().toPath().resolve("new").toFile().exists(), "created folder rollback");
+            File kept = cleanup.importFile("fresh/dir", "keep.txt", new ByteArrayInputStream(bytes));
+            check(kept.isFile() && kept.length() == bytes.length, "created folders kept on success");
+            System.out.println("PASS failed import removes created folders");
+
             Path outside = Files.createDirectory(temp.resolve("outside"));
             Files.write(outside.resolve("keep"), bytes);
             try {
@@ -122,6 +131,24 @@ public final class SpaceFileStoreTest {
                 reject(() -> store.delete("tree"));
                 check(Arrays.equals(bytes, Files.readAllBytes(outside.resolve("keep"))) && outside.toFile().list().length == 1, "outside intact");
                 System.out.println("PASS symlink isolation and cycles");
+            }
+            SpaceFileStore partial = new SpaceFileStore(temp.resolve("partial").toFile());
+            Path partialRoot = partial.root().toPath();
+            Files.write(partialRoot.resolve("visible.txt"), bytes);
+            Path locked = Files.createDirectory(partialRoot.resolve("locked"));
+            Files.write(locked.resolve("hidden.txt"), bytes);
+            boolean lockedOut = locked.toFile().setReadable(false, false) && locked.toFile().listFiles() == null;
+            try {
+                if (lockedOut) {
+                    check(partial.query(Category.ALL, "", SortOrder.NAME, 0).size() == 1, "skip unreadable folder");
+                    check(partial.query(Category.ALL, "hidden", SortOrder.NAME, 0).isEmpty(), "unreadable contents hidden");
+                    reject(() -> partial.listDirectory("locked"));
+                    System.out.println("PASS unreadable subdirectory does not fail scan");
+                } else {
+                    System.out.println("SKIP unreadable subdirectory: permissions did not block listing");
+                }
+            } finally {
+                locked.toFile().setReadable(true, false);
             }
             String qq = "com.tencent.mobileqq";
             String wechat = "com.tencent.mm";
