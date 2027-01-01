@@ -20,6 +20,7 @@
         <item name="android:windowBackground">?attr/nxCanvas</item>
         <item name="actionMenuTextColor">?attr/nxInk</item>
         <item name="homeAsUpIndicator">@drawable/nx_back</item>
+        <item name="android:windowAnimationStyle">@style/NxPageAnimation</item>
     </style>
     <color name="nyxia_status_bar">@color/primary_dark</color>
     <color name="nyxia_navigation_bar">@color/primary_dark</color>
@@ -28,11 +29,76 @@
         <item name="colorControlNormal">?attr/nxInk</item>
     </style>
     <style name="NyxiaAlertTheme" parent="ThemeOverlay.AppCompat.Dialog.Alert">
-        <item name="android:windowBackground">@drawable/nyxia_alert_bg</item>
-        <item name="android:backgroundDimAmount">0.32</item>
+        <item name="android:windowBackground">@drawable/nx_alert_classic</item>
+        <item name="android:backgroundDimAmount">0.42</item>
         <item name="android:textColorPrimary">?attr/nxInk</item>
         <item name="android:textColorSecondary">?attr/nxSecondary</item>
         <item name="colorAccent">?attr/nxTint</item>
+        <item name="android:windowAnimationStyle">@style/NxDialogClassic</item>
+    </style>
+    <style name="NyxiaAlertThemeNative" parent="ThemeOverlay.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/nx_alert_native</item>
+        <item name="android:backgroundDimAmount">0.34</item>
+        <item name="android:textColorPrimary">?attr/nxInk</item>
+        <item name="android:textColorSecondary">?attr/nxSecondary</item>
+        <item name="colorAccent">?attr/nxTint</item>
+        <item name="android:windowAnimationStyle">@style/NxDialogNative</item>
+    </style>
+    <style name="NyxiaAlertThemeTaper" parent="ThemeOverlay.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/nx_alert_taper</item>
+        <item name="android:backgroundDimAmount">0.38</item>
+        <item name="android:textColorPrimary">?attr/nxInk</item>
+        <item name="android:textColorSecondary">?attr/nxSecondary</item>
+        <item name="colorAccent">?attr/nxTint</item>
+        <item name="android:windowAnimationStyle">@style/NxDialogTaper</item>
+    </style>
+    <style name="NxPageAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/nx_page_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/nx_page_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/nx_page_hold</item>
+        <item name="android:activityCloseExitAnimation">@anim/nx_page_out</item>
+        <item name="android:windowEnterAnimation">@anim/nx_dialog_in</item>
+        <item name="android:windowExitAnimation">@anim/nx_dialog_out</item>
+        <item name="android:windowShowAnimation">@anim/nx_dialog_in</item>
+        <item name="android:windowHideAnimation">@anim/nx_dialog_out</item>
+    </style>
+    <style name="NxPageAnimationNative" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/nx_page_in_native</item>
+        <item name="android:activityOpenExitAnimation">@anim/nx_page_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/nx_page_hold</item>
+        <item name="android:activityCloseExitAnimation">@anim/nx_page_out_native</item>
+        <item name="android:windowEnterAnimation">@anim/nx_dialog_in_native</item>
+        <item name="android:windowExitAnimation">@anim/nx_dialog_out_native</item>
+        <item name="android:windowShowAnimation">@anim/nx_dialog_in_native</item>
+        <item name="android:windowHideAnimation">@anim/nx_dialog_out_native</item>
+    </style>
+    <style name="NxPageAnimationTaper" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/nx_page_in_taper</item>
+        <item name="android:activityOpenExitAnimation">@anim/nx_page_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/nx_page_hold</item>
+        <item name="android:activityCloseExitAnimation">@anim/nx_page_out_taper</item>
+        <item name="android:windowEnterAnimation">@anim/nx_dialog_in_taper</item>
+        <item name="android:windowExitAnimation">@anim/nx_dialog_out_taper</item>
+        <item name="android:windowShowAnimation">@anim/nx_dialog_in_taper</item>
+        <item name="android:windowHideAnimation">@anim/nx_dialog_out_taper</item>
+    </style>
+    <style name="NxDialogClassic" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/nx_dialog_in</item>
+        <item name="android:windowExitAnimation">@anim/nx_dialog_out</item>
+        <item name="android:windowShowAnimation">@anim/nx_dialog_in</item>
+        <item name="android:windowHideAnimation">@anim/nx_dialog_out</item>
+    </style>
+    <style name="NxDialogNative" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/nx_dialog_in_native</item>
+        <item name="android:windowExitAnimation">@anim/nx_dialog_out_native</item>
+        <item name="android:windowShowAnimation">@anim/nx_dialog_in_native</item>
+        <item name="android:windowHideAnimation">@anim/nx_dialog_out_native</item>
+    </style>
+    <style name="NxDialogTaper" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/nx_dialog_in_taper</item>
+        <item name="android:windowExitAnimation">@anim/nx_dialog_out_taper</item>
+        <item name="android:windowShowAnimation">@anim/nx_dialog_in_taper</item>
+        <item name="android:windowHideAnimation">@anim/nx_dialog_out_taper</item>
     </style>
     <style name="NyxiaTitle" parent="TextAppearance.MaterialComponents.Headline6">
         <item name="android:fontFamily">sans-serif-medium</item>

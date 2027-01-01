@@ -12,14 +12,23 @@ class ListViewModel(private val repo: AppsRepository) : BaseViewModel() {
 
     val loadingLiveData = MutableLiveData<Boolean>()
 
+    @Volatile
+    private var inFlight = false
+
     fun previewInstalledList() {
         launchOnUI { repo.previewInstallList() }
     }
 
     fun getInstallAppList(userID: Int) {
+        if (inFlight) return
+        inFlight = true
         launchOnUI {
-            repo.previewInstallList()
-            repo.getInstalledAppList(userID, loadingLiveData, appsLiveData)
+            try {
+                repo.previewInstallList()
+                repo.getInstalledAppList(userID, loadingLiveData, appsLiveData)
+            } finally {
+                inFlight = false
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ import dev.nyxia.app.app.AppManager
 import dev.nyxia.app.databinding.DetailActivityPermissionBinding
 import dev.nyxia.app.util.inflate
 import dev.nyxia.app.view.base.BaseActivity
+import dev.nyxia.app.view.base.animationsEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -36,15 +37,19 @@ class AppPermissionActivity : BaseActivity() {
 
     private lateinit var guestPackage: String
     private var userId = 0
+    private var awaitingCamera = false
     private val cameraPermission = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
     ) { granted ->
-        val saved = AppPermissionStore.setAllowed(guestPackage, AppPermissionStore.CAMERA, granted)
-        // 回读实际保存的状态，避免保存失败时界面显示未生效的值。
-        bindCamera()
-        if (!saved) showSaveFailure()
-        if (!granted) android.widget.Toast.makeText(this, R.string.camera_permission_needed,
-            android.widget.Toast.LENGTH_LONG).show()
+        awaitingCamera = false
+        if (::guestPackage.isInitialized) {
+            val saved = AppPermissionStore.setAllowed(guestPackage, AppPermissionStore.CAMERA, granted)
+            // 回读实际保存的状态，避免保存失败时界面显示未生效的值。
+            bindCamera()
+            if (!saved) showSaveFailure()
+            if (!granted) android.widget.Toast.makeText(this, R.string.camera_permission_needed,
+                android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun hasCameraPermission() = androidx.core.content.ContextCompat.checkSelfPermission(
@@ -59,10 +64,20 @@ class AppPermissionActivity : BaseActivity() {
     private fun bindCamera() {
         with(viewBinding.switchCamera) {
             setOnCheckedChangeListener(null)
+            isEnabled = !awaitingCamera
             isChecked = hasCameraPermission() && AppPermissionStore.isAllowed(guestPackage, AppPermissionStore.CAMERA)
             setOnCheckedChangeListener { toggle, checked ->
                 if (checked && !hasCameraPermission()) {
-                    cameraPermission.launch(android.Manifest.permission.CAMERA)
+                    if (awaitingCamera) return@setOnCheckedChangeListener
+                    awaitingCamera = true
+                    toggle.isEnabled = false
+                    try {
+                        cameraPermission.launch(android.Manifest.permission.CAMERA)
+                    } catch (_: Exception) {
+                        awaitingCamera = false
+                        bindCamera()
+                        showSaveFailure()
+                    }
                 } else if (!AppPermissionStore.setAllowed(guestPackage, AppPermissionStore.CAMERA, checked)) {
                     toggle.setOnCheckedChangeListener(null)
                     toggle.isChecked = !checked
@@ -201,6 +216,7 @@ class AppPermissionActivity : BaseActivity() {
     }
 
     private fun attachPress(target: View) {
+        if (!animationsEnabled()) return
         target.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -218,7 +234,7 @@ class AppPermissionActivity : BaseActivity() {
 
     private fun renderMediaHint(isolated: Boolean) = with(viewBinding) {
         mediaHintState.setText(
-            if (isolated) R.string.perm_media_hint else R.string.detail_perm_media_off
+            if (isolated) R.string.detail_perm_media_on else R.string.detail_perm_media_off
         )
     }
 }

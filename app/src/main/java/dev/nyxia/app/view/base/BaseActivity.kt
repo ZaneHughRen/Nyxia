@@ -39,13 +39,15 @@ open class BaseActivity : AppCompatActivity() {
             }
         }
         super.setContentView(view)
-        if ((isNativeStyle || isTaperStyle) && !hasHomeHero && animationsEnabled()) {
-            view.alpha = 1f
-            view.translationY = 8f * resources.displayMetrics.density
-            view.animate().translationY(0f)
-                .setDuration(resources.getInteger(dev.nyxia.app.R.integer.native_panel_duration).toLong())
-                .setInterpolator(NyxiaMotion.settle).start()
-        }
+        // Page enter/exit is handled by the window animation style. Keep the content at a clean
+        // resting transform so a cancelled animation or disabled system animations never leave
+        // the root offset or faded.
+        view.animate().cancel()
+        view.alpha = 1f
+        view.translationX = 0f
+        view.translationY = 0f
+        view.scaleX = 1f
+        view.scaleY = 1f
     }
 
     private var boostedRate = 0f

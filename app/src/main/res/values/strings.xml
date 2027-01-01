@@ -221,10 +221,13 @@
     <string name="default_user">User %1$d</string>
     <string name="vpn_denied">VPN permission denied</string>
     <string name="debug_logs_subject">Nyxia debug logs</string>
-    <string name="storage_permission_title">Storage permission required</string>
-    <string name="storage_permission_message">Some sandboxed apps may not work correctly without access to all files. You can grant Nyxia this permission on the next screen.</string>
+    <string name="storage_permission_title">Turn on storage access?</string>
+    <string name="storage_permission_message">Some apps in spaces need to access device files. If you choose not to turn it on now, we won\'t remind you again. You can always turn it on later in Settings under Storage permission.</string>
     <string name="grant_permission">Grant permission</string>
-    <string name="later">Later</string>
+    <string name="storage_permission_not_now">Not now</string>
+    <string name="host_storage_title">Storage permission</string>
+    <string name="host_storage_summary_granted">Granted</string>
+    <string name="host_storage_summary_denied">Not granted · Tap to authorize</string>
     <string name="error_title">Error</string>
     <string name="init_failed">Failed to initialize Nyxia: %1$s</string>
     <string name="install_host_blocked">To prevent recursive installation, Nyxia cannot be installed inside itself.</string>

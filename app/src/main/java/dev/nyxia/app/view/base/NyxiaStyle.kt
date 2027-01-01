@@ -59,6 +59,7 @@ internal class NativeBackdrop(context: Context, private val scenic: Boolean) : D
     private val dusk = ContextCompat.getColor(context, R.color.native_dusk)
     private val disc = Paint(Paint.ANTI_ALIAS_FLAG)
     private val day = context.resources.getBoolean(R.bool.nyxia_light_bars)
+    private var alpha = 255
 
     override fun onBoundsChange(bounds: Rect) {
         if (scenic) {
@@ -81,7 +82,8 @@ internal class NativeBackdrop(context: Context, private val scenic: Boolean) : D
     }
 
     override fun draw(canvas: Canvas) {
-        canvas.drawColor(canvasColor)
+        if (alpha <= 0) return
+        canvas.drawColor(ColorUtils.setAlphaComponent(canvasColor, alpha))
         canvas.drawRect(bounds, sky)
         canvas.drawRect(bounds, light)
         if (scenic && day && bounds.height() > 500 * density) {
@@ -89,7 +91,20 @@ internal class NativeBackdrop(context: Context, private val scenic: Boolean) : D
         }
     }
 
-    override fun setAlpha(alpha: Int) { sky.alpha = alpha; light.alpha = alpha; invalidateSelf() }
-    override fun setColorFilter(filter: ColorFilter?) { sky.colorFilter = filter; light.colorFilter = filter; invalidateSelf() }
+    override fun setAlpha(alpha: Int) {
+        this.alpha = alpha
+        sky.alpha = alpha
+        light.alpha = alpha
+        disc.alpha = alpha
+        invalidateSelf()
+    }
+
+    override fun setColorFilter(filter: ColorFilter?) {
+        sky.colorFilter = filter
+        light.colorFilter = filter
+        disc.colorFilter = filter
+        invalidateSelf()
+    }
+
     override fun getOpacity() = PixelFormat.OPAQUE
 }

@@ -19,6 +19,7 @@ import androidx.appcompat.widget.Toolbar
 import androidx.core.view.isVisible
 import dev.nyxia.app.R
 import dev.nyxia.app.view.base.BaseActivity
+import dev.nyxia.app.view.base.nxTick
 import top.niunaijun.blackbox.files.SpaceFileStore
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -73,11 +74,23 @@ class SpaceFilePreviewActivity : BaseActivity() {
         error = findViewById(R.id.preview_error)
 
         initToolbar(toolbar, R.string.space_file_preview_title, true)
-        File(relativePath).name.takeIf { it.isNotBlank() }?.let { toolbar.title = it }
+        File(relativePath).name.takeIf { it.isNotBlank() }?.let {
+            toolbar.title = it
+            image.contentDescription = it
+        }
 
-        findViewById<View>(R.id.preview_open_button).setOnClickListener { sendFile(false) }
-        findViewById<View>(R.id.preview_share_button).setOnClickListener { sendFile(true) }
-        findViewById<View>(R.id.preview_back_button).setOnClickListener { finish() }
+        findViewById<View>(R.id.preview_open_button).setOnClickListener {
+            if (isNativeStyle) it.nxTick()
+            sendFile(false)
+        }
+        findViewById<View>(R.id.preview_share_button).setOnClickListener {
+            if (isNativeStyle) it.nxTick()
+            sendFile(true)
+        }
+        findViewById<View>(R.id.preview_back_button).setOnClickListener {
+            if (isNativeStyle) it.nxTick()
+            finish()
+        }
 
         load()
     }

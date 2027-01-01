@@ -4,8 +4,8 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.net.Uri
 import android.net.VpnService
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.MotionEvent
@@ -26,6 +26,7 @@ import com.afollestad.materialdialogs.MaterialDialog
 import com.afollestad.materialdialogs.input.input
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import top.niunaijun.blackbox.BlackBoxCore
+import top.niunaijun.blackbox.fake.frameworks.BUserManager
 import dev.nyxia.app.R
 import dev.nyxia.app.app.App
 import dev.nyxia.app.app.AppManager
@@ -46,6 +47,7 @@ import dev.nyxia.app.view.base.nxTick
 import dev.nyxia.app.view.base.styledHome
 import dev.nyxia.app.view.list.ListActivity
 import dev.nyxia.app.view.setting.SettingActivity
+import dev.nyxia.app.view.storage.StoragePermission
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -55,9 +57,14 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
 
     private lateinit var mViewPagerAdapter: ViewPagerAdapter
 
-    private val fragmentList = mutableListOf<AppsFragment>()
+    /** Page ids: the real spaces in order, followed by the trailing "new space" page. */
+    private val spaceIds = mutableListOf<Int>()
 
-    private var currentUser = 0
+    private var currentUser = NO_SPACE_ID
+
+    private var pendingInstallSpaceId = NO_SPACE_ID
+    private var pendingInstallSource: String? = null
+    private var pendingInstallAttempts = 0
 
     private var searchOpen = false
     private val density: Float get() = resources.displayMetrics.density
@@ -71,7 +78,12 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
 
     companion object {
         private const val TAG = "MainActivity"
-        private const val STORAGE_PERMISSION_REQUEST_CODE = 1001
+        private const val NO_SPACE_ID = -1
+        private const val KEY_SELECTED_SPACE = "selectedSpace"
+        private const val KEY_PENDING_INSTALL_SPACE = "pendingInstallSpace"
+        private const val KEY_PENDING_INSTALL_SOURCE = "pendingInstallSource"
+        private const val PENDING_INSTALL_MAX_ATTEMPTS = 20
+        private const val PENDING_INSTALL_RETRY_MS = 100L
         private const val VPN_PERMISSION_REQUEST_CODE = 1002
 
         fun start(context: Context) {
@@ -92,6 +104,10 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
 
             setContentView(viewBinding.root)
             (viewBinding.root as? StickyHeaderLayout)?.stickyHost = this
+            savedInstanceState?.let { state ->
+                pendingInstallSpaceId = state.getInt(KEY_PENDING_INSTALL_SPACE, NO_SPACE_ID)
+                pendingInstallSource = state.getString(KEY_PENDING_INSTALL_SOURCE)
+            }
             initViewPager()
             initFab()
             initHeader()
@@ -103,11 +119,11 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             applyHomeCollapse(if (savedInstanceState?.getBoolean("headerCollapsed") == true) homeCollapseRange else 0)
 
             
+            checkVpnPermission()
+
             checkStoragePermission()
 
             
-            checkVpnPermission()
-
             try {
                 BlackBoxCore.get().onAfterMainActivityOnCreate(this)
             } catch (e: Exception) {
@@ -123,19 +139,50 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean("headerCollapsed", headerCollapsed)
+        outState.putInt(KEY_SELECTED_SPACE, selectedSpaceId() ?: NO_SPACE_ID)
+        if (pendingInstallSpaceId != NO_SPACE_ID && pendingInstallSource != null) {
+            outState.putInt(KEY_PENDING_INSTALL_SPACE, pendingInstallSpaceId)
+            outState.putString(KEY_PENDING_INSTALL_SOURCE, pendingInstallSource)
+        }
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        if (savedInstanceState.containsKey(KEY_SELECTED_SPACE)) {
+            restoreSelectedSpace(savedInstanceState.getInt(KEY_SELECTED_SPACE, NO_SPACE_ID))
+        }
+    }
+
+    private fun restoreSelectedSpace(savedSpaceId: Int) {
+        if (spaceIds.isEmpty()) return
+        val savedIndex = spaceIds.indexOf(savedSpaceId)
+        val fallback = viewBinding.viewPager.currentItem.coerceIn(0, spaceIds.lastIndex)
+        val targetIndex = if (savedIndex >= 0) savedIndex else fallback
+        if (viewBinding.viewPager.currentItem != targetIndex) {
+            viewBinding.viewPager.setCurrentItem(targetIndex, false)
+        }
+        updateSpace()
     }
 
     override fun onDestroy() {
         destroyed = true
         homeCollapseAnimator?.cancel()
         homeCollapseAnimator = null
+        try {
+            viewBinding.viewPager.removeCallbacks(pendingInstallRetry)
+        } catch (ignored: Exception) {
+        }
         super.onDestroy()
     }
 
     override fun onResume() {
         super.onResume()
+        storagePermission.endAuthorization()
         try {
             updateSpace()
+            if (pendingInstallSpaceId != NO_SPACE_ID && pendingInstallSource != null) {
+                beginPendingInstall()
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error refreshing freeze FAB state: ${e.message}")
         }
@@ -143,66 +190,19 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
 
     private fun checkStoragePermission() {
         try {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                
-                if (!android.os.Environment.isExternalStorageManager()) {
-                    Log.w(TAG, "MANAGE_EXTERNAL_STORAGE permission not granted")
-                    showStoragePermissionDialog()
-                }
-            } else {
-                
-                if (androidx.core.content.ContextCompat.checkSelfPermission(
-                                this,
-                                android.Manifest.permission.WRITE_EXTERNAL_STORAGE
-                        ) != android.content.pm.PackageManager.PERMISSION_GRANTED ||
-                                androidx.core.content.ContextCompat.checkSelfPermission(
-                                        this,
-                                        android.Manifest.permission.READ_EXTERNAL_STORAGE
-                                ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-                ) {
-                    Log.w(
-                            TAG,
-                            "Storage permissions not granted on Android ${android.os.Build.VERSION.SDK_INT}"
-                    )
-                    requestLegacyStoragePermission()
-                }
+            if (storagePermission.isGranted()) {
+                Log.d(TAG, "Storage permission already granted")
+                return
             }
+            if (!storagePermission.shouldAutoExplain()) {
+                Log.d(TAG, "Storage permission missing; one-time explanation already shown")
+                return
+            }
+            storagePermission.onAutoExplanationShown()
+            Log.w(TAG, "Storage permission not granted on Android ${Build.VERSION.SDK_INT}")
+            showStoragePermissionDialog()
         } catch (e: Exception) {
             Log.e(TAG, "Error checking storage permission: ${e.message}")
-        }
-    }
-
-    private fun requestLegacyStoragePermission() {
-        try {
-            androidx.core.app.ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(
-                            android.Manifest.permission.READ_EXTERNAL_STORAGE,
-                            android.Manifest.permission.WRITE_EXTERNAL_STORAGE
-                    ),
-                    STORAGE_PERMISSION_REQUEST_CODE
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Error requesting storage permission: ${e.message}")
-        }
-    }
-
-    override fun onRequestPermissionsResult(
-            requestCode: Int,
-            permissions: Array<out String>,
-            grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == STORAGE_PERMISSION_REQUEST_CODE) {
-            if (grantResults.isNotEmpty() &&
-                            grantResults.all {
-                                it == android.content.pm.PackageManager.PERMISSION_GRANTED
-                            }
-            ) {
-                Log.d(TAG, "Storage permissions granted")
-            } else {
-                Log.w(TAG, "Storage permissions denied")
-            }
         }
     }
 
@@ -211,51 +211,40 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             MaterialDialog(this).show {
                 title(res = R.string.storage_permission_title)
                 message(res = R.string.storage_permission_message)
-                positiveButton(res = R.string.grant_permission) { openAllFilesAccessSettings() }
-                negativeButton(res = R.string.later) { Log.w(TAG, "User postponed storage permission") }
-                cancelable(false)
+                positiveButton(res = R.string.grant_permission) {
+                    val permanentlyDenied = storagePermission.isLegacyPermanentlyDenied { permission ->
+                        shouldShowRequestPermissionRationale(permission)
+                    }
+                    if (permanentlyDenied) {
+                        storagePermission.openAppDetails(storageSettingsResult)
+                    } else {
+                        storagePermission.beginAuthorization(storageSettingsResult, storageLegacyResult)
+                    }
+                }
+                negativeButton(res = R.string.storage_permission_not_now) {
+                    Log.w(TAG, "User postponed storage permission")
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error showing storage permission dialog: ${e.message}")
         }
     }
 
-    private fun openAllFilesAccessSettings() {
-        try {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                val intent =
-                        Intent(
-                                android.provider.Settings
-                                        .ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION
-                        )
-                intent.data = Uri.parse("package:$packageName")
-                storagePermissionResult.launch(intent)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error opening storage settings: ${e.message}")
-            
-            try {
-                val intent =
-                        Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-                storagePermissionResult.launch(intent)
-            } catch (e2: Exception) {
-                Log.e(TAG, "Error opening fallback storage settings: ${e2.message}")
-            }
-        }
-    }
+    private val storagePermission by lazy { StoragePermission(this) }
 
-    private val storagePermissionResult =
+    private val storageSettingsResult =
             registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-                try {
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                        if (android.os.Environment.isExternalStorageManager()) {
-                            Log.d(TAG, "Storage permission granted!")
-                        } else {
-                            Log.w(TAG, "Storage permission still not granted")
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error handling storage permission result: ${e.message}")
+                storagePermission.endAuthorization()
+                Log.d(TAG, "Storage permission granted: ${storagePermission.isGranted()}")
+            }
+
+    private val storageLegacyResult =
+            registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+                storagePermission.endAuthorization()
+                if (storagePermission.isGranted()) {
+                    Log.d(TAG, "Storage permissions granted")
+                } else {
+                    Log.w(TAG, "Storage permissions denied")
                 }
             }
 
@@ -342,7 +331,10 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
         transition.reveal(root, homeTheme, window, dark)
         homeSettings.setOnClickListener { it.nxTick(); SettingActivity.start(this@MainActivity) }
         homeHero.setOnClickListener { it.nxTick(); showSpaces() }
-        homeDevice.setOnClickListener { it.nxTick(); DeviceSpoofingActivity.start(this@MainActivity, currentUser) }
+        homeDevice.setOnClickListener {
+            it.nxTick()
+            selectedSpaceId()?.let { spaceId -> DeviceSpoofingActivity.start(this@MainActivity, spaceId) }
+        }
         homeSectionTitle.setOnClickListener { it.nxTick(); showSpaces() }
         if (resources.configuration.screenHeightDp < 500) {
             homeHeroSlot.visibility = View.GONE
@@ -493,9 +485,8 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             val gold = nxColor(R.attr.nxTint)
             val list = sheet.spaceSheetList
             list.removeAllViews()
-            fragmentList.forEachIndexed { index, fragment ->
-                val uid = fragment.userID
-                val isNew = index == fragmentList.lastIndex
+            spaceIds.forEachIndexed { index, uid ->
+                val isNew = index == spaceIds.lastIndex
                 val active = uid == currentUser
                 val row = ItemSpaceRowBinding.inflate(layoutInflater, list, false)
                 if (isNew) {
@@ -524,8 +515,9 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
                 row.root.setOnClickListener {
                     it.nxTick()
                     dialog.dismiss()
-                    if (index in fragmentList.indices) {
-                        viewBinding.viewPager.setCurrentItem(index, animationsEnabled())
+                    val targetIndex = spaceIds.indexOf(uid).takeIf { it >= 0 } ?: index
+                    if (targetIndex in spaceIds.indices) {
+                        viewBinding.viewPager.setCurrentItem(targetIndex, animationsEnabled())
                     }
                 }
                 list.addView(row.root)
@@ -533,17 +525,17 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
 
             sheet.spaceActionRename.setOnClickListener {
                 dialog.dismiss()
-                renameSpace(currentUser)
+                selectedSpaceId()?.let { renameSpace(it) }
             }
             sheet.spaceActionDevice.setOnClickListener {
                 it.nxTick()
                 dialog.dismiss()
-                DeviceSpoofingActivity.start(this, currentUser)
+                selectedSpaceId()?.let { spaceId -> DeviceSpoofingActivity.start(this, spaceId) }
             }
             sheet.spaceActionFiles.setOnClickListener {
                 it.nxTick()
                 dialog.dismiss()
-                SpaceFilesActivity.start(this, currentUser)
+                selectedSpaceId()?.let { spaceId -> SpaceFilesActivity.start(this, spaceId) }
             }
             sheet.spaceSheetCancel.setOnClickListener { dialog.dismiss() }
 
@@ -572,7 +564,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
 
     private fun updateSpace() = with(viewBinding) {
         val index = viewPager.currentItem
-        val user = fragmentList.getOrNull(index)?.userID ?: return@with
+        val user = spaceIds.getOrNull(index) ?: return@with
         val spaceChanged = user != currentUser
         currentUser = user
         val profile = DeviceSpoofManager.getProfile(user)
@@ -592,7 +584,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
         val count = appCounts[user]
         NativeHome.setCount(homeSpaceCount, count, styledHome, styledHome && animationsEnabled())
         homeSectionTitle.text = if (homeHeroSlot.visibility == View.GONE) spaceName(user) else getString(R.string.home_all_apps)
-        homeDots.pageCount = fragmentList.size
+        homeDots.pageCount = spaceIds.size
         if (viewPager.scrollState == ViewPager2.SCROLL_STATE_IDLE || !pageMotion) {
             homeDots.position = index.toFloat()
         }
@@ -767,14 +759,14 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
 
     private fun initViewPager() {
         try {
-            val userList = BlackBoxCore.get().users
-            userList.forEach { fragmentList.add(AppsFragment.newInstance(it.id)) }
-
-            currentUser = userList.firstOrNull()?.id ?: 0
-            fragmentList.add(AppsFragment.newInstance((userList.maxOfOrNull { it.id } ?: -1) + 1))
+            val realIds = BlackBoxCore.get().users.map { it.id }.distinct()
+            spaceIds.clear()
+            spaceIds.addAll(realIds)
+            spaceIds.add(nextSpaceId(realIds))
+            currentUser = spaceIds.firstOrNull() ?: NO_SPACE_ID
 
             mViewPagerAdapter = ViewPagerAdapter(this)
-            mViewPagerAdapter.replaceData(fragmentList)
+            mViewPagerAdapter.replaceData(spaceIds)
             viewBinding.viewPager.adapter = mViewPagerAdapter
             viewBinding.viewPager.offscreenPageLimit = 1
             pageMotion = animationsEnabled()
@@ -801,6 +793,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
 
                 override fun onPageSelected(position: Int) {
                     updateSpace()
+                    consumePendingInstall()
                 }
             })
         } catch (e: Exception) {
@@ -814,7 +807,7 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
             viewBinding.homeAdd.setOnClickListener {
                 it.nxTick()
                 try {
-                    val userId = currentUser
+                    val userId = selectedSpaceId() ?: return@setOnClickListener
                     val intent = Intent(this, ListActivity::class.java)
                     intent.putExtra("userID", userId)
                     apkPathResult.launch(intent)
@@ -827,21 +820,137 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
         }
     }
 
+    private fun nextSpaceId(realIds: List<Int>): Int {
+        var candidate = (realIds.maxOrNull() ?: -1) + 1
+        while (candidate in realIds) candidate++
+        return candidate
+    }
+
+    private fun selectedSpaceId(): Int? =
+        spaceIds.getOrNull(viewBinding.viewPager.currentItem)
+            ?: currentUser.takeIf { it != NO_SPACE_ID }
+
+    private fun findLiveFragment(userId: Int): AppsFragment? {
+        val candidates = supportFragmentManager.fragments
+            .filterIsInstance<AppsFragment>()
+            .filter { it.userID == userId && !it.isRemoving }
+        return candidates.firstOrNull { it.isAdded } ?: candidates.firstOrNull()
+    }
+
     fun scanUser() {
         try {
             val userList = BlackBoxCore.get().users
+            if (userList.isEmpty() && !BUserManager.get().isServiceHealthy) {
+                Log.w(TAG, "User service unhealthy; keeping current space pages")
+                updateSpace()
+                return
+            }
+            val realIds = userList.map { it.id }.distinct()
+            val updated = ArrayList<Int>(realIds.size + 1)
+            updated.addAll(realIds)
+            updated.add(nextSpaceId(realIds))
 
-            if (fragmentList.size == userList.size) {
-                fragmentList.add(AppsFragment.newInstance((userList.maxOfOrNull { it.id } ?: -1) + 1))
-            } else if (fragmentList.size > userList.size + 1) {
-                fragmentList.removeAt(fragmentList.lastIndex)
+            if (updated == spaceIds) {
+                updateSpace()
+                return
             }
 
-            mViewPagerAdapter.notifyDataSetChanged()
+            val selected = selectedSpaceId()
+            val previousIndex = viewBinding.viewPager.currentItem
+            val wasNewPage = previousIndex >= 0 && previousIndex == spaceIds.lastIndex
+            spaceIds.clear()
+            spaceIds.addAll(updated)
+            mViewPagerAdapter.replaceData(spaceIds)
+
+            val targetIndex = when {
+                selected != null && selected in realIds -> realIds.indexOf(selected)
+                wasNewPage -> updated.lastIndex
+                realIds.isNotEmpty() -> previousIndex.coerceIn(0, realIds.size - 1)
+                else -> 0
+            }
+            if (viewBinding.viewPager.currentItem != targetIndex) {
+                viewBinding.viewPager.setCurrentItem(targetIndex, false)
+            }
             updateSpace()
         } catch (e: Exception) {
             Log.e(TAG, "Error in scanUser: ${e.message}")
         }
+    }
+
+    private fun deliverInstallResult(userId: Int, source: String) {
+        if (userId == NO_SPACE_ID) {
+            Log.w(TAG, "Install result has no target space; failing")
+            failPendingInstall()
+            return
+        }
+        val ready = findLiveFragment(userId)?.takeIf { it.isAdded && it.view != null }
+        if (ready != null) {
+            ready.installApk(source)
+            return
+        }
+        if (spaceIds.indexOf(userId) < 0) {
+            Log.w(TAG, "Install target space $userId is not in pages; failing")
+            failPendingInstall()
+            return
+        }
+        pendingInstallSpaceId = userId
+        pendingInstallSource = source
+        beginPendingInstall()
+    }
+
+    private fun beginPendingInstall() {
+        val spaceId = pendingInstallSpaceId
+        if (spaceId == NO_SPACE_ID || pendingInstallSource == null) return
+        val pageIndex = spaceIds.indexOf(spaceId)
+        if (pageIndex < 0) {
+            Log.w(TAG, "Install target space $spaceId is not in pages; failing")
+            failPendingInstall()
+            return
+        }
+        if (viewBinding.viewPager.currentItem != pageIndex) {
+            viewBinding.viewPager.setCurrentItem(pageIndex, false)
+        }
+        pendingInstallAttempts = 0
+        viewBinding.viewPager.removeCallbacks(pendingInstallRetry)
+        if (!consumePendingInstall()) {
+            viewBinding.viewPager.postDelayed(pendingInstallRetry, PENDING_INSTALL_RETRY_MS)
+        }
+    }
+
+    private fun consumePendingInstall(): Boolean {
+        val source = pendingInstallSource ?: return false
+        val spaceId = pendingInstallSpaceId
+        if (spaceId == NO_SPACE_ID) return false
+        val target = findLiveFragment(spaceId)?.takeIf { it.isAdded && it.view != null }
+            ?: return false
+        pendingInstallSpaceId = NO_SPACE_ID
+        pendingInstallSource = null
+        pendingInstallAttempts = 0
+        viewBinding.viewPager.removeCallbacks(pendingInstallRetry)
+        target.installApk(source)
+        return true
+    }
+
+    private val pendingInstallRetry = object : Runnable {
+        override fun run() {
+            if (consumePendingInstall()) return
+            if (pendingInstallSpaceId == NO_SPACE_ID) return
+            pendingInstallAttempts++
+            if (pendingInstallAttempts >= PENDING_INSTALL_MAX_ATTEMPTS) {
+                Log.w(TAG, "Install target fragment for space $pendingInstallSpaceId not ready; failing")
+                failPendingInstall()
+            } else {
+                viewBinding.viewPager.postDelayed(this, PENDING_INSTALL_RETRY_MS)
+            }
+        }
+    }
+
+    private fun failPendingInstall() {
+        pendingInstallSpaceId = NO_SPACE_ID
+        pendingInstallSource = null
+        pendingInstallAttempts = 0
+        viewBinding.viewPager.removeCallbacks(pendingInstallRetry)
+        toast(R.string.install_fail_no_msg)
     }
 
     private val apkPathResult =
@@ -849,19 +958,13 @@ class MainActivity : LoadingActivity(), StickyHeaderHost {
                 try {
                     if (it.resultCode == RESULT_OK) {
                         it.data?.let { data ->
-                            val userId = data.getIntExtra("userID", 0)
+                            val userId = data.getIntExtra("userID", NO_SPACE_ID)
                             val source = data.getStringExtra("source")
                             if (source.isNullOrBlank()) {
                                 toast(R.string.apk_install_import_empty)
                                 return@let
                             }
-                            val targetFragment = supportFragmentManager.fragments.filterIsInstance<AppsFragment>()
-                                    .firstOrNull { f -> f.isAdded && f.userID == userId }
-                            if (targetFragment != null) {
-                                targetFragment.installApk(source)
-                            } else {
-                                Log.w(TAG, "No fragment found for userId=$userId; dropping install result")
-                            }
+                            deliverInstallResult(userId, source)
                         }
                     }
                 } catch (e: Exception) {

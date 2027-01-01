@@ -5,17 +5,18 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
-import androidx.lifecycle.lifecycleScope
+import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.ViewModelProvider
 import dev.nyxia.app.R
 import dev.nyxia.app.util.toast
 import dev.nyxia.app.view.base.LoadingActivity
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import top.niunaijun.blackbox.BlackBoxCore
-
 class ApkInstallImportActivity : LoadingActivity() {
+
+    private lateinit var viewModel: ApkInstallViewModel
+    private var pickerDialog: AlertDialog? = null
+    private var pickerShown = false
+    private var handlingResult = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,64 +29,68 @@ class ApkInstallImportActivity : LoadingActivity() {
             return
         }
 
-        Log.i(TAG, "Received APK install intent: action=${intent.action} type=${intent.type} uris=${uris.joinToString()}")
+        Log.i(TAG, "Received APK install intent: action=${intent.action} type=${intent.type} count=${uris.size}")
 
-        chooseUserAndInstall(uris)
+        viewModel = ViewModelProvider(this).get(ApkInstallViewModel::class.java)
+        viewModel.state.observe(this) { state ->
+            when (state) {
+                is ApkInstallViewModel.State.Picking -> showPicker(uris)
+                is ApkInstallViewModel.State.Installing -> showLoading()
+                is ApkInstallViewModel.State.Finished -> {
+                    if (!handlingResult) {
+                        handlingResult = true
+                        hideLoading()
+                        val outcome = buildString {
+                            if (state.successCount > 0) {
+                                append(getString(R.string.apk_install_imported_count, state.successCount))
+                            }
+                            if (state.total > state.successCount) {
+                                if (isNotEmpty()) append(" · ")
+                                val message = state.error?.takeIf { it.isNotBlank() }
+                                append(if (message == null) getString(R.string.install_fail_no_msg)
+                                else getString(R.string.install_fail, message))
+                            }
+                        }
+                        if (outcome.isNotEmpty()) toast(outcome)
+                        finish()
+                        viewModel.consumeResult()
+                    }
+                }
+                is ApkInstallViewModel.State.Done -> if (!isFinishing) finish()
+            }
+        }
     }
 
-    private fun chooseUserAndInstall(uris: List<Uri>) {
-        val shown = InstallUserPicker.show(
+    private fun showPicker(uris: List<Uri>) {
+        if (pickerShown || isFinishing || isDestroyed) return
+        pickerShown = true
+        pickerDialog?.dismiss()
+        val dialog = InstallUserPicker.show(
             context = this,
             onSelected = { userId ->
+                pickerDialog = null
                 installApks(userId, uris)
             },
             onCancelled = { finish() }
         )
-        if (!shown) {
+        if (dialog == null) {
+            pickerShown = false
             toast(R.string.apk_install_import_failed)
             finish()
+        } else {
+            pickerDialog = dialog
         }
     }
 
     private fun installApks(userId: Int, uris: List<Uri>) {
-        showLoading()
-        lifecycleScope.launch {
-            val (successCount, lastError) = withContext(Dispatchers.IO) {
-                var ok = 0
-                var error: String? = null
-                uris.forEach { uri ->
-                    runCatching {
-                        Log.i(TAG, "Installing APK: userId=$userId uri=$uri")
-                        val result = BlackBoxCore.get().installPackageAsUser(uri, userId)
-                        if (result.success) {
-                            ok += 1
-                        } else {
-                            error = result.msg
-                            Log.w(TAG, "Install failed: userId=$userId uri=$uri msg=${result.msg}")
-                        }
-                    }.onFailure {
-                        error = it.message
-                        Log.e(TAG, "Install exception: userId=$userId uri=$uri", it)
-                    }
-                }
-                ok to error
-            }
+        if (isFinishing || isDestroyed) return
+        viewModel.install(userId, uris)
+    }
 
-            hideLoading()
-
-            if (successCount <= 0) {
-                if (lastError.isNullOrBlank()) {
-                    toast(R.string.install_fail_no_msg)
-                } else {
-                    toast(getString(R.string.install_fail, lastError))
-                }
-                finish()
-                return@launch
-            }
-
-            toast(getString(R.string.apk_install_imported_count, successCount))
-            finish()
-        }
+    override fun onDestroy() {
+        pickerDialog?.dismiss()
+        pickerDialog = null
+        super.onDestroy()
     }
 
     @Suppress("DEPRECATION")

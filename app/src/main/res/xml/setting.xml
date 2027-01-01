@@ -55,6 +55,13 @@
                 app:iconSpaceReserved="false" />
 
         <dev.nyxia.app.view.setting.SettingPreference
+                app:key="host_storage_access"
+                app:title="@string/host_storage_title"
+                app:summary="@string/host_storage_summary_denied"
+                app:setting_icon="@drawable/nx_folder"
+                app:iconSpaceReserved="false" />
+
+        <dev.nyxia.app.view.setting.SettingPreference
                 app:key="allow_share_clipboard"
                 app:title="@string/share_clipboard"
                 app:summary="@string/share_clipboard_summary"

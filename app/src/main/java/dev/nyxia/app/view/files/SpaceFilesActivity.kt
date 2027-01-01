@@ -26,11 +26,13 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.SimpleItemAnimator
 import dev.nyxia.app.R
 import dev.nyxia.app.app.AppManager
 import dev.nyxia.app.view.base.BaseActivity
 import dev.nyxia.app.view.base.animationsEnabled
 import dev.nyxia.app.view.base.nxColor
+import dev.nyxia.app.view.base.nxTick
 import top.niunaijun.blackbox.files.SpaceFileStore
 import top.niunaijun.blackbox.files.SpaceFileStore.Category
 import top.niunaijun.blackbox.files.SpaceFileStore.Entry
@@ -75,8 +77,14 @@ class SpaceFilesActivity : BaseActivity() {
     private var loading = false
     private var sorting = false
     private var busy = false
+    private var pickerMode = Picker.NONE
+    private var deleteDialog: AlertDialog? = null
+    private val pending = ArrayDeque<() -> Unit>()
+
+    private enum class Picker { NONE, IMPORT, EXPORT }
 
     private val openFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        pickerMode = Picker.NONE
         if (uris.isNotEmpty()) {
             val target = directory ?: "Download"
             batch(uris, importedTo = target) { uri ->
@@ -84,10 +92,13 @@ class SpaceFilesActivity : BaseActivity() {
                 val name = displayName(uri)
                 checkNotNull(contentResolver.openInputStream(uri)).use { store.importFile(target, name, it) }
             }
+        } else {
+            updateControls()
         }
     }
 
     private val createFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        pickerMode = Picker.NONE
         val path = exporting
         exporting = null
         val uri = result.data?.data
@@ -100,6 +111,8 @@ class SpaceFilesActivity : BaseActivity() {
                 toast(getString(R.string.space_files_exported))
                 setSelection(false)
             }
+        } else {
+            updateControls()
         }
     }
 
@@ -109,8 +122,11 @@ class SpaceFilesActivity : BaseActivity() {
         category = Category.values()[savedInstanceState?.getInt("category") ?: 0]
         order = SortOrder.values()[savedInstanceState?.getInt("sort") ?: 0]
         exporting = savedInstanceState?.getString("export")
+        pickerMode = Picker.values().getOrElse(savedInstanceState?.getInt("picker") ?: 0) { Picker.NONE }
+        if (pickerMode == Picker.EXPORT && exporting == null) pickerMode = Picker.NONE
         selecting = savedInstanceState?.getBoolean("selecting") == true
         savedInstanceState?.getStringArrayList("selected")?.let { selected.addAll(it) }
+        if (selecting && selected.isEmpty()) selecting = false
         setContentView(layoutInflater.inflate(R.layout.activity_space_files, null))
         toolbar = findViewById(R.id.toolbar)
         initToolbar(toolbar, R.string.space_files_menu, true)
@@ -122,6 +138,7 @@ class SpaceFilesActivity : BaseActivity() {
             appPackage = intent.getStringExtra("app_package")?.takeIf { it.isNotBlank() }
         } else appPackage = savedInstanceState.getString("appPackage")
         findViewById<View>(R.id.files_hint).setOnClickListener {
+            if (isNativeStyle) it.nxTick()
             showSpace()
             navigate(null)
         }
@@ -141,13 +158,13 @@ class SpaceFilesActivity : BaseActivity() {
             }
         }
         search = findViewById(R.id.files_search)
-        search.doAfterTextChanged { filter() }
         categories = findViewById(R.id.files_categories)
         val labels = resources.getStringArray(R.array.space_files_categories)
         Category.values().forEach { value ->
             categories.addView(TextView(this, null, 0, R.style.SpaceFilesControl).apply {
                 text = labels[value.ordinal]
                 setOnClickListener {
+                    if (isNativeStyle) it.nxTick()
                     category = value
                     navigate(null)
                 }
@@ -155,27 +172,60 @@ class SpaceFilesActivity : BaseActivity() {
         }
         list = findViewById<RecyclerView>(R.id.files_list).apply {
             layoutManager = LinearLayoutManager(this@SpaceFilesActivity)
-            itemAnimator?.moveDuration = 220L
+            (itemAnimator as? SimpleItemAnimator)?.apply {
+                moveDuration = 220L
+                supportsChangeAnimations = false
+            }
             adapter = rows
         }
+        search.doAfterTextChanged { filter() }
         findViewById<View>(R.id.files_folder).setOnClickListener {
+            if (isNativeStyle) it.nxTick()
             showSpace()
             navigate("")
         }
         findViewById<View>(R.id.files_sort).setOnClickListener {
+            if (busy) return@setOnClickListener
+            if (isNativeStyle) it.nxTick()
             val orders = SortOrder.values()
             order = orders[(order.ordinal + 1) % orders.size]
             refresh(animateSort = true)
         }
-        findViewById<View>(R.id.files_select).setOnClickListener { setSelection(!selecting) }
+        findViewById<View>(R.id.files_select).setOnClickListener {
+            if (isNativeStyle) it.nxTick()
+            setSelection(!selecting)
+        }
         findViewById<View>(R.id.files_all).setOnClickListener {
+            if (busy || loading) return@setOnClickListener
+            if (isNativeStyle) it.nxTick()
             visible.filterNot { it.directory }.mapTo(selected) { it.relativePath }
             setSelection(true)
         }
-        findViewById<View>(R.id.files_import).setOnClickListener { attempt { openFiles.launch(arrayOf("*/*")) } }
-        findViewById<View>(R.id.files_export).setOnClickListener { attempt { export() } }
-        findViewById<View>(R.id.files_share).setOnClickListener { share() }
-        findViewById<View>(R.id.files_delete).setOnClickListener { confirmDelete() }
+        findViewById<View>(R.id.files_import).setOnClickListener {
+            if (blocked()) return@setOnClickListener
+            if (isNativeStyle) it.nxTick()
+            pickerMode = Picker.IMPORT
+            updateControls()
+            try {
+                openFiles.launch(arrayOf("*/*"))
+            } catch (_: Exception) {
+                pickerMode = Picker.NONE
+                updateControls()
+                failed()
+            }
+        }
+        findViewById<View>(R.id.files_export).setOnClickListener {
+            if (isNativeStyle) it.nxTick()
+            export()
+        }
+        findViewById<View>(R.id.files_share).setOnClickListener {
+            if (isNativeStyle) it.nxTick()
+            share()
+        }
+        findViewById<View>(R.id.files_delete).setOnClickListener {
+            if (isNativeStyle) it.nxTick()
+            confirmDelete()
+        }
         refresh()
     }
 
@@ -216,6 +266,7 @@ class SpaceFilesActivity : BaseActivity() {
         }
         updateControls()
         executor.execute {
+            if (request != generation) return@execute
             val result = runCatching {
                 val files = if (dir == null) store.query(group, "", sort, 0) else {
                     store.listDirectory(dir).sortedWith(compareByDescending<Entry> { it.directory }.thenByDescending {
@@ -288,6 +339,8 @@ class SpaceFilesActivity : BaseActivity() {
         findViewById<TextView>(R.id.files_sort).apply {
             text = resources.getStringArray(R.array.space_files_orders)[order.ordinal]
             isVisible = !selecting
+            isEnabled = !busy
+            alpha = if (busy) 0.4f else 1f
         }
         findViewById<View>(R.id.files_all).apply {
             isVisible = selecting
@@ -298,12 +351,14 @@ class SpaceFilesActivity : BaseActivity() {
         findViewById<View>(R.id.files_loading).isVisible = busy || (loading && !sorting)
         for (id in listOf(R.id.files_import, R.id.files_export, R.id.files_share, R.id.files_delete)) {
             val action = findViewById<View>(id)
-            action.isEnabled = !loading && !busy && (id == R.id.files_import || selected.isNotEmpty())
+            action.isEnabled = !loading && !busy && pickerMode == Picker.NONE &&
+                (id == R.id.files_import || selected.isNotEmpty())
             action.alpha = if (action.isEnabled) 1f else 0.4f
         }
     }
 
     private fun setSelection(active: Boolean) {
+        if (!active && !selecting && selected.isEmpty()) return
         selecting = active
         if (!active) selected.clear()
         settleAnimations()
@@ -313,7 +368,13 @@ class SpaceFilesActivity : BaseActivity() {
 
     private fun toggle(entry: Entry) {
         if (!selected.add(entry.relativePath)) selected.remove(entry.relativePath)
-        setSelection(true)
+        if (selecting) {
+            val index = visible.indexOfFirst { it.relativePath == entry.relativePath }
+            if (index >= 0) rows.notifyItemChanged(index)
+            updateControls()
+        } else {
+            setSelection(true)
+        }
     }
 
     private fun displayName(uri: Uri): String {
@@ -326,17 +387,28 @@ class SpaceFilesActivity : BaseActivity() {
     }
 
     private fun export() {
+        if (blocked() || exporting != null) return
         val path = selected.singleOrNull() ?: return toast(getString(R.string.space_files_single))
-        val entry = visible.first { it.relativePath == path }
+        val entry = visible.firstOrNull { it.relativePath == path } ?: return
         exporting = path
-        createFile.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = entry.mimeType
-            putExtra(Intent.EXTRA_TITLE, entry.name)
-        })
+        pickerMode = Picker.EXPORT
+        updateControls()
+        try {
+            createFile.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = entry.mimeType
+                putExtra(Intent.EXTRA_TITLE, entry.name)
+            })
+        } catch (_: Exception) {
+            exporting = null
+            pickerMode = Picker.NONE
+            updateControls()
+            failed()
+        }
     }
 
     private fun share() {
+        if (blocked()) return
         if (selected.size > SpaceFileTransfer.MAX_SHARE) {
             return toast(getString(R.string.space_files_share_limit, SpaceFileTransfer.MAX_SHARE))
         }
@@ -362,8 +434,10 @@ class SpaceFilesActivity : BaseActivity() {
     }
 
     private fun confirmDelete() {
+        if (blocked()) return
         val paths = selected.toList()
-        AlertDialog.Builder(this)
+        deleteDialog?.dismiss()
+        deleteDialog = AlertDialog.Builder(this)
             .setMessage(getString(R.string.space_files_confirm, paths.size))
             .setNegativeButton(R.string.space_files_cancel, null)
             .setPositiveButton(R.string.space_files_delete) { _, _ -> batch(paths) { store.delete(it) } }
@@ -391,7 +465,14 @@ class SpaceFilesActivity : BaseActivity() {
         }
     }
 
+    private fun blocked() = busy || loading || pickerMode != Picker.NONE
+
     private fun <T> transfer(work: () -> T, done: (T) -> Unit) {
+        if (busy) {
+            // A picker result can arrive while another transfer is still running.
+            pending.addLast { transfer(work, done) }
+            return
+        }
         busy = true
         updateControls()
         executor.execute {
@@ -400,7 +481,14 @@ class SpaceFilesActivity : BaseActivity() {
                 busy = false
                 updateControls()
                 attempt { done(result.getOrThrow()) }
+                drainPending()
             }
+        }
+    }
+
+    private fun drainPending() {
+        while (!busy && pending.isNotEmpty()) {
+            pending.removeFirst().invoke()
         }
     }
 
@@ -421,6 +509,7 @@ class SpaceFilesActivity : BaseActivity() {
         outState.putInt("category", category.ordinal)
         outState.putInt("sort", order.ordinal)
         outState.putString("export", exporting)
+        outState.putInt("picker", pickerMode.ordinal)
         outState.putString("appPackage", appPackage)
         if (selected.size <= 200 && selected.sumOf { it.length } <= 32000) {
             outState.putBoolean("selecting", selecting)
@@ -429,6 +518,9 @@ class SpaceFilesActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        deleteDialog?.dismiss()
+        deleteDialog = null
+        pending.clear()
         settleAnimations()
         executor.shutdownNow()
         main.removeCallbacksAndMessages(null)
@@ -468,6 +560,7 @@ class SpaceFilesActivity : BaseActivity() {
             holder.checked.isVisible = selecting && !entry.directory
             holder.checked.isChecked = entry.relativePath in selected
             holder.itemView.setOnClickListener {
+                if (isNativeStyle) it.nxTick()
                 when {
                     entry.directory -> navigate(entry.relativePath)
                     selecting -> toggle(entry)
@@ -475,8 +568,10 @@ class SpaceFilesActivity : BaseActivity() {
                 }
             }
             holder.itemView.setOnLongClickListener {
-                if (!entry.directory) toggle(entry)
-                !entry.directory
+                if (entry.directory) return@setOnLongClickListener false
+                if (isNativeStyle) it.nxTick()
+                toggle(entry)
+                true
             }
         }
     }

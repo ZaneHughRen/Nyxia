@@ -28,4 +28,11 @@
     <color name="native_surface">#202022</color>
     <color name="native_modal_top">#303034</color>
     <color name="native_modal_bottom">#222225</color>
+    <color name="nx_ripple_classic">#2EEAC47E</color>
+    <color name="nx_ripple_native">#1FF5F5F7</color>
+    <color name="nx_ripple_taper">#382E8FFF</color>
+    <color name="nx_ripple_action_classic">#29171112</color>
+    <color name="nx_ripple_action_native">#29111113</color>
+    <color name="nx_ripple_action_taper">#330A0B0F</color>
+    <color name="nx_handle_classic">#57565F</color>
 </resources>

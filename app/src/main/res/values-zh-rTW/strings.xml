@@ -202,10 +202,13 @@
     <string name="default_user">使用者 %1$d</string>
     <string name="vpn_denied">未授予 VPN 權限</string>
     <string name="debug_logs_subject">匿匣除錯記錄</string>
-    <string name="storage_permission_title">需要儲存空間權限</string>
-    <string name="storage_permission_message">若未授予「存取所有檔案」權限，部分沙箱應用程式可能無法正常執行。你可以在下一頁為匿匣開啟此權限。</string>
+    <string name="storage_permission_title">開啟儲存空間權限？</string>
+    <string name="storage_permission_message">部分分身需要存取裝置檔案。暫不開啟後將不再提醒，你可以隨時在設定中的「儲存空間權限」開啟。</string>
     <string name="grant_permission">前往授權</string>
-    <string name="later">稍後再說</string>
+    <string name="storage_permission_not_now">暫不開啟</string>
+    <string name="host_storage_title">儲存空間權限</string>
+    <string name="host_storage_summary_granted">已開啟</string>
+    <string name="host_storage_summary_denied">未開啟，點擊授權</string>
     <string name="error_title">發生錯誤</string>
     <string name="init_failed">匿匣初始化失敗：%1$s</string>
     <string name="install_host_blocked">為避免循環安裝，無法在匿匣內安裝匿匣本身。</string>

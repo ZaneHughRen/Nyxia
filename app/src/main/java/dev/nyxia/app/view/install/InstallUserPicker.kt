@@ -13,21 +13,22 @@ object InstallUserPicker {
         context: Context,
         onSelected: (Int) -> Unit,
         onCancelled: (() -> Unit)? = null
-    ): Boolean {
+    ): AlertDialog? {
         val users = BlackBoxCore.get().users
         if (users.isEmpty()) {
-            return false
+            return null
         }
         val labels = users.map { labelForUser(context, it) }.toTypedArray()
-        AlertDialog.Builder(context)
+        val dialog = AlertDialog.Builder(context)
             .setTitle(R.string.install_choose_user)
             .setItems(labels) { _, which ->
                 users.getOrNull(which)?.let { onSelected(it.id) }
             }
             .setNegativeButton(R.string.cancel) { _, _ -> onCancelled?.invoke() }
             .setOnCancelListener { onCancelled?.invoke() }
-            .show()
-        return true
+            .create()
+        dialog.show()
+        return dialog
     }
 
     private fun labelForUser(context: Context, user: BUserInfo): String {

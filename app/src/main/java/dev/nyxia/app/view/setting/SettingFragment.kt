@@ -27,6 +27,7 @@ import dev.nyxia.app.view.base.NyxiaMotion
 import dev.nyxia.app.view.base.animationsEnabled
 import dev.nyxia.app.view.base.styledHome
 import dev.nyxia.app.view.base.nyxiaStyle
+import dev.nyxia.app.view.storage.StoragePermission
 import top.niunaijun.blackbox.utils.LogHistory
 import java.io.File
 import java.io.FileOutputStream
@@ -37,13 +38,38 @@ import java.util.Locale
 
 class SettingFragment : PreferenceFragmentCompat() {
 
+    private var vpnPromptInFlight = false
+
+    private val storagePermission by lazy { StoragePermission(requireContext()) }
+
     private val vpnPermissionResult = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        vpnPromptInFlight = false
         val allowed = result.resultCode == android.app.Activity.RESULT_OK && Build.VERSION.SDK_INT < 34
         AppManager.mBlackBoxLoader.invalidUseVpnNetwork(allowed)
         findPreference<SettingPreference>("use_vpn_network")?.updateChecked(allowed)
         toast(if (allowed) R.string.restart_module else R.string.vpn_denied)
+    }
+
+    private val storageSettingsResult = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        storagePermission.endAuthorization()
+        refreshStorageAccess()
+    }
+
+    private val storageLegacyResult = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        storagePermission.endAuthorization()
+        refreshStorageAccess()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        storagePermission.endAuthorization()
+        refreshStorageAccess()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -106,14 +132,21 @@ class SettingFragment : PreferenceFragmentCompat() {
         } else {
             vpn.updateChecked(loader.useVpnNetwork())
             vpn.onSwitchClick = {
-                val enable = !vpn.switchChecked
-                val intent = if (enable) VpnService.prepare(requireContext()) else null
-                if (intent != null) {
-                    vpnPermissionResult.launch(intent)
-                } else {
-                    loader.invalidUseVpnNetwork(enable)
-                    vpn.updateChecked(enable)
-                    toast(R.string.restart_module)
+                if (!vpnPromptInFlight && !storagePermission.isRequestPending) {
+                    val enable = !vpn.switchChecked
+                    val intent = if (enable) VpnService.prepare(requireContext()) else null
+                    if (intent != null) {
+                        try {
+                            vpnPromptInFlight = true
+                            vpnPermissionResult.launch(intent)
+                        } catch (e: Exception) {
+                            vpnPromptInFlight = false
+                        }
+                    } else {
+                        loader.invalidUseVpnNetwork(enable)
+                        vpn.updateChecked(enable)
+                        toast(R.string.restart_module)
+                    }
                 }
             }
         }
@@ -121,10 +154,38 @@ class SettingFragment : PreferenceFragmentCompat() {
             showGmsSettings()
             true
         }
+        initStorageAccess()
         initStyle()
         initSendLogs()
         initClearLogs()
         initAbout()
+    }
+
+    private fun initStorageAccess() {
+        val pref = findPreference<SettingPreference>("host_storage_access") ?: return
+        pref.setOnPreferenceClickListener {
+            val permanentlyDenied = storagePermission.isLegacyPermanentlyDenied { permission ->
+                shouldShowRequestPermissionRationale(permission)
+            }
+            if (permanentlyDenied) {
+                storagePermission.openAppDetails(storageSettingsResult, vpnPromptInFlight)
+            } else {
+                storagePermission.beginAuthorization(
+                    storageSettingsResult, storageLegacyResult, vpnPromptInFlight
+                )
+            }
+            refreshStorageAccess()
+            true
+        }
+        refreshStorageAccess()
+    }
+
+    private fun refreshStorageAccess() {
+        val pref = findPreference<SettingPreference>("host_storage_access") ?: return
+        pref.summary = getString(
+            if (storagePermission.isGranted()) R.string.host_storage_summary_granted
+            else R.string.host_storage_summary_denied
+        )
     }
 
     /** Switches between the classic graphite-gold look and the Native glass look. */

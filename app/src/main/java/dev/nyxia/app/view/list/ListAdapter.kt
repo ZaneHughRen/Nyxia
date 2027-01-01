@@ -1,5 +1,6 @@
 package dev.nyxia.app.view.list
 
+import android.os.Build
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -12,6 +13,7 @@ import dev.nyxia.app.R
 import dev.nyxia.app.bean.InstalledAppBean
 import dev.nyxia.app.view.base.nativeStyle
 import dev.nyxia.app.view.base.SquircleIconDrawable
+import dev.nyxia.app.view.base.animationsEnabled
 import dev.nyxia.app.view.base.nativeRowBackground
 import dev.nyxia.app.view.base.nxTick
 
@@ -28,7 +30,7 @@ class ListAdapter(
     sealed class Item {
         object Apk : Item()
         object Section : Item()
-        object Empty : Item()
+        data class Empty(val search: Boolean) : Item()
         data class Divider(val wasIndented: Boolean) : Item()
         data class App(val bean: InstalledAppBean) : Item()
     }
@@ -44,7 +46,7 @@ class ListAdapter(
         items.add(Item.Apk)
         if (q.isEmpty()) {
             if (visible.isEmpty()) {
-                items.add(Item.Empty)
+                items.add(Item.Empty(search = false))
             } else {
                 items.add(Item.Section)
                 visible.forEachIndexed { index, bean ->
@@ -52,14 +54,12 @@ class ListAdapter(
                     items.add(Item.App(bean))
                 }
             }
+        } else if (visible.isEmpty()) {
+            items.add(Item.Empty(search = true))
         } else {
-            if (visible.isEmpty()) {
-                items.add(Item.Empty)
-            } else {
-                visible.forEachIndexed { index, bean ->
-                    if (index > 0) items.add(Item.Divider(false))
-                    items.add(Item.App(bean))
-                }
+            visible.forEachIndexed { index, bean ->
+                if (index > 0) items.add(Item.Divider(false))
+                items.add(Item.App(bean))
             }
         }
         notifyDataSetChanged()
@@ -70,7 +70,7 @@ class ListAdapter(
     override fun getItemViewType(position: Int): Int = when (items[position]) {
         Item.Apk -> TYPE_APK
         Item.Section -> TYPE_SECTION
-        Item.Empty -> TYPE_EMPTY
+        is Item.Empty -> TYPE_EMPTY
         is Item.Divider -> TYPE_DIVIDER
         is Item.App -> TYPE_APP
     }
@@ -90,7 +90,7 @@ class ListAdapter(
         when (holder) {
             is BoxHolder -> holder.bind()
             is SectionHolder -> holder.bind()
-            is EmptyHolder -> holder.bind()
+            is EmptyHolder -> holder.bind((items[position] as Item.Empty).search)
             is DividerHolder -> (items[position] as Item.Divider).let { holder.bind(it.wasIndented) }
             is AppHolder -> {
                 val row = holder.itemView
@@ -117,6 +117,8 @@ class ListAdapter(
                 (row.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin = res.getDimensionPixelSize(R.dimen.native_gap)
             }
             R.layout.list_item_package -> {
+                // Native rows draw their own ripple as the background.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) row.foreground = null
                 row.minimumHeight = res.getDimensionPixelSize(R.dimen.native_two_line)
                 val column = res.getDimensionPixelSize(R.dimen.native_icon_column)
                 val picture = row.findViewById<ImageView>(R.id.icon).parent as View
@@ -131,7 +133,7 @@ class ListAdapter(
     }
 
     private fun press(view: View) {
-        if (!view.context.nativeStyle) return
+        if (!view.context.nativeStyle || !view.context.animationsEnabled()) return
         view.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -169,7 +171,13 @@ class ListAdapter(
     }
 
     private inner class EmptyHolder(view: View) : RecyclerView.ViewHolder(view) {
-        fun bind() {}
+        private val title = view.findViewById<TextView>(R.id.stateEmptyTitle)
+        private val hint = view.findViewById<TextView>(R.id.stateEmptyHint)
+
+        fun bind(search: Boolean) {
+            title.setText(if (search) R.string.list_search_empty_title else R.string.list_empty_title)
+            hint.setText(if (search) R.string.list_search_empty_hint else R.string.list_empty_hint)
+        }
     }
 
     private inner class DividerHolder(view: View) : RecyclerView.ViewHolder(view) {

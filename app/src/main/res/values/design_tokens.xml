@@ -19,6 +19,8 @@
     <attr name="nxAction" format="color" />
     <attr name="nxOnAction" format="color" />
     <attr name="nxDanger" format="color" />
+    <attr name="nxRipple" format="color" />
+    <attr name="nxRippleOnAction" format="color" />
     <attr name="nxPanel" format="reference" />
     <attr name="nxPanelRadius" format="dimension" />
     <attr name="nxChrome" format="reference" />
@@ -29,10 +31,10 @@
     <color name="taper_canvas">#F1F2F5</color>
     <color name="taper_surface">#FFFFFF</color>
     <color name="taper_ink">#0A0B0F</color>
-    <color name="taper_secondary">#70747E</color>
+    <color name="taper_secondary">#676B75</color>
     <color name="taper_tertiary">#A9ADB6</color>
     <color name="taper_hairline">#DFE1E6</color>
-    <color name="taper_blue">#0A7AFF</color>
+    <color name="taper_blue">#0869DE</color>
     <color name="taper_tick">#1C8FE6</color>
     <color name="taper_wash">#E4EFFD</color>
     <color name="taper_mint">#22B573</color>
@@ -43,7 +45,7 @@
     <color name="native_ink">#111113</color>
     <color name="native_ink2">#6E6E73</color>
     <color name="native_ink3">#B4B4B9</color>
-    <color name="native_tint">#B4791F</color>
+    <color name="native_tint">#97600F</color>
     <color name="native_glow">#F2C97A</color>
     <color name="native_mist">#DCE5EB</color>
     <color name="native_dusk">#F3EFE8</color>
@@ -77,6 +79,14 @@
     <dimen name="native_modal_icon">52dp</dimen>
     <color name="native_modal_top">#FFFEFA</color>
     <color name="native_modal_bottom">#F8F8F7</color>
+    <dimen name="taper_card">18dp</dimen>
+    <color name="nx_ripple_classic">#2417161C</color>
+    <color name="nx_ripple_native">#17111113</color>
+    <color name="nx_ripple_taper">#240A7AFF</color>
+    <color name="nx_ripple_action_classic">#2EFFFFFF</color>
+    <color name="nx_ripple_action_native">#24111113</color>
+    <color name="nx_ripple_action_taper">#40FFFFFF</color>
+    <color name="nx_handle_classic">#B9B8C2</color>
     <integer name="native_panel_duration">300</integer>
     <integer name="native_count_duration">320</integer>
     <style name="NyxiaTokens" parent="Theme.MaterialComponents.DayNight.NoActionBar">
@@ -86,7 +96,7 @@
         <item name="nxSheetDivider">1dp</item>
         <item name="nxSheetInset">50dp</item>
         <item name="nxSheetIcon">@color/primary_text</item>
-        <item name="nxHandle">@color/surface_variant</item>
+        <item name="nxHandle">@color/nx_handle_classic</item>
         <item name="nxHandleHeight">4dp</item>
         <item name="nxCanvas">@color/background</item>
         <item name="nxSurface">@color/surface</item>
@@ -99,6 +109,10 @@
         <item name="nxAction">@color/nyxia_action</item>
         <item name="nxOnAction">@color/nyxia_on_action</item>
         <item name="nxDanger">@color/nyxia_danger</item>
+        <item name="nxRipple">@color/nx_ripple_classic</item>
+        <item name="nxRippleOnAction">@color/nx_ripple_action_classic</item>
+        <item name="colorControlHighlight">?attr/nxRipple</item>
+        <item name="android:colorControlHighlight">?attr/nxRipple</item>
         <item name="nxPanel">@drawable/nx_group</item>
         <item name="nxPanelRadius">19dp</item>
         <item name="nxTileRadius">16dp</item>
@@ -125,6 +139,11 @@
         <item name="nxAction">@color/taper_blue</item>
         <item name="nxOnAction">@color/taper_surface</item>
         <item name="nxDanger">@color/taper_amber</item>
+        <item name="nxRipple">@color/nx_ripple_taper</item>
+        <item name="nxRippleOnAction">@color/nx_ripple_action_taper</item>
+        <item name="colorControlHighlight">?attr/nxRipple</item>
+        <item name="alertDialogTheme">@style/NyxiaAlertThemeTaper</item>
+        <item name="android:windowAnimationStyle">@style/NxPageAnimationTaper</item>
         <item name="nxPanel">@drawable/taper_panel</item>
         <item name="nxPanelRadius">18dp</item>
         <item name="nxTileRadius">9dp</item>
@@ -153,6 +172,11 @@
         <item name="nxAction">@color/native_glow</item>
         <item name="nxOnAction">@color/native_button_ink</item>
         <item name="nxDanger">@color/native_ink</item>
+        <item name="nxRipple">@color/nx_ripple_native</item>
+        <item name="nxRippleOnAction">@color/nx_ripple_action_native</item>
+        <item name="colorControlHighlight">?attr/nxRipple</item>
+        <item name="alertDialogTheme">@style/NyxiaAlertThemeNative</item>
+        <item name="android:windowAnimationStyle">@style/NxPageAnimationNative</item>
         <item name="nxPanel">@drawable/native_panel</item>
         <item name="nxPanelRadius">@dimen/native_panel</item>
         <item name="nxTileRadius">@dimen/native_tile</item>

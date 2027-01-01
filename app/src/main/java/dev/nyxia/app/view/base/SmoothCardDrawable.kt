@@ -1,7 +1,9 @@
 package dev.nyxia.app.view.base
 
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorFilter
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
@@ -9,16 +11,31 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 
 /** Paired cubics meet symmetrically, with zero curvature where they join the straight edges. */
-class SmoothCardDrawable(color: Int, private val radiusPx: Float, private val topOnly: Boolean = false) : Drawable() {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+class SmoothCardDrawable @JvmOverloads constructor(
+    color: Int,
+    private val radiusPx: Float,
+    private val topOnly: Boolean = false,
+    private val strokeColor: Int = Color.TRANSPARENT,
+    private val strokeWidth: Float = 0f
+) : Drawable() {
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        this.color = strokeColor
+        this.strokeWidth = strokeWidth
+    }
+    private val hasStroke = strokeWidth > 0f && Color.alpha(strokeColor) != 0
     private val path = Path()
 
     override fun onBoundsChange(bounds: Rect) {
-        val left = bounds.left.toFloat()
-        val top = bounds.top.toFloat()
-        val right = bounds.right.toFloat()
-        val bottom = bounds.bottom.toFloat()
-        val r = minOf(radiusPx * 1.45f, bounds.width() / 2f, bounds.height() / 2f)
+        val inset = if (hasStroke) strokeWidth / 2f else 0f
+        val left = bounds.left + inset
+        val top = bounds.top + inset
+        val right = bounds.right - inset
+        val bottom = bounds.bottom - inset
+        val width = (right - left).coerceAtLeast(0f)
+        val height = (bottom - top).coerceAtLeast(0f)
+        val r = minOf(radiusPx * 1.45f, width / 2f, height / 2f)
         path.rewind()
         path.moveTo(left + r, top)
         fun corner(x: Float, y: Float, dx: Float, dy: Float) {
@@ -41,14 +58,25 @@ class SmoothCardDrawable(color: Int, private val radiusPx: Float, private val to
         path.close()
     }
 
-    override fun draw(canvas: Canvas) = canvas.drawPath(path, paint)
+    override fun draw(canvas: Canvas) {
+        canvas.drawPath(path, fill)
+        if (hasStroke) canvas.drawPath(path, stroke)
+    }
+
+    override fun getOutline(outline: Outline) {
+        val radius = minOf(radiusPx, bounds.width() / 2f, bounds.height() / 2f)
+        outline.setRoundRect(bounds, radius)
+    }
+
     override fun getOpacity() = PixelFormat.TRANSLUCENT
     override fun setAlpha(alpha: Int) {
-        paint.alpha = alpha
+        fill.alpha = alpha
+        stroke.alpha = alpha
         invalidateSelf()
     }
     override fun setColorFilter(colorFilter: ColorFilter?) {
-        paint.colorFilter = colorFilter
+        fill.colorFilter = colorFilter
+        stroke.colorFilter = colorFilter
         invalidateSelf()
     }
 }

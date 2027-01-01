@@ -8,7 +8,6 @@ import android.view.View
 import android.view.animation.PathInterpolator
 import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
-import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.doOnLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -18,6 +17,7 @@ import dev.nyxia.app.R
 import dev.nyxia.app.databinding.DialogDevicePresetsBinding
 import dev.nyxia.app.databinding.ItemDevicePresetBinding
 import dev.nyxia.app.view.base.SmoothCardDrawable
+import dev.nyxia.app.view.base.animationsEnabled
 import dev.nyxia.app.view.base.nativeStyle
 import dev.nyxia.app.view.base.nxColor
 import dev.nyxia.app.view.base.nxTick
@@ -39,13 +39,16 @@ class DevicePresetSheet : BottomSheetDialogFragment() {
         val density = resources.displayMetrics.density
         val gap = (10 * density).toInt()
         val native = ctx.nativeStyle
-        val gold = if (native) ctx.nxColor(R.attr.nxTint) else ContextCompat.getColor(ctx, R.color.nyxia_gold)
+        val accent = ctx.nxColor(R.attr.nxTint)
         val surface = ctx.nxColor(R.attr.nxSurface)
         sheet.root.background = SmoothCardDrawable(surface, 28 * density, true)
         dialog.setContentView(sheet.root)
         dialog.behavior.skipCollapsed = true
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
-        sheet.presetClose.setOnClickListener { dismiss() }
+        sheet.presetClose.setOnClickListener { view ->
+            if (native) view.nxTick()
+            dismiss()
+        }
 
         val groups = DeviceSpoofingActivity.presets.groupBy { it.manufacturer.lowercase() }
         val active = DeviceSpoofingActivity.presets.firstOrNull {
@@ -74,8 +77,8 @@ class DevicePresetSheet : BottomSheetDialogFragment() {
             }
             if (selected) {
                 row.root.isSelected = true
-                row.presetName.setTextColor(gold)
-                row.presetIndicator.imageTintList = ColorStateList.valueOf(gold)
+                row.presetName.setTextColor(accent)
+                row.presetIndicator.imageTintList = ColorStateList.valueOf(accent)
             }
             row.root.setOnClickListener { view ->
                 if (native) view.nxTick()
@@ -122,10 +125,11 @@ class DevicePresetSheet : BottomSheetDialogFragment() {
                 }
             }
             scroll.doOnLayout {
+                if (maker != key) return@doOnLayout
                 val y = if (key == null) makerScroll else selectedLine?.let { (it.top + it.bottom - scroll.height) / 2 } ?: 0
                 scroll.scrollTo(0, y.coerceAtLeast(0))
             }
-            if (animate) {
+            if (animate && ctx.animationsEnabled()) {
                 rows.animate().cancel()
                 rows.alpha = 0.4f
                 val forward = (key != null) != (rows.layoutDirection == View.LAYOUT_DIRECTION_RTL)
@@ -140,7 +144,10 @@ class DevicePresetSheet : BottomSheetDialogFragment() {
                 if (maker == null) dismiss() else render(null, true)
             }
         })
-        sheet.presetBack.setOnClickListener { render(null, true) }
+        sheet.presetBack.setOnClickListener { view ->
+            if (native) view.nxTick()
+            render(null, true)
+        }
         render(maker, false)
         return dialog
     }

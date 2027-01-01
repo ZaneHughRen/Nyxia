@@ -6,7 +6,6 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.View
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.ColorUtils
 import dev.nyxia.app.R
 
 /** Clip the rim at shared edges so adjacent rows read as one panel. */
@@ -21,6 +20,5 @@ internal fun View.nativeRowBackground(first: Boolean, last: Boolean): RippleDraw
         setStroke(hairline, ContextCompat.getColor(context, R.color.native_rim))
     }
     val fill = InsetDrawable(glass, 0, if (first) 0 else -hairline, 0, if (last) 0 else -hairline)
-    val ripple = ColorUtils.setAlphaComponent(context.nxColor(R.attr.nxInk), 0x12)
-    return RippleDrawable(ColorStateList.valueOf(ripple), fill, null)
+    return RippleDrawable(ColorStateList.valueOf(context.nxColor(R.attr.nxRipple)), fill, null)
 }

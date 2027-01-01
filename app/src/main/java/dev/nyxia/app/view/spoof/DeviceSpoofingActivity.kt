@@ -15,6 +15,7 @@ import dev.nyxia.app.databinding.ActivityDeviceSpoofingBinding
 import dev.nyxia.app.util.inflate
 import dev.nyxia.app.util.toast
 import dev.nyxia.app.view.base.BaseActivity
+import dev.nyxia.app.view.base.animationsEnabled
 import dev.nyxia.app.view.base.nxTick
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import top.niunaijun.blackbox.fake.device.DeviceSpoofProfile
@@ -22,6 +23,7 @@ import top.niunaijun.blackbox.fake.device.DeviceSpoofProfile
 class DeviceSpoofingActivity : BaseActivity() {
     private val viewBinding: ActivityDeviceSpoofingBinding by inflate()
     private var excluded = emptySet<String>()
+    private var resetDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,7 +80,8 @@ class DeviceSpoofingActivity : BaseActivity() {
         }
         wechatTabletRow.setOnClickListener { wechatTablet.toggle() }
         if (isNativeStyle) {
-            listOf(presetButton, randomizeButton, acceptChangeButton, resetDefaultsButton).forEach {
+            listOf(exclusionsButton, wechatTabletRow, presetButton, randomizeButton,
+                acceptChangeButton, resetDefaultsButton).forEach {
                 attachPress(it)
             }
         }
@@ -86,20 +89,22 @@ class DeviceSpoofingActivity : BaseActivity() {
             deviceManufacturerEdit.setText(preset.manufacturer)
             deviceModelEdit.setText(preset.model)
             if (randomizeId) androidIdEdit.setText(DeviceSpoofManager.randomAndroidId())
-            val fields = listOfNotNull(deviceManufacturerEdit, deviceModelEdit, androidIdEdit.takeIf { randomizeId })
-            fields.forEach { field ->
-                field.animate().cancel()
-                field.alpha = 0.45f
-                field.translationY = 4f * resources.displayMetrics.density
-                field.animate().alpha(1f).translationY(0f).setDuration(180).start()
+            if (animationsEnabled()) {
+                val fields = listOfNotNull(deviceManufacturerEdit, deviceModelEdit, androidIdEdit.takeIf { randomizeId })
+                fields.forEach { field ->
+                    field.animate().cancel()
+                    field.alpha = 0.45f
+                    field.translationY = 4f * resources.displayMetrics.density
+                    field.animate().alpha(1f).translationY(0f).setDuration(180).start()
+                }
             }
         }
         randomizeButton.setOnClickListener {
             if (isNativeStyle) it.nxTick()
-            select(presets.filterNot { it.model == deviceModelEdit.text.toString() }.random(), randomizeId = true)
+            select(presets.filterNot { it.model == deviceModelEdit.text.toString().trim() }.random(), randomizeId = true)
         }
         supportFragmentManager.setFragmentResultListener(DevicePresetSheet.RESULT, this@DeviceSpoofingActivity) { _, result ->
-            val preset = presets.first { it.model == result.getString("model") }
+            val preset = presets.firstOrNull { it.model == result.getString("model") } ?: return@setFragmentResultListener
             select(preset)
             toast(R.string.device_preset_loaded)
         }
@@ -136,7 +141,8 @@ class DeviceSpoofingActivity : BaseActivity() {
         }
         resetDefaultsButton.setOnClickListener {
             if (isNativeStyle) it.nxTick()
-            AlertDialog.Builder(this@DeviceSpoofingActivity)
+            resetDialog?.dismiss()
+            resetDialog = AlertDialog.Builder(this@DeviceSpoofingActivity)
                 .setMessage(R.string.spoof_reset_confirm)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.device_spoofing_reset_to_default) { _, _ ->
@@ -145,7 +151,14 @@ class DeviceSpoofingActivity : BaseActivity() {
         }
     }
 
+    override fun onDestroy() {
+        resetDialog?.dismiss()
+        resetDialog = null
+        super.onDestroy()
+    }
+
     private fun attachPress(target: View) {
+        if (!animationsEnabled()) return
         target.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {

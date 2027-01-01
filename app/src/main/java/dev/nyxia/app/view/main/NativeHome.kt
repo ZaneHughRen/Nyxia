@@ -133,8 +133,8 @@ internal object NativeHome {
     }
 
     fun setCount(view: TextView, count: Int?, native: Boolean, animate: Boolean) {
-        if (view.tag == count && count != null) return
-        val previous = view.tag as? Int ?: 0
+        if (count != null && view.tag == count) return
+        val previous = view.tag as? Int
         view.tag = count
         val running = view.getTag(R.id.home_space_count) as? ValueAnimator
         running?.cancel()
@@ -153,7 +153,8 @@ internal object NativeHome {
             setSpan(RelativeSizeSpan(.4f), unit, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             setSpan(ForegroundColorSpan(view.context.nxColor(R.attr.nxSecondary)), unit, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        if (!animate || !view.isAttachedToWindow || previous == count) {
+        // Never roll on the first bind: there is no earlier value to leave behind.
+        if (!animate || previous == null || !view.isAttachedToWindow || previous == count) {
             view.text = label
             return
         }
